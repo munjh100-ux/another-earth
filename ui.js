@@ -17,14 +17,14 @@ function hash01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 
 // 나라가 많을수록 깃발과 집을 작게 그린다 (여덟 나라까지는 그대로)
 function capScale(L) { return L > 8 ? Math.max(.6, 8 / L) : 1; }
 let curScale = 1;
-function drawCapital(x, y, cw, c, placed, big) {  // 나라는 집 대신 국경선과 이름표로 표시한다
-  if (vz < 2 && !big) return;  // 멀리서 보면 큰 나라 몇 개만 이름을 보이고, 나머지는 확대해야 이름이 나타난다.
+function drawCapital(x, y, cw, c, placed, big) {  // 나라는 집 대신 국경선과 이름표로 모두 표시한다
   const fs = (vz < 2 ? 9.5 : 8.5) * Math.min(2, devicePixelRatio || 1) / vz; mx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
-  const tw = mx.measureText(c.name).width, ly = y + cw * 1.05;
-  // 이름표가 이미 그려진 것과 겹치면 숨긴다. placed는 큰 나라부터 채워진다.
-  const box = [x - tw / 2 - 4, ly, tw + 8, fs + 5];
+  const tw = mx.measureText(c.name).width, h = fs + 5;
+  let ly = y + cw * 1.05, box = [x - tw / 2 - 4, ly, tw + 8, h];
+  // 이름표가 이미 그려진 것과 겹치면 아래로 밀어 쌓는다 (이름을 숨기지 않는다). placed는 큰 나라부터 채워진다.
+  const hit = b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3];
   if (placed) {
-    if (placed.some(b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3])) return;
+    for (let k = 0; k < 12 && placed.some(hit); k++) { ly += h + 1; box = [box[0], ly, box[2], h]; }
     placed.push(box);
   }
   mx.fillStyle = 'rgba(12,16,18,.8)'; mx.fillRect(box[0], ly, box[2], box[3]);
