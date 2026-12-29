@@ -526,11 +526,31 @@ function cellAt(ev) {
 }
 map.addEventListener('pointermove', ev => {
   const c = hoverCell = cellAt(ev); if (c < 0) return; const tip = $('tip'), r = map.getBoundingClientRect(), e = sim.elev[c];
-  const own = sim.civ && sim.civ.owner[c] ? sim.civ.list.find(q => q.id === sim.civ.owner[c] && q.alive) : null;  // 나라 땅 위에서는 나라 이름과 인구를 함께 보여 준다
-  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)` : `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C` + (own ? `\n${own.name} · 인구 ${Math.round(own.pop)}명` : '');
+  const own = sim.civ && sim.civ.owner[c] ? sim.civ.list.find(q => q.id === sim.civ.owner[c] && q.alive) : null;  // 나라 땅 위에서는 나라 이름, 인구, 시대, 민심을 함께 보여 준다
+  const road = !aim ? routeAt(c) : null;  // 교역로 위에서는 두 나라 이름을 보여 준다 (길은 나라 땅 위로도 지나간다)
+  const land = `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C`;
+  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)`
+    : road ? `${land}\n교역로: ${road.a.name} ↔ ${road.b.name}`
+    : own ? `${land}\n${own.name} · 인구 ${Math.round(own.pop)}명\n${Civs.ERAS[own.tech]} 시대 · 민심 ${Math.round(own.stab)}점`
+    : land;
   tip.hidden = false; const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = (x > r.width - 200 ? x - tip.offsetWidth - 12 : x + 14) + 'px'; tip.style.top = Math.min(y + 14, r.height - tip.offsetHeight) + 'px'; dirty = true;
 });
 map.addEventListener('pointerleave', () => { $('tip').hidden = true; hoverCell = -1; dirty = true; });
+// 교역로 선 가까이(0.7칸 이내)에 있으면 그 길을 찾는다. drawCivs와 같은 방식으로 지구가 둥글게 이어지는 길이를 쓴다.
+function routeAt(c) {
+  const R = sim.civ && sim.civ.routes || [], L = sim.civ ? sim.civ.list.filter(q => q.alive) : [];
+  const hx = c % W + .5, hy = (c / W | 0) + .5, HH = N / W;
+  for (const r of R) {
+    const A = L.find(q => q.id === r.a), B = L.find(q => q.id === r.b); if (!A || !B) continue;
+    const ax = A.capital % W + .5, ay = (A.capital / W | 0) + .5, bx = B.capital % W + .5, by = (B.capital / W | 0) + .5;
+    const dx = ((bx - ax + W + W / 2) % W) - W / 2, dy = ((by - ay + HH + HH / 2) % HH) - HH / 2;
+    const ex = ax + dx, ey = ay + dy, vx = ex - ax, vy = ey - ay, L2 = vx * vx + vy * vy || 1;
+    let k = ((hx - ax) * vx + (hy - ay) * vy) / L2; k = Math.max(0, Math.min(1, k));
+    const px = ax + vx * k - hx, py = ay + vy * k - hy;
+    if (px * px + py * py < 1) return { a: A, b: B };  // 선에서 1칸 안이면 그 길로 본다
+  }
+  return null;
+}
 map.addEventListener('click', ev => {
   if (suppressClick) { suppressClick = false; return; }
   const c = cellAt(ev); if (c < 0) return;
