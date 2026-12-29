@@ -639,11 +639,11 @@ class FutureBot {
   }
   apply(k) {
     const w = this.w;
-    if (k === 'space') { w.space += 2.5 + this.civ.R(); w.pop *= 1.01; w.climate += 1; w.stab += 1; }
+    if (k === 'space') { w.space += 2.5 + this.civ.R(); w.pop *= 1.01; w.climate += 1; w.stab += 1; w.war += 1.2; }  // 우주 경쟁은 강대국끼리 무기 경쟁을 부른다
     else if (k === 'green') { w.climate -= 4; w.pop *= .995; }
     else if (k === 'ai') { w.ai += 3; w.stab -= 1; w.war += .5; }
     else if (k === 'arms') { w.war += 4; w.ai += 1; w.stab -= 1; }
-    else if (k === 'genome') { w.genome += 3; w.stab -= 2; }
+    else if (k === 'genome') { w.genome += 2.5; w.stab -= 2.5; w.war += .4; }  // 유전자 편집은 사회를 흔들고 갈등을 부른다
     else if (k === 'peace') { w.war -= 5; w.stab += 2; w.ai -= 1; }
   }
   drift() {
