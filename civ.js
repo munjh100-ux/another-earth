@@ -285,13 +285,13 @@ class Civs {
     this.heroes = this.heroes || []; this.heroW = this.heroW || { 정복: 1, 원정: 1, 개혁: 1, 포교: 1, 상재: 1 };
     // 탄생: 인구가 많은 나라에서 가끔 영웅이 난다
     const livingHeroes = this.heroes.filter(h => h.alive && L.some(c => c.id === h.nation));
-    if (L.length && R() < .004 * (livingHeroes.length ? 1.6 : 1)) {  // 영웅이 살아 있으면 다른 나라에서도 영웅이 날 확률이 조금 높아진다
+    if (L.length && R() < .004 * (livingHeroes.length ? 3 : 1)) {  // 영웅이 살아 있으면 다른 나라에서도 영웅이 날 확률이 조금 높아진다
       const host = this.pickHost(L, R);
       if (host) {
         const h = { id: this.heroes.length + 1, name: heroName(R), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
         // 맞수: 살아 있는 다른 나라의 영웅이 있으면 그와 맞서는 원형이 나올 확률이 높다 (두 서사가 부딪힌다)
         const foe = livingHeroes.filter(f => f.nation !== host.id).sort(() => R() - .5)[0];
-        if (foe && R() < .45) {
+        if (foe && R() < .7) {
           const pool = ARCS.filter(a => (foe.arc.rivals || []).includes(a.id));
           h.arc = pool[Math.floor(R() * pool.length)] || this.pickArc(R); h.rival = foe.id; foe.rival = h.id;
         } else h.arc = this.pickArc(R);
