@@ -665,10 +665,12 @@ function pumpLog() {
   if ($('auto').checked && top.level >= 4) slowUntil = performance.now() + 3500;
 }
 const canv = (s, z) => { const c = document.createElement('canvas'); c.width = c.height = z; drawCreature(c.getContext('2d'), s, z); return c; };
+let logOracle = false;  // 연대기 탭에서 신탁 기록만 보기
 function renderPane() {
   const p = $('pane'), top = p.scrollTop;
   if (tab === 'log') {
-    p.innerHTML = sim.log.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}" data-id="${e.sp}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('');
+    const LG = logOracle ? sim.log.filter(e => e.title && e.title.includes('신탁')) : sim.log;
+    p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}" data-id="${e.sp}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
   } else if (tab === 'species') {
     p.innerHTML = ''; if (!sim.species.length) p.innerHTML = '<p class="empty">아직 살아 있는 생물이 없습니다.</p>';
     for (const k of [6, 5, 2, 3, 4, 1, 0]) {
@@ -743,6 +745,7 @@ function renderCivs(p) {
 }
 $('pane').onclick = e => {
   const cd = e.target.closest('[data-card]'); if (cd) { saveCard(+cd.dataset.card); return; }
+  if (e.target.closest('[data-oracle]')) { logOracle = !logOracle; $('pane').scrollTop = 0; renderPane(); return; }
   const dp = e.target.closest('[data-dip]'); if (dp) { sim.civ.oracle(dp.dataset.dip, +dp.dataset.a, +dp.dataset.b); pumpLog(); renderPane(); return; }
   const nb = e.target.closest('[data-nid]'); if (nb) { nationSel = +nb.dataset.nid; renderPane(); return; }
   if (e.target.id === 'tree') { const r = e.target.getBoundingClientRect(), y = e.clientY - r.top; let b = null, bd = 9; for (const q of treeHits) { const d = Math.abs(q.y - y); if (d < bd && e.clientX - r.left >= q.x - 6) { bd = d; b = q; } } if (b) select(b.id); return; }
