@@ -87,3 +87,6 @@ button.on { box-shadow: 0 2px 0 #7a5a20; }
 .news time { color: #9fb3c8; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .news.l4 { color: #ffd76a; font-weight: 600; }
 .news.l3 { color: #e8eef5; }
+
+.hero { padding: 7px 9px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 12.5px; line-height: 1.45; }
+.hero .hd b { font-size: 14px; } .hero .role { color: #ffd76a; margin-left: 4px; } .hero p { margin: 2px 0; } .hero.gone { opacity: .72; } .hero small { color: var(--dim); display: block; }

@@ -700,6 +700,7 @@ let logOracle = false;  // 연대기 탭에서 신탁 기록만 보기
 function renderPane() {
   const p = $('pane'), top = p.scrollTop;
   $('tab-news').hidden = !(sim.civ && sim.civ.list.some(c => c.tech >= 5));  // 산업 시대가 되면 국제뉴스 탭이 열린다
+  $('tab-hero').hidden = !(sim.civ && (sim.civ.heroes || []).length);  // 영웅이 한 명이라도 태어나면 영웅 탭이 열린다
   if (tab === 'log') {
     const LG = logOracle ? sim.log.filter(e => e.title && e.title.includes('신탁')) : sim.log;
     p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}" data-id="${e.sp}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
@@ -715,6 +716,19 @@ function renderPane() {
     const NEWS = /동맹|연합|진영|독립|빈 땅|제재|평화회의|교역|전쟁|식민지|병합|건국|세워졌|탄생|멸망|내전|분열|갈라|우주|시대|신탁|\[미래|태어났습니다|정복|세상을 떠났|개혁|가르침|시장을 열|제국/;
     const list = sim.log.filter(e => e.type === 'civ' && e.year != null && NEWS.test(e.title) && !/^\[미래 \d+\]/.test(e.title));  // 미래 정책 한 줄은 연대기에만 남긴다
     p.innerHTML = list.length ? list.slice(-300).reverse().map(e => `<div class="news l${e.level}"><time>${yearLabel(e.year)}</time> ${esc(e.title)}</div>`).join('') : '<p class="empty">아직 국제 소식이 없습니다.</p>';
+  } else if (tab === 'hero') {
+    // 영웅 목록: 살아 있는 인물과 떠난 인물을 나라, 원형, 업적과 함께 보여 준다
+    const HS = (sim.civ && sim.civ.heroes) || [];
+    if (!HS.length) { p.innerHTML = '<p class="empty">아직 역사적 인물이 태어나지 않았습니다.</p>'; }
+    else p.innerHTML = [...HS].reverse().map(h => {
+      const host = sim.civ.list.find(c => c.id === h.nation);
+      const where = host ? esc(host.name) : '사라진 나라';
+      const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
+      return `<div class="hero ${h.alive ? 'alive' : 'gone'}"><div class="hd"><b>${esc(h.name)}</b> <span class="role">${esc(h.role || '')}</span></div>` +
+        `<small>${where} · ${esc(h.trait)} · ${span}</small>` +
+        `<p>${esc(h.note || '')}</p>` +
+        `<small>행동 ${h.deeds}회 · 정복 ${h.conquests}회${h.empire ? ' · 제국 건설' : ''}${h.mark != null ? ` · 남긴 자취 ${h.mark}` : ''}</small></div>`;
+    }).join('');
   } else if (tab === 'civ') renderCivs(p);
   else renderTree(p);
   p.scrollTop = top;

@@ -15,18 +15,33 @@ const WONDERS = [
 ];
 const THRESH = [90, 260, 620, 1400, 3400, 50000];
 const MAX_NATIONS = 15;  // 살아 있는 나라는 열다섯 개까지 (식민, 도시국가, 새 나라, 원정이 이 수를 넘지 않는다)
-// ---- 영웅: 이름은 음절을 무작위로 엮어 만들고(실존 인물 이름을 쓰지 않는다), 이야기 결말은 여러 형식 중 하나로 정해진다.
+// ---- 영웅: 이름은 음절을 무작위로 엮어 만들고(실존 인물 이름을 쓰지 않는다), 인물의 원형(출신, 행동, 최후)은 열여덟 가지 중에서 고른다.
+// 원형마다 잘하는 행동(favor)과 한 줄 특징(note)이 다르다. 봇은 어떤 원형이 큰 성과를 냈는지 기억해 다음 영웅을 고를 때 반영한다.
 const SYL = ['아', '타', '무', '루', '키', '사', '온', '바', '데', '실', '카', '흐', '잔', '티', '모', '에', '가', '로', '수', '잠'];
 function heroName(R) { const n = 2 + Math.floor(R() * 2); let s = ''; for (let i = 0; i < n; i++) s += SYL[Math.floor(R() * SYL.length)]; return s; }
 const TRAITS = ['정복', '지략', '포교', '상재', '탐험'];
-const STORIES = [
-  { end: (n, c) => `${n}의 칼이 녹슬었지만, ${c}의 국경은 그가 그은 선 안에 남았습니다.` },        // 정복자형
-  { end: (n, c) => `${n}은(는) 법전 한 권을 남겼고, ${c}의 백성은 그 글자를 아직도 외웁니다.` },    // 개혁가형
-  { end: (n, c) => `${n}은(는) 떠돌다 돌아오지 않았고, 사람들은 그가 간 길을 따라 나라를 넓힙니다.` }, // 방랑자형
-  { end: (n, c) => `${n}의 말씀은 ${c}의 신전에 새겨졌고, 그를 따르는 무리는 아직 기도를 멈추지 않습니다.` }, // 광신자형
-  { end: (n, c) => `${n}의 시장은 아직 열리고 있고, ${c}의 상인들은 그의 셈법을 장부에 씁니다.` },    // 상인형
-  { end: (n, c) => `${n}의 이름은 전설이 되었고, 사람들은 그가 있었던 자리에 돌을 쌓습니다.` }, // 전설형
-];   // 시대별 누적 연구량
+const ARCS = [
+  { id: '정복자', role: '정복자', favor: '정복', born: (n, c) => `${n}은(는) 전쟁터의 불꽃 속에서 태어났다는 말이 ${c}에 돌았습니다.`, note: '말 위에서 국경을 긋는 사람이었습니다.', end: (n, c) => `${n}의 칼은 녹슬었지만, ${c}의 국경은 그가 그은 선 안에 남았습니다.` },
+  { id: '법전편찬자', role: '법전 편찬자', favor: '개혁', born: (n, c) => `${n}은(는) 서기관의 아들로 태어나, 아이 때부터 세금 장부를 외웠다고 합니다.`, note: '가장 오래 가는 무기는 법이라고 믿었습니다.', end: (n, c) => `${n}은(는) 법전 한 권을 남겼고, ${c}의 백성은 그 조항을 아직도 외웁니다.` },
+  { id: '떠돌이시인', role: '떠돌이 시인', favor: '포교', born: (n, c) => `${n}은(는) 길가에서 태어나, 노래 한 곡으로 마을 사람들을 울렸다고 합니다.`, note: '노래는 칼보다 멀리 갔습니다.', end: (n, c) => `${n}은(는) 노래만 남기고 떠돌다 돌아오지 않았습니다. 사람들은 아직도 그 노래를 따라 길을 걷습니다.` },
+  { id: '항해가', role: '항해가', favor: '원정', born: (n, c) => `${n}은(는) 어부의 자식으로 태어나, 별을 보고 길을 찾는다는 소문이 ${c}에 퍼졌습니다.`, note: '바다 건너편을 꿈꾸었습니다.', end: (n, c) => `${n}이(가) 떠난 바다 끝에는 새 땅이 있다고 합니다. ${c}의 배들은 아직도 그 방향을 봅니다.` },
+  { id: '상인왕자', role: '상인 왕자', favor: '상재', born: (n, c) => `${n}은(는) 장터 한가운데서 태어나, 아이 때부터 값을 흥정했다고 전해집니다.`, note: '흥정 하나로 전쟁을 막기도 했습니다.', end: (n, c) => `${n}의 시장은 아직 열리고 있고, ${c}의 상인들은 그의 셈법을 장부에 씁니다.` },
+  { id: '예언자', role: '예언자', favor: '포교', born: (n, c) => `${n}은(는) 꿈에 신을 보았다는 말과 함께 태어났다고 합니다. 어머니는 아이를 성역에 맡겼습니다.`, note: '사람들은 그의 말을 신탁처럼 받아들였습니다.', end: (n, c) => `${n}의 말씀은 ${c}의 신전에 새겨졌고, 그를 따르는 무리는 아직도 기도를 멈추지 않습니다.` },
+  { id: '봉기지도자', role: '봉기 지도자', favor: '개혁', born: (n, c) => `${n}은(는) 굶주린 농가의 막내로 태어났습니다. 아버지가 밭을 빼앗긴 한을 들으며 자랐습니다.`, note: '땅은 그 땅을 갈아 먹는 사람의 것이라고 외쳤습니다.', end: (n, c) => `${n}은(는) 처형되었지만, ${c}의 농민들은 그가 외친 말을 문 앞에 적어 둡니다.` },
+  { id: '노예출신장군', role: '노예 출신 장군', favor: '정복', born: (n, c) => `${n}은(는) 노예의 아이로 태어났지만, 전장에서 첫 공을 세워 사람들을 놀라게 했습니다.`, note: '가장 낮은 자리에서 가장 높은 깃발까지 올랐습니다.', end: (n, c) => `${n}의 이름은 해방된 사람들의 노래가 되었고, ${c}의 사람들은 그를 기억하며 쇠사슬을 녹입니다.` },
+  { id: '망명왕자', role: '망명 왕자', favor: '원정', born: (n, c) => `${n}은(는) 궁중의 피바람을 피해 태어난 아이였습니다. 잃은 왕관을 되찾겠다는 뜻이 그의 피 속에 흘렀습니다.`, note: '잃은 왕관을 찾으러 떠난 길은 끝나지 않았습니다.', end: (n, c) => `${n}은(는) 끝내 왕관을 찾지 못했습니다. 그러나 ${c}에서는 그가 떠난 날을 축제로 기립니다.` },
+  { id: '은둔학자', role: '은둔 학자', favor: '개혁', born: (n, c) => `${n}은(는) 산속 서원에서 태어나 책 속에서 자랐습니다. 세상은 그를 보고 싶어 했습니다.`, note: '산에서 내려온 학자는 질문을 던지고 떠났습니다.', end: (n, c) => `${n}이(가) 남긴 책은 ${c}의 서원에 쌓여, 아무도 다 읽지 못한 채 지금도 펼쳐져 있습니다.` },
+  { id: '유목칸', role: '유목 칸', favor: '정복', born: (n, c) => `${n}은(는) 초원의 천막 안에서 태어났습니다. 말 울음이 그의 첫 노래였다고 합니다.`, note: '천막이 움직이는 곳이 곧 나라였습니다.', end: (n, c) => `${n}의 천막은 사라졌지만, 그가 달린 길은 지금도 ${c}의 상인과 기병이 밟고 다닙니다.` },
+  { id: '여왕', role: '여왕', favor: '상재', born: (n, c) => `${n}은(는) 왕가의 장녀로 태어났고, 열 살 때 아버지의 장부를 고쳐 놓았다고 합니다.`, note: '왕관보다 곡식 창고를 먼저 챙겼습니다.', end: (n, c) => `${n}의 치세는 ${c}의 곡식 창고와 함께 기억됩니다. 그녀가 세운 저울은 아직도 시장에 걸려 있습니다.` },
+  { id: '발명가', role: '발명가 장인', favor: '개혁', born: (n, c) => `${n}은(는) 대장간의 쇠 냄새 속에서 태어났습니다. 처음 만든 물레방아가 마을을 살렸다고 합니다.`, note: '손으로 만든 것이 나라를 바꾸었습니다.', end: (n, c) => `${n}이(가) 만든 바퀴 하나가 ${c}의 들판을 여전히 돌립니다.` },
+  { id: '해적두목', role: '해적 두목', favor: '상재', born: (n, c) => `${n}은(는) 항구의 밤에 태어났습니다. 아무도 그의 아버지를 알지 못했습니다.`, note: '약탈한 것은 나눠 주고, 빼앗은 배는 자기 것으로 삼았습니다.', end: (n, c) => `${n}의 배는 가라앉았지만, ${c}의 항구에는 그가 남긴 해도 한 장이 걸려 있습니다.` },
+  { id: '궁정황제', role: '궁정의 황제', favor: '정복', born: (n, c) => `${n}은(는) 궁중 연회의 술잔 사이에서 태어났습니다. 사람들은 그 눈빛을 두려워했습니다.`, note: '가장 가까운 자부터 치웠습니다.', end: (n, c) => `${n}의 왕조는 끝났지만, ${c}의 궁궐 벽에는 그가 일으킨 정변의 날짜가 긁혀 있습니다.` },
+  { id: '평화사절', role: '평화의 사절', favor: '상재', born: (n, c) => `${n}은(는) 국경 마을의 통역가 집에서 태어났습니다. 여러 말을 아는 것이 그의 무기였습니다.`, note: '싸움을 말리는 것이 가장 어려운 일이라고 했습니다.', end: (n, c) => `${n}이(가) 맺은 조약은 ${c}와 이웃 나라들의 국경 표지에 아직 새겨져 있습니다.` },
+  { id: '수호자', role: '전설의 수호자', favor: '포교', born: (n, c) => `${n}은(는) 마을의 오래된 나무 아래에서 태어났습니다. 그날 밤 새들이 한꺼번에 울었다고 합니다.`, note: '사람들을 지키는 노래를 불렀습니다.', end: (n, c) => `${n}의 이름은 전설이 되었고, 사람들은 그가 있었던 자리에 돌을 쌓습니다.` },
+  { id: '기사단장', role: '기사 단장', favor: '정복', born: (n, c) => `${n}은(는) 성벽 아래 기사 가문에서 태어났습니다. 칼보다 맹세를 먼저 배웠습니다.`, note: '맹세를 어기느니 죽는 쪽을 택했습니다.', end: (n, c) => `${n}의 맹세는 ${c}의 성벽에 새겨졌고, 기사들은 지금도 그 문장을 외웁니다.` },
+];
+// 시대별 누적 연구량 (THRESH 설명)
+
 const END_YEAR = 2000;
 const SYL1 = ['아', '베', '카', '뮤', '소', '테', '라', '네', '우', '파', '케', '오', '시', '도'];
 const SYL2 = ['르', '키', '논', '멘', '스', '칸', '다', '룬', '베', '라', '텔', '모'];
@@ -272,9 +287,10 @@ class Civs {
     if (L.length && R() < .004) {
       const host = L.filter(c => c.pop > 100).sort(() => R() - .5)[0];
       if (host) {
-        const h = { id: this.heroes.length + 1, name: heroName(R), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, story: STORIES[Math.floor(R() * STORIES.length)], trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
+        const h = { id: this.heroes.length + 1, name: heroName(R), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
+        h.arc = this.pickArc(R); h.arcId = h.arc.id; h.role = h.arc.role; h.note = h.arc.note;
         this.heroes.push(h);
-        S.add('civ', `${h.name}이(가) ${host.name}에서 태어났습니다`, `${h.trait}의 재능을 타고난 아이입니다. 사람들은 그를 두고 수군거리기 시작합니다.`, 4, null, host.capital);
+        S.add('civ', `${h.name}이(가) ${host.name}에서 태어났습니다`, `${h.arc.born(h.name, host.name)} ${h.trait}의 재능을 타고났습니다.`, 4, null, host.capital);
       }
     }
     for (const h of this.heroes) {
@@ -288,7 +304,7 @@ class Civs {
       // 할 수 없는 행동은 고르지 않는다: 정복은 이웃이 있어야 한다
       const canConquer = L.some(x => x.id !== host.id && this.border(host, x.id).length);
       const keys = Object.keys(this.heroW).filter(k => (k !== '정복' || canConquer) && true);
-      const score = keys.map(k => this.heroW[k] * bonus[k] * (.5 + R()));
+      const fav = h.arc && h.arc.favor; const score = keys.map(k => this.heroW[k] * bonus[k] * (k === fav ? 1.3 : 1) * (.5 + R()));
       const deed = keys[score.indexOf(Math.max(...score))];
       const ok = this.doDeed(deed, h, host, L);
       h.deeds++;
@@ -319,10 +335,23 @@ class Civs {
     if (deed === '상재') { host.stock += 40; host.research += 10; S.add('civ', `${h.name}이(가) 시장을 열었습니다`, `${host.name}의 상인들이 먼 곳까지 물건을 나릅니다.`, 3, null, host.capital); return true; }
     return false;
   }
+  pickArc(R) {
+    // 원형마다 배운 가중치, 최근 네 명 안에 나온 원형은 덜 고른다 (같은 이야기가 반복되지 않게)
+    const w = this.arcW = this.arcW || {}, recent = this.arcRecent = this.arcRecent || [];
+    const ws = ARCS.map(a => (w[a.id] ?? 1) * (recent.includes(a.id) ? .25 : 1)), sum = ws.reduce((x, y) => x + y, 0);
+    let r = R() * sum, arc = ARCS[ARCS.length - 1];
+    for (let i = 0; i < ARCS.length; i++) { r -= ws[i]; if (r <= 0) { arc = ARCS[i]; break; } }
+    this.arcRecent = [...recent, arc.id].slice(-4);
+    return arc;
+  }
   heroDie(h, host) {
-    h.alive = false;
+    h.alive = false; h.died = this.year;
     const S = this.sim;
-    const epitaph = h.story.end(h.name, host ? host.name : '어딘가');
+    const epitaph = h.arc.end(h.name, host ? host.name : '어딘가');
+    // 학습: 많은 일을 이룬 영웅의 원형은 다음에도 자주 나오고, 아무것도 못 남긴 원형은 덜 나온다
+    const mark = h.conquests + (h.empire ? 3 : 0) + h.deeds / 4, w = this.arcW = this.arcW || {};
+    w[h.arcId] = Math.min(2.5, Math.max(.4, (w[h.arcId] ?? 1) + (mark >= 2 ? .15 : -.08)));
+    h.mark = Math.round(mark * 10) / 10;
     S.add('civ', `${h.name}이(가) 세상을 떠났습니다`, epitaph, 4, null, host ? host.capital : 0);
     if (h.empire && host && host.cells.length >= 8) {  // 제국은 그가 죽으면 둘로 갈라진다
       const half = host.cells.filter((_, k) => k % 2 === 1), n = this.create(half[0], host.pop * .3);
@@ -567,7 +596,11 @@ class FutureBot {
     // 피로: 이번 판에서 많이 고른 정책일수록 봇들이 질린다 (우주 정책 쏠림 방지)
     const total = Object.values(this.tally).reduce((a, b) => a + b, 0) || 1;
     for (const k of Object.keys(score)) score[k] -= Math.max(0, (this.tally[k] || 0) / total - .2) * 40;  // 한 정책이 전체의 20%를 넘으면 강하게 깎는다
-    const pick = Object.keys(score).reduce((a, b) => score[b] > score[a] ? b : a);
+    // 가장 높은 점수만 고르지 않고, 점수에 따라 확률로 고른다 (점수가 비슷하면 여러 정책이 번갈아 나온다)
+    const keys = Object.keys(score), top = Math.max(...keys.map(k => score[k])), T = 1.5;
+    const wts = keys.map(k => Math.exp((score[k] - top) / T)), wsum = wts.reduce((a, b) => a + b, 0);
+    let r = R() * wsum, pick = keys[keys.length - 1];
+    for (let i = 0; i < keys.length; i++) { r -= wts[i]; if (r <= 0) { pick = keys[i]; break; } }
     this.recent = [...(this.recent || []), pick].slice(-4);
     return pick;
   }
