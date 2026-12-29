@@ -321,6 +321,8 @@ const FUTURE_BOTS = [
   { name: '기술파', w: { ai: 2, genome: 2, space: 2, green: 0, arms: 0, peace: 0 } },
   { name: '평화파', w: { peace: 3, green: 1, arms: -2, ai: -1, space: 0, genome: 0 } },
 ];
+// 봇이 아끼는 지표와 좋은 방향 (1: 올라야 좋다, -1: 내려야 좋다). 봇은 이 지표가 좋아진 정책을 더 믿게 된다.
+const FUTURE_GOALS = { 발전파: ['space', 1], 생태파: ['climate', -1], 군사파: ['stab', 1], 기술파: ['ai', 1], 평화파: ['war', -1] };
 const FUTURE_END = 12000;  // 이 연도까지 끝나지 않으면 '미정'으로 관찰을 마친다
 const ENDINGS = {
   climate: { title: '기후가 무너졌습니다', text: '바다와 대기가 되돌릴 수 없이 뜨거워져 문명이 사라졌습니다.', good: false },
@@ -337,12 +339,13 @@ class FutureBot {
     this.civ = civ; this.S = civ.sim; this.done = false; this.ending = null; this.tally = {};
     const L = civ.list.filter(c => c.alive), pop = L.reduce((a, c) => a + c.pop, 0);
     const stab = L.length ? L.reduce((a, c) => a + c.stab, 0) / L.length : 50, top = Math.max(0, ...L.map(c => c.tech));
+    this.adj = FUTURE_BOTS.map(() => ({}));  // 봇마다 정책별로 배운 선호 (처음엔 0)
     this.w = { pop, climate: cl((this.S.co2 || 10) * 2.5, 10, 60), war: 20, ai: 0, genome: 0, space: top >= 6 ? 15 : 0, stab };
   }
   tick() {
     if (this.done) return;
-    const act = this.vote();
-    this.apply(act); this.drift();
+    const before = { ...this.w }, act = this.vote();
+    this.apply(act); this.drift(); this.learn(before, act);
     this.tally[act] = (this.tally[act] || 0) + 1;
     if (this.civ.year % 50 === 0) this.report(act);
     this.check();
@@ -350,7 +353,7 @@ class FutureBot {
   vote() {
     const w = this.w, score = {}, R = () => this.civ.R();
     for (const k of Object.keys(FUTURE_ACTIONS)) score[k] = 0;
-    for (const bot of FUTURE_BOTS) for (const k of Object.keys(FUTURE_ACTIONS)) score[k] += (bot.w[k] || 0) + (R() - .5) * 3;
+    FUTURE_BOTS.forEach((bot, i) => { for (const k of Object.keys(FUTURE_ACTIONS)) score[k] += (bot.w[k] || 0) + (this.adj[i][k] || 0) + (R() - .5) * 3; });
     if (w.climate > 55) score.green += 2;  // 기후가 나빠지면 생태파의 목소리가 커진다
     if (w.war > 55) score.peace += 2;
     if (w.stab < 35) score.peace += 1;
@@ -378,6 +381,13 @@ class FutureBot {
     w.genome += .2;
     w.stab += (60 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
     w.climate = cl(w.climate, 0, 100); w.war = cl(w.war, 0, 100); w.ai = cl(w.ai, 0, 100); w.genome = cl(w.genome, 0, 100); w.space = cl(w.space, 0, 100); w.stab = cl(w.stab, 0, 100);
+  }
+  // 학습: 봇이 아끼는 지표가 이번 정책 뒤에 좋아졌으면 그 정책을 더 믿고, 나빠졌으면 덜 믿는다. 오래된 믿음은 조금씩 잊는다.
+  learn(before, act) {
+    FUTURE_BOTS.forEach((bot, i) => {
+      const [m, dir] = FUTURE_GOALS[bot.name], r = cl((this.w[m] - before[m]) * dir / 4, -1, 1), a = this.adj[i];
+      a[act] = cl((a[act] || 0) * .99 + .2 * r, -2, 2);
+    });
   }
   check() {
     const w = this.w, y = this.civ.year;

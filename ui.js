@@ -876,7 +876,7 @@ function achHtml() {
 function futureHtml() {
   const f = sim.civ && sim.civ.bot; if (!f || !f.ending) return '';
   const E = Civs.ENDINGS[f.ending], rows = Object.entries(f.tally).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div><b>${Civs.FUTURE_ACTIONS[k].name}</b><small>${n}번 선택</small></div>`).join('');
-  return `<div class="ach-head">미래 시나리오 · ${esc(E.title)}</div><p style="font-size:12px;margin:4px 0 8px">${esc(E.text)} 정책 결정 ${Object.values(f.tally).reduce((a, b) => a + b, 0)}번.</p><div class="ach">${rows}</div>`;
+  return `<div class="ach-head">미래 시나리오 · ${esc(E.title)}</div><p style="font-size:12px;margin:4px 0 8px">${esc(E.text)} 정책 결정 ${Object.values(f.tally).reduce((a, b) => a + b, 0)}번.</p><div class="ach">${rows}</div><div class="ach-head">봇이 배운 것</div><div class="ach">${f.adj.map((a, i) => { const e = Object.entries(a).sort((x, y) => y[1] - x[1])[0]; return e && e[1] > .3 ? `<div><b>${Civs.FUTURE_BOTS[i].name}</b><small>'${Civs.FUTURE_ACTIONS[e[0]].name}'을(를) 더 믿게 되었습니다</small></div>` : ''; }).join('')}</div>`;
 }
 function showEnd(kind) {
   ended = kind; const d = $('end'), s = sim.sapient, done = sim.over;
