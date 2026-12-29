@@ -84,7 +84,9 @@ class Civs {
   room() { return this.list.filter(x => x.alive).length < MAX_NATIONS; }  // 나라 수가 상한에 닿았는지 (살아 있는 나라 기준)
   create(cell, pop) {
     const cult = cultureAt(cell);
-    const c = { id: this.nextId++, name: this.name(cult), culture: cult, hue: this.R() * 360, pop, stock: 0, tech: 0, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
+    // 세워질 때의 시대는 그때 살아 있는 나라들의 평균 시대를 따른다 (동시대 기술). 연구 점수는 0에서 시작한다.
+    const live = this.list.filter(x => x.alive), era = live.length ? Math.floor(live.reduce((a, x) => a + x.tech, 0) / live.length) : 0;
+    const c = { id: this.nextId++, name: this.name(cult), culture: cult, hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
     this.list.push(c); this.claim(c, cell); return c;
   }
   // 집 근처 땅을 n칸까지 넓힌다
