@@ -27,9 +27,51 @@ function drawHouse(x, y, s, hue, tier) {
 // 나라가 많을수록 깃발과 집을 작게 그린다 (여덟 나라까지는 그대로)
 function capScale(L) { return L > 8 ? Math.max(.6, 8 / L) : 1; }
 let curScale = 1;
+// 시대별 수도 건물 (파스텔 톤). 0 석기: 움막, 1 농경: 헛간, 2 청동기: 돌집, 3 철기: 망루, 4 중세: 성, 5 산업: 공장, 6 우주: 발사대
+function drawEra(x, y, s, hue, tech) {
+  const P = { cream: '#fff1dc', peach: '#f6cdb4', sand: '#e9d3a8', stone: '#d9d2e6', wood: '#d9b59c', roof: `hsl(${hue | 0}, 58%, 70%)`, roofD: `hsl(${hue | 0}, 52%, 62%)`, door: '#b58b73', line: 'rgba(255,255,255,.85)' };
+  mx.fillStyle = 'rgba(12,16,18,.25)'; mx.beginPath(); mx.ellipse(x, y + s * .45, s * .62, s * .14, 0, 0, 7); mx.fill();
+  const box = (bx, by, bw, bh, col) => { mx.fillStyle = col; mx.fillRect(bx, by, bw, bh); mx.strokeStyle = P.line; mx.lineWidth = Math.max(1, s * .04); mx.strokeRect(bx, by, bw, bh); };
+  const roof = (rx, ry, rw, rh, col) => { mx.fillStyle = col; mx.beginPath(); mx.moveTo(rx, ry + rh); mx.lineTo(rx + rw / 2, ry); mx.lineTo(rx + rw, ry + rh); mx.closePath(); mx.fill(); };
+  const flag = (fx, fy, fh) => { mx.strokeStyle = '#8c7560'; mx.lineWidth = Math.max(1, s * .04); mx.beginPath(); mx.moveTo(fx, fy); mx.lineTo(fx, fy - fh); mx.stroke(); mx.fillStyle = `hsl(${hue | 0}, 62%, 72%)`; mx.beginPath(); mx.moveTo(fx, fy - fh); mx.lineTo(fx + s * .3, fy - fh * .86); mx.lineTo(fx, fy - fh * .72); mx.closePath(); mx.fill(); };
+  if (tech <= 0) {  // 움막: 둥근 지붕과 짚 결
+    mx.fillStyle = P.sand; mx.beginPath(); mx.ellipse(x, y + s * .15, s * .5, s * .36, 0, Math.PI, 0); mx.fill();
+    mx.fillStyle = P.roofD; mx.beginPath(); mx.ellipse(x, y + s * .15, s * .5, s * .22, 0, Math.PI, 0); mx.fill();
+    mx.fillStyle = P.door; mx.beginPath(); mx.ellipse(x, y + s * .3, s * .12, s * .16, 0, Math.PI, 0); mx.fill();
+  } else if (tech === 1) {  // 헛간: 긴 지붕과 창
+    box(x - s * .5, y - s * .05, s, s * .5, P.cream); roof(x - s * .6, y - s * .55, s * 1.2, s * .5, P.roof);
+    box(x - s * .14, y + s * .14, s * .28, s * .31, P.door);
+  } else if (tech === 2) {  // 돌집: 회보라 돌벽과 기둥
+    box(x - s * .45, y - s * .1, s * .9, s * .55, P.stone); roof(x - s * .55, y - s * .6, s * 1.1, s * .5, P.roofD);
+    mx.fillStyle = P.cream; for (const dx of [-.3, .3]) mx.fillRect(x + dx * s - s * .04, y + s * .1, s * .08, s * .35);
+    box(x - s * .1, y + s * .17, s * .2, s * .28, P.door);
+  } else if (tech === 3) {  // 망루: 좁은 탑과 작은 지붕, 깃발
+    box(x - s * .25, y - s * .7, s * .5, s * 1.1, P.wood); roof(x - s * .35, y - s * 1.05, s * .7, s * .4, P.roof);
+    mx.fillStyle = P.cream; mx.fillRect(x - s * .05, y - s * .35, s * .1, s * .14);
+    box(x - s * .09, y + s * .1, s * .18, s * .3, P.door);
+    flag(x + s * .3, y - s * 1.05, s * .5);
+  } else if (tech === 4) {  // 성: 양쪽 탑과 가운데 문, 붉지 않은 파스텔 깃발
+    box(x - s * .6, y - s * .2, s * 1.2, s * .65, P.stone);
+    for (const tx of [-.6, .6]) { box(x + tx * s - s * .14, y - s * .75, s * .28, s * 1.2, P.stone); roof(x + tx * s - s * .2, y - s * 1.05, s * .4, s * .35, P.roofD); }
+    box(x - s * .15, y + s * .2, s * .3, s * .25, P.door);
+    flag(x, y - s * .75, s * .6);
+  } else if (tech === 5) {  // 공장: 톱니 지붕과 굴뚝, 파스텔 연기
+    box(x - s * .6, y - s * .1, s * 1.2, s * .6, P.cream);
+    box(x + s * .25, y - s * .85, s * .2, s * .9, P.wood);
+    mx.fillStyle = 'rgba(255,255,255,.7)'; mx.beginPath(); mx.arc(x + s * .35, y - s * 1.05, s * .14, 0, 7); mx.arc(x + s * .5, y - s * 1.2, s * .1, 0, 7); mx.fill();
+    for (const sx of [-.4, -.1]) { mx.fillStyle = P.roof; mx.fillRect(x + sx * s, y - s * .35, s * .2, s * .2); }
+    box(x - s * .45, y + s * .2, s * .15, s * .3, P.door);
+  } else {  // 우주 발사대: 흰 로켓과 파스텔 발사대
+    box(x - s * .6, y + s * .28, s * 1.2, s * .12, P.stone);
+    mx.fillStyle = '#fbfcff'; mx.beginPath(); mx.moveTo(x - s * .18, y + s * .3); mx.lineTo(x - s * .18, y - s * .9); mx.lineTo(x, y - s * 1.3); mx.lineTo(x + s * .18, y - s * .9); mx.lineTo(x + s * .18, y + s * .3); mx.closePath(); mx.fill();
+    mx.strokeStyle = P.line; mx.lineWidth = Math.max(1, s * .04); mx.stroke();
+    mx.fillStyle = `hsl(${hue | 0}, 62%, 72%)`; mx.beginPath(); mx.arc(x, y - s * .45, s * .07, 0, 7); mx.fill();
+    mx.fillStyle = '#f6b8a8'; mx.beginPath(); mx.moveTo(x - s * .18, y + .1 * s); mx.lineTo(x - s * .4, y + s * .3); mx.lineTo(x - s * .18, y + s * .3); mx.fill(); mx.beginPath(); mx.moveTo(x + s * .18, y + .1 * s); mx.lineTo(x + s * .4, y + s * .3); mx.lineTo(x + s * .18, y + s * .3); mx.fill();
+  }
+}
 function drawCapital(x, y, cw, c, placed, big) {
   const s = cw * 1.5 * curScale;
-  drawHouse(x, y, s * 1.25, c.hue, c.tech);
+  drawEra(x, y, s * 1.25, c.hue, c.tech);
   mx.strokeStyle = '#3a2a1a'; mx.lineWidth = 1.3; mx.beginPath(); mx.moveTo(x + s * .75, y - s * .9); mx.lineTo(x + s * .75, y - s * 2); mx.stroke();
   mx.fillStyle = `hsl(${c.hue | 0}, 80%, 56%)`; mx.beginPath(); mx.moveTo(x + s * .75, y - s * 2); mx.lineTo(x + s * 1.6, y - s * 1.7); mx.lineTo(x + s * .75, y - s * 1.4); mx.closePath(); mx.fill();
   if (vz < 2 && !big) return;  // 멀리서 보면 큰 나라 몇 개만 이름을 보이고, 나머지는 확대해야 이름이 나타난다.
