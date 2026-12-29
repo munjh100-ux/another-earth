@@ -529,13 +529,22 @@ map.addEventListener('pointermove', ev => {
   const own = sim.civ && sim.civ.owner[c] ? sim.civ.list.find(q => q.id === sim.civ.owner[c] && q.alive) : null;  // 나라 땅 위에서는 나라 이름, 인구, 시대, 민심을 함께 보여 준다
   const road = !aim ? routeAt(c) : null;  // 교역로 위에서는 두 나라 이름을 보여 준다 (길은 나라 땅 위로도 지나간다)
   const land = `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C`;
-  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)`
+  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)${aimNations(c, Sim.POWERS[aim].range || 1)}`
     : road ? `${land}\n교역로: ${road.a.name} ↔ ${road.b.name}`
     : own ? `${land}\n${own.name} · 인구 ${Math.round(own.pop)}명\n${Civs.ERAS[own.tech]} 시대 · 민심 ${Math.round(own.stab)}점`
     : land;
   tip.hidden = false; const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = (x > r.width - 200 ? x - tip.offsetWidth - 12 : x + 14) + 'px'; tip.style.top = Math.min(y + 14, r.height - tip.offsetHeight) + 'px'; dirty = true;
 });
 map.addEventListener('pointerleave', () => { $('tip').hidden = true; hoverCell = -1; dirty = true; });
+// 개입 원 안에 땅을 가진 나라를 이름으로 알려 준다 (많으면 몇 곳인지만)
+function aimNations(c, R) {
+  if (!sim.civ) return '';
+  const hit = new Map();
+  for (let i = 0; i < N; i++) { const o = sim.civ.owner[i]; if (o && cellDist(i, c) < R && !hit.has(o)) { const q = sim.civ.list.find(x => x.id === o && x.alive); if (q) hit.set(o, q.name); } }
+  if (!hit.size) return '\n원 안에 나라가 없습니다';
+  const names = [...hit.values()];
+  return `\n원 안의 나라: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` 외 ${names.length - 3}곳` : ''}`;
+}
 // 교역로 선 가까이(0.7칸 이내)에 있으면 그 길을 찾는다. drawCivs와 같은 방식으로 지구가 둥글게 이어지는 길이를 쓴다.
 function routeAt(c) {
   const R = sim.civ && sim.civ.routes || [], L = sim.civ ? sim.civ.list.filter(q => q.alive) : [];
@@ -568,7 +577,6 @@ $('powers').innerHTML = `<div class="energy"><small id="en"></small><div><i id="
 $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; if (Sim.POWERS[k].target) aim = aim === k ? null : k; else { sim.intervene(k); pumpLog(); } dirty = true; renderControls(); };
 function renderControls() {
   for (const b of $('speed').children) b.classList.toggle('on', +b.dataset.v === speed);
-  $('tab-news').hidden = !(sim.civ && sim.civ.list.some(c => c.tech >= 5));  // 산업 시대가 되면 국제뉴스 탭이 열린다
   const C = sim.civ, alive = C ? (C.heroes || []).filter(h => h.alive && C.list.some(c => c.id === h.nation && c.alive)) : [];
   const noHero = !alive.length, noPair = !alive.some(a => alive.some(b => b.nation !== a.nation && a.rival == null && b.rival == null));
   const why = { patron: noHero ? '살아 있는 영웅이 없습니다' : '', rivalry: noHero ? '살아 있는 영웅이 없습니다' : noPair ? '서로 다른 나라에 맞설 영웅이 없습니다' : '' };
@@ -605,12 +613,10 @@ function pumpLog() {
 let logOracle = false;  // 연대기 탭에서 신탁 기록만 보기
 function renderPane() {
   const p = $('pane'), top = p.scrollTop;
-  $('tab-news').hidden = !(sim.civ && sim.civ.list.some(c => c.tech >= 5));  // 산업 시대가 되면 국제뉴스 탭이 열린다
-  $('tab-hero').hidden = !(sim.civ && (sim.civ.heroes || []).length);  // 영웅이 한 명이라도 태어나면 영웅 탭이 열린다
   if (tab === 'log') {
     const LG = logOracle ? sim.log.filter(e => e.title && e.title.includes('신탁')) : sim.log;
     p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
-  } else if (tab === 'news') {  } else if (tab === 'news') {
+  } else if (tab === 'news') {
     // 국제뉴스: 나라 사이의 일을 한 줄씩 최신순으로 보여 준다
     const NEWS = /동맹|연합|진영|독립|빈 땅|제재|평화회의|교역|전쟁|식민지|병합|건국|세워졌|탄생|멸망|내전|분열|갈라|우주|시대|신탁|\[미래|태어났습니다|정복|세상을 떠났|개혁|가르침|시장을 열|제국/;
     const list = sim.log.filter(e => e.type === 'civ' && e.year != null && NEWS.test(e.title) && !/^\[미래 \d+\]/.test(e.title));  // 미래 정책 한 줄은 연대기에만 남긴다
