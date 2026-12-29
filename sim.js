@@ -129,8 +129,8 @@ class Sim {
       const a = Math.sin(p), b = Math.cos(p * .83), c = Math.sin(p * .47 + 1), d = Math.cos(p * .31 + 2);
       for (let i = 0; i < N; i++) e[i] = f[0][i] * a + f[1][i] * b + f[2][i] * c + f[3][i] * d;
     }
-    // 육지 비율: 문명 단계에서는 육지가 지구 면적의 약 75%를 차지한다 (예전 생명 단계 공식은 처음에 바다가 95%였다)
-    const landFrac = this.noLife ? .75 : clamp(.05 + (this.t - START) / 2500 * .27, .05, .32);
+    // 육지 비율: 문명 단계에서는 육지가 지구 면적의 약 60%를 차지한다 (예전 생명 단계 공식은 처음에 바다가 95%였다)
+    const landFrac = this.noLife ? .6 : clamp(.05 + (this.t - START) / 2500 * .27, .05, .32);
     const s = Float32Array.from(e).sort(), sea = s[Math.floor(N * (1 - landFrac))], span = (s[N - 1] - sea) || 1, dep = (sea - s[0]) || 1;
     for (let i = 0; i < N; i++) e[i] = e[i] > sea ? Math.max(.001, (e[i] - sea) / span) : Math.min(-.001, (e[i] - sea) / dep);
     // 바다까지의 거리(내륙일수록 건조)
