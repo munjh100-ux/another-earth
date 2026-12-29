@@ -569,7 +569,6 @@ function renderControls() {
   for (const b of $('powers').querySelectorAll('[data-p]')) { const p = Sim.POWERS[b.dataset.p]; b.style.display = (p.civ && !sim.civ) || (p.evo && sim.civ) ? 'none' : ''; const blocked = why[b.dataset.p] || ''; b.disabled = sim.energy < p.cost || sim.over || !!blocked; b.title = blocked; b.classList.toggle('on', aim === b.dataset.p); }
   $('en').textContent = `개입력 ${Math.floor(sim.energy)} / 100`; $('enbar').style.width = sim.energy + '%'; map.classList.toggle('aim', !!aim);
 }
-$('layers').onclick = e => { const l = e.target.dataset.l; if (l) setLayer(l); };
 function setView(v) {
   view = v; for (const b of $('views').children) b.classList.toggle('on', b.dataset.v === v);
   document.querySelector('.mapwrap').hidden = v === 'text';  // 글만 보기는 지도를 가리고 기록만 본다
@@ -577,7 +576,7 @@ function setView(v) {
 }
 $('views').onclick = e => { const v = e.target.dataset.v; if (v) setView(v); };
 function setLayer(l) {
-  layer = l; for (const b of $('layers').children) b.classList.toggle('on', b.dataset.l === l); dirty = true;
+  layer = l; dirty = true;
   $('legend').innerHTML = '';
 }
 $('again').onclick = () => start(sim.seed); $('fresh').onclick = () => start(newSeed());

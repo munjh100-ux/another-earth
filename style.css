@@ -100,3 +100,8 @@ button.on { box-shadow: 0 2px 0 #7a5a20; }
 .mapkey .kdash{height:0;border-top:2px dashed}
 .mapkey .gold{border-color:rgba(255,216,107,.9)}
 .mapkey .red{border-color:rgba(255,74,58,.9)}
+
+.maprow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 6px; }
+.maprow .scale, .maprow .zoom { position: static; text-shadow: none; }
+.maprow .scale { color: #cfd9dc; }
+.maprow .mapkey { flex: 1; }
