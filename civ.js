@@ -61,6 +61,14 @@ class Civs {
     for (const p of picks) { const c = this.create(p, 24); this.fill(c, 12); }
     S.add('civ', '문명의 시작', `${s.name}의 후손들이 ${picks.length}개의 부족을 이뤘습니다. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
   }
+  // 1년씩 보기: 연도를 한 해씩 올리고, 열 번째 단계마다 10년치 사건을 한꺼번에 계산한다
+  stepYear() {
+    if (this.sim.over) return;
+    this.sub = (this.sub || 0) + 1;
+    if (this.sub < 10) { this.year += 1; return; }
+    this.sub = 0; this.year -= 9; this.tick();
+    if (this.year % 100 === 0) this.sim.lifeStep();
+  }
   tick() {
     if (this.sim.over) return;
     this.year += 10;
@@ -71,6 +79,7 @@ class Civs {
     this.tradeTick();
     for (const c of this.list) if (c.alive) this.events(c);
     for (const c of this.list) if (c.alive) this.history(c);
+    this.intl();
     // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
     if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); if (c.hist.length > 150) c.hist.shift(); }
     if (this.year >= END_YEAR) this.future();
@@ -149,7 +158,7 @@ class Civs {
     for (let i = 0; i < N; i++) if (!this.owner[i] && S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) { const d = cellDist(i, c.capital); if (d >= 6 && d <= 12) cands.push(i); }
     if (!cands.length) return;
     const p = cands[Math.floor(this.R() * cands.length)], n = this.create(p, 15);
-    this.fill(n, 8);
+    this.fill(n, 8); n.parent = c.id;  // 식민지는 본국에 속해 있다가 독립할 수 있다
     S.add('civ', `${c.name}이(가) 식민지를 세웠습니다`, `${n.name}이(가) 먼 땅에 새로 세워졌습니다.`, 3, null, p);
   }
   absorb(c, B) {
@@ -222,6 +231,7 @@ class Civs {
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];
       if (!A.alive || !B.alive || !this.border(A, B.id).length || this.truced(A, B)) continue;
+      if (this.allies && this.allies[[A.id, B.id].sort().join('-')] !== undefined) continue;  // 동맹끼리는 싸우지 않는다
       // 민심이 흔들리거나 식량이 떨어지면 전쟁이 잦아진다
       const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
       if (this.R() < .004 * p) this.battle(A, B);
@@ -239,6 +249,82 @@ class Civs {
     this.sim.add('civ', `${w.name}과 ${l.name}의 전쟁`, `${w.name}이(가) 이겨 국경 ${taken.length}곳을 차지했습니다. ${l.name}의 인구가 크게 줄었습니다.`, 3, null, taken[0] ?? w.capital);
     this.sim.log[this.sim.log.length - 1].fx = 'war'; this.sim.log[this.sim.log.length - 1].level = 2;
     if (!l.cells.length) this.collapse(l, '전쟁에서 져서 땅을 모두 잃었습니다');
+  }
+  // 국제 정세: 동맹과 연합(세 나라가 모두 동맹이면 블록), 식민지 독립, 빈 땅의 새 나라, 국제 제재, 세계 평화회의.
+  // 동맹은 같은 적과 싸우거나 교역로로 이어진 나라끼리 맺는다. 싸움이 나면 깨진다. 전쟁 중인 세계의 흐름은 미래 봇의 군사 성향에 따라 더 자주 깨진다.
+  intl() {
+    const S = this.sim, L = this.list.filter(c => c.alive), R = () => this.R();
+    this.allies = this.allies || {}; this.blocs = this.blocs || [];
+    const k2 = (a, b) => [a.id, b.id].sort().join('-');
+    const hot = (A, B) => { const p = this.pairs && this.pairs[k2(A, B)]; return !!p && p.year != null && this.year - p.year < 200; };  // 최근 200년 안에 싸운 적이 있나
+    const linked = (A, B) => (this.routes || []).some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id));
+    const allied = (A, B) => this.allies[k2(A, B)] !== undefined;
+    const warMood = this.bot ? 1 + this.bot.w.war / 50 : 1;
+    // 1) 동맹 맺기와 깨기
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b], k = k2(A, B);
+      if (allied(A, B)) {
+        const fight = hot(A, B);
+        if (fight || R() < .004 * warMood) {
+          delete this.allies[k];
+          S.add('civ', `${A.name}과 ${B.name}의 동맹이 깨졌습니다`, fight ? '전쟁이 동맹을 끊었습니다.' : '서로의 이익이 어긋나 동맹을 거두었습니다.', 3, null, A.capital);
+        }
+        continue;
+      }
+      if (A.stab < 50 || B.stab < 50 || R() > .03) continue;
+      const enemy = L.some(C => C !== A && C !== B && hot(A, C) && hot(B, C));
+      if (!enemy && !linked(A, B)) continue;
+      if (R() < .5) { this.allies[k] = this.year; S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
+    }
+    // 2) 연합(블록): 서로 모두 동맹인 세 나라가 모이면 연합이 된다. 한 쌍이라도 깨지면 연합도 해체된다.
+    const tri = [];
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) for (let c = b + 1; c < L.length; c++) {
+      const [A, B, C] = [L[a], L[b], L[c]];
+      if (allied(A, B) && allied(B, C) && allied(A, C)) tri.push([A, B, C]);
+    }
+    const tkey = t => t.map(c => c.id).sort().join('-'), nowKeys = new Set(tri.map(tkey));
+    for (const bl of this.blocs.filter(b => !nowKeys.has(b.key))) {
+      S.add('civ', `${bl.name} 해체`, `${bl.names}이(가) 더는 한 연합이 아닙니다.`, 3, null, bl.cell);
+    }
+    this.blocs = this.blocs.filter(b => nowKeys.has(b.key));
+    for (const t of tri) {
+      const key = tkey(t);
+      if (this.blocs.some(b => b.key === key)) continue;
+      const names = t.map(c => c.name).join('·');
+      this.blocs.push({ key, names, name: `${names} 연합`, cell: t[0].capital });
+      S.add('civ', `${names} 연합이 탄생했습니다`, '세 나라가 서로를 지키는 연합을 맺었습니다. 연합 바깥의 나라들은 긴장합니다.', 4, null, t[0].capital);
+    }
+    if (this.blocs.length >= 2 && !this.campSeen) {
+      this.campSeen = true;
+      S.add('civ', '세계가 두 진영으로 나뉘었습니다', '연합들이 서로 맞서면서 긴장이 세계를 가로지릅니다. 이 대립은 쉽게 풀리지 않습니다.', 4, null, L[0].capital);
+    }
+    // 3) 식민지 독립: 본국과 멀어진 식민지가 민심을 잃으면 떨어져 나간다
+    for (const c of L) {
+      if (c.parent == null) continue;
+      const P = L.find(x => x.id === c.parent);
+      if (!P) { c.parent = null; continue; }
+      if (c.stab < 40 && R() < .01) { c.parent = null; S.add('civ', `${c.name}이(가) ${P.name}에서 독립했습니다`, '식민지가 본국의 명령을 거부하고 자기 나라를 선언했습니다.', 4, null, c.capital); }
+    }
+    // 4) 국제 제재: 민심이 무너진 나라가 싸움을 벌인 상대가 있으면 이웃들이 교역과 무기 수출을 막는다
+    for (const A of L) if (A.stab < 30 && R() < .01 && L.some(C => C !== A && hot(A, C))) {
+      A.research *= .9; A.stab = Math.max(0, A.stab - 4);
+      S.add('civ', `${A.name}에 국제 제재가 내려졌습니다`, '이웃 나라들이 교역을 끊고 무기 수출을 막았습니다.', 3, null, A.capital);
+    }
+    // 5) 세계 평화회의: 산업 시대 나라가 나오고 세 나라 이상이 남으면 한 번 열린다
+    if (!this.conferenceSeen && L.length >= 3 && L.some(c => c.tech >= 5) && R() < .02) {
+      this.conferenceSeen = true;
+      S.add('civ', '세계 평화회의가 열렸습니다', '여러 나라 대표가 한자리에 모여 전쟁을 줄이기로 약속했습니다. 약속은 지켜질 때도, 깨질 때도 있습니다.', 4, null, L[0].capital);
+    }
+    // 6) 빈 땅의 새 나라: 아무도 살지 않는 땅이 남아 있으면 가끔 새 사람들이 정착해 나라를 세운다
+    if (L.length < 10 && R() < .004) this.newState(L);
+  }
+  newState(L) {
+    const S = this.sim, seat = [];
+    for (let i = 0; i < N; i++) if (!this.owner[i] && S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30 && L.every(c => cellDist(i, c.capital) > 6)) seat.push(i);
+    if (seat.length < 5) return;
+    const p = seat[Math.floor(this.R() * seat.length)], n = this.create(p, 12);
+    this.fill(n, 6);
+    S.add('civ', `빈 땅에 ${n.name}이(가) 세워졌습니다`, '아무도 살지 않던 땅에 새 사람들이 정착해 나라를 세웠습니다.', 3, null, p);
   }
   // 나라가 기준을 넘기면 아직 아무도 세우지 않은 불가사의를 가끔 완성한다 (한 번에 한 개)
   tryWonder(c) {

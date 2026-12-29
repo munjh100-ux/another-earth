@@ -4,7 +4,8 @@ const { Sim, W, H, N, START, END, SLOT, SLOT_NAMES, fmtYears, cellDist, josa } =
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 백만 년). 기본은 느리게, 연대기를 천천히 읽을 수 있게 한 단계씩 낮췄다.
-const SPEEDS = [[0, '멈춤'], [2, '느리게'], [5, '보통'], [25, '빠르게'], [100, '아주 빠르게'], [1e9, '최대']];
+const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [2, '느리게'], [5, '보통'], [25, '빠르게'], [100, '아주 빠르게'], [1e9, '최대']];
+const YEAR_SPEED = 1;  // 1년씩: 문명 단계에서는 매 단계 1년만 흐른다 (사건은 10년마다 계산된다)
 let sim, speed = 2, lastSpeed = 2, layer = 'land', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 let byId = new Map(), byIdN = 0;
 const sp = id => { for (; byIdN < sim.all.length; byIdN++) byId.set(sim.all[byIdN].id, sim.all[byIdN]); return byId.get(id); };
@@ -632,13 +633,15 @@ map.addEventListener('click', ev => {
 });
 
 /* ---------- 조작 ---------- */
-function setSpeed(v) { speed = v; if (v) lastSpeed = v; slowUntil = 0; renderControls(); }
+function setSpeed(v) { speed = v; if (v) lastSpeed = v; slowUntil = 0; yearMode = v === YEAR_SPEED; renderControls(); }
+let yearMode = false;
 $('speed').innerHTML = SPEEDS.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
 $('speed').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) setSpeed(+v); };
 $('powers').innerHTML = `<div class="energy"><small id="en"></small><div><i id="enbar"></i></div></div>` + Object.entries(Sim.POWERS).map(([k, p]) => `<button data-p="${k}" title="${esc(p.desc)}">${p.name} <small>${p.cost}</small></button>`).join('');
 $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; if (Sim.POWERS[k].target) aim = aim === k ? null : k; else { sim.intervene(k); pumpLog(); } dirty = true; renderControls(); };
 function renderControls() {
   for (const b of $('speed').children) b.classList.toggle('on', +b.dataset.v === speed);
+  $('tab-news').hidden = !(sim.civ && sim.civ.list.some(c => c.tech >= 5));  // 산업 시대가 되면 국제뉴스 탭이 열린다
   for (const b of $('powers').querySelectorAll('[data-p]')) { const p = Sim.POWERS[b.dataset.p]; b.style.display = (p.civ && !sim.civ) || (p.evo && sim.civ) ? 'none' : ''; b.disabled = sim.energy < p.cost || sim.over; b.classList.toggle('on', aim === b.dataset.p); }
   $('en').textContent = `개입력 ${Math.floor(sim.energy)} / 100`; $('enbar').style.width = sim.energy + '%'; map.classList.toggle('aim', !!aim);
 }
@@ -653,7 +656,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || $('end').open) return;
   if (e.key === 'Escape') { aim = null; dirty = true; renderControls(); }
   if (e.code === 'Space') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); setSpeed(speed ? 0 : lastSpeed); }
-  if (e.key >= '1' && e.key <= '6') setSpeed(SPEEDS[e.key - 1][0]);
+  if (e.key >= '1' && e.key <= '7') setSpeed(SPEEDS[e.key - 1][0]);
 });
 
 /* ---------- 연대기 ---------- */
@@ -668,6 +671,7 @@ const canv = (s, z) => { const c = document.createElement('canvas'); c.width = c
 let logOracle = false;  // 연대기 탭에서 신탁 기록만 보기
 function renderPane() {
   const p = $('pane'), top = p.scrollTop;
+  $('tab-news').hidden = !(sim.civ && sim.civ.list.some(c => c.tech >= 5));  // 산업 시대가 되면 국제뉴스 탭이 열린다
   if (tab === 'log') {
     const LG = logOracle ? sim.log.filter(e => e.title && e.title.includes('신탁')) : sim.log;
     p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}" data-id="${e.sp}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
@@ -678,6 +682,11 @@ function renderPane() {
       const h = document.createElement('div'); h.className = 'grp'; h.textContent = `${SLOT_NAMES[k]} ${l.length}종`; p.append(h);
       for (const s of l) { const b = document.createElement('button'); b.className = 'sp' + (s.id === selected ? ' on' : ''); b.dataset.id = s.id; const c = document.createElement('canvas'); c.width = c.height = 76; c.getContext('2d').drawImage(sprite(s), 0, 0, 76, 76); b.append(c); const t = document.createElement('span'); t.textContent = s.name; const m = document.createElement('small'); m.textContent = `분포 ${Math.max(1, Math.round(s.range / N * 100))}%`; b.append(t, m); p.append(b); }
     }
+  } else if (tab === 'news') {
+    // 국제뉴스: 나라 사이의 일을 한 줄씩 최신순으로 보여 준다
+    const NEWS = /동맹|연합|진영|독립|빈 땅|제재|평화회의|교역|전쟁|식민지|병합|건국|세워졌|탄생|멸망|내전|분열|갈라|우주|시대|신탁|\[미래/;
+    const list = sim.log.filter(e => e.type === 'civ' && e.year != null && NEWS.test(e.title) && !/^\[미래 \d+\]/.test(e.title));  // 미래 정책 한 줄은 연대기에만 남긴다
+    p.innerHTML = list.length ? list.slice(-300).reverse().map(e => `<div class="news l${e.level}"><time>${yearLabel(e.year)}</time> ${esc(e.title)}</div>`).join('') : '<p class="empty">아직 국제 소식이 없습니다.</p>';
   } else if (tab === 'civ') renderCivs(p);
   else renderTree(p);
   p.scrollTop = top;
@@ -907,7 +916,8 @@ function frame(now) {
   if (speed && !sim.over && !$('end').open) {
     const slow = now < slowUntil, v = slow ? Math.min(speed, 4) : speed; acc = Math.min(acc + v * dt, slow ? 2 : 400); const t0 = performance.now();
     while (acc >= 1 && performance.now() - t0 < 26) {
-      sim.step(); acc--; dirty = true; pumpLog();
+      if (yearMode && sim.civ) sim.civ.stepYear(); else sim.step();
+      acc--; dirty = true; pumpLog();
       if (sim.over) { showEnd('end'); break; }
       if (!slow && slowUntil > now) { acc = 0; break; }
     }
