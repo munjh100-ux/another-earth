@@ -8,6 +8,9 @@ const CELL = 40, WS = W * CELL, HS = H * CELL;   // 칸 하나 = 40x40 픽셀
 const cv = document.createElement('canvas'); cv.width = WS; cv.height = HS;
 const cx = cv.getContext('2d');
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const smooth = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const SEA = { deep: [6, 66, 115], light: [48, 177, 206], carib: [0, 157, 148] };
 
 // 지형 종류 → 타일 파일 (assets/map, tools/gen_map_art.py가 만든다)
 const TEX_FILES = { deep: 'sea', shallow: 'shallow', grass: 'grass', forest: 'forest', desert: 'sand', mountain: 'mountain', ice: 'ice', tropical: 'tropical', savanna: 'savanna', tundra: 'tundra' };
@@ -20,7 +23,14 @@ function loadTex(name) {
     i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=grid1';
   });
 }
-Promise.all(Object.keys(TEX_FILES).map(loadTex)).then(() => { lastSim = null; });
+// 타일 패턴: 원본 타일을 작게 줄여 칸 위에 반복한다. 타일의 넓이를 1/10로 줄여서(한 변 약 0.63칸) 배경이 자연스럽게 이어지게 한다.
+const PAT = {}, PAT_PX = 25;
+function makePat(name) {
+  const c = document.createElement('canvas'); c.width = c.height = PAT_PX;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(TEX[name], 0, 0, PAT_PX, PAT_PX);
+  PAT[name] = cx.createPattern(c, 'repeat');
+}
+Promise.all(Object.keys(TEX_FILES).map(loadTex)).then(() => { Object.keys(TEX).forEach(makePat); lastSim = null; });
 
 // 지형 종류 분류: 바다는 따로 다루고, 육지는 고도와 기후(기온 °C, 습도 0~1)로 나눈다
 function biomeAt(e, tc, m) {
@@ -43,13 +53,10 @@ const TILE_OF = { sea: ['deep'], shallow: ['shallow'], ice: ['ice'], snowpeak: [
 
 // 칸 (x, y)에 타일의 한 조각을 그린다. 원본 타일을 4x4로 나눠 칸마다 다른 조각을 쓴다.
 function drawCell(x, y, name, alpha) {
-  const img = TEX[name], X = x * CELL, Y = y * CELL;
-  if (!img) return false;
-  // 원본의 큰 덩어리를 칸에 넓게 펼쳐서(한 칸이 타일의 1/2 조각) 잔무늬가 덜 튀게 한다
-  const q = img.width / 2, h = (x * 73 + y * 151) >>> 0;
-  const sx = (h % 2) * q, sy = ((h >> 3) % 2) * q;
+  if (!PAT[name]) return false;
   cx.globalAlpha = alpha === undefined ? 1 : alpha;
-  cx.drawImage(img, sx, sy, q, q, X, Y, CELL, CELL);
+  cx.fillStyle = PAT[name];
+  cx.fillRect(x * CELL, y * CELL, CELL, CELL);
   cx.globalAlpha = 1;
   return true;
 }
@@ -68,9 +75,11 @@ function paint(sim, fast) {
     if (kind === 'sea' && e > -.05) kind = 'shallow';          // 해안 가까운 바다는 얕은 물
     const spec = TILE_OF[kind], sea = e < 0;
     if (sea) {
-      // 바다는 바탕색 위에 무늬를 옅게 얹는다 (무늬가 진하면 칸마다 번잡해 보인다)
-      fillCell(x, y, kind === 'shallow' ? [128, 200, 214] : BIOME_COLOR.sea);
-      drawCell(x, y, spec[0], kind === 'shallow' ? .4 : .3);
+      // 바다: 깊은 남색 → 연한 파랑 → 카리브해 청록으로 해안에 가까워진다 (실제 바다 색 참고: 깊은 바다 #064273, 얕은 바다 #30B1CE, 카리브 #009D94)
+      let c = mix(SEA.deep, SEA.light, smooth(-.22, -.08, e));
+      c = mix(c, SEA.carib, smooth(-.09, -.02, e));
+      fillCell(x, y, c);
+      drawCell(x, y, spec[0], .3);  // 무늬는 옅게
     } else {
       if (!spec || !drawCell(x, y, spec[0])) fillCell(x, y, BIOME_COLOR[kind] || BIOME_COLOR.grass);
       if (spec && spec[1]) drawCell(x, y, spec[1], spec[2]);    // 고산의 얼음 얹기
