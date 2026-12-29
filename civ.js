@@ -117,7 +117,7 @@ class Civs {
   tick() {
     if (this.sim.over) return;
     this.year += 10;
-    this.sim.energy = Math.min(100, this.sim.energy + 2);  // 개입력은 10년마다 2씩 찬다 (100년이면 20)
+    this.sim.energy = Math.min(100, this.sim.energy + 3);  // 개입력은 10년마다 3씩 찬다 (100년이면 30, 약 330년이면 가득)
     this.fx = this.fx.filter(f => f.until > this.year);
     for (const c of this.list) if (c.alive) this.grow(c);
     this.diplomacy();
