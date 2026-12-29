@@ -92,3 +92,11 @@ button.on { box-shadow: 0 2px 0 #7a5a20; }
 .hero .hd b { font-size: 14px; } .hero .role { color: #ffd76a; margin-left: 4px; } .hero p { margin: 2px 0; } .hero.gone { opacity: .72; } .hero small { color: var(--dim); display: block; }
 
 .views { display: flex; gap: 6px; margin-bottom: 8px; } .views button { padding: 4px 10px; font-size: 13px; }
+
+.mapkey{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px;color:#fbeed0;padding:6px 2px}
+.mapkey span{display:inline-flex;align-items:center;gap:6px}
+.mapkey i{display:inline-block;width:12px;height:8px}
+.mapkey .kbox{background:rgba(255,74,58,.9)}
+.mapkey .kdash{height:0;border-top:2px dashed}
+.mapkey .gold{border-color:rgba(255,216,107,.9)}
+.mapkey .red{border-color:rgba(255,74,58,.9)}

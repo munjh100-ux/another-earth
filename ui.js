@@ -90,18 +90,6 @@ function drawDiplomacy(L, cw, dpr) {
       mx.restore();
     }
   }
-  // 범례: 지도 왼쪽 위, 지도 모드 단추 아래 (교역로 색은 금색 점선)
-  const fs = Math.round(11 * dpr), x0 = 10 * dpr, y0 = 64 * dpr, lh = 18 * dpr;
-  mx.fillStyle = 'rgba(12,16,18,.78)'; mx.fillRect(x0 - 6 * dpr, y0 - 14 * dpr, 150 * dpr, 4 * lh + 8 * dpr);
-  mx.font = `${fs}px sans-serif`; mx.textBaseline = 'middle';
-  const rows = [['rgba(255,74,58,.9)', '국경 맞댐 · 긴장', 'box'], ['rgba(255,216,107,.9)', '교역로', 'dash'], ['rgba(255,74,58,.9)', '과거 전쟁', 'dash']];
-  rows.forEach(([col, label, kind], k) => {
-    const y = y0 + k * lh, sx = x0 + 4 * dpr;
-    mx.strokeStyle = col; mx.fillStyle = col; mx.lineWidth = 2 * dpr;
-    if (kind === 'box') mx.fillRect(sx, y - 4 * dpr, 12 * dpr, 8 * dpr);
-    else { mx.setLineDash([4 * dpr, 3 * dpr]); mx.beginPath(); mx.moveTo(sx, y); mx.lineTo(sx + 12 * dpr, y); mx.stroke(); mx.setLineDash([]); }
-    mx.fillStyle = '#fbeed0'; mx.fillText(label, sx + 18 * dpr, y);
-  });
   mx.restore();
 }
 // 교역로 위를 오가는 상인 행렬:두 수도 사이를 금빛 점이 왕복한다 (지도 안에서 교역이 살아 있음을 보여 준다)
