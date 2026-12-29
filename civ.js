@@ -344,8 +344,10 @@ class Civs {
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b], k = k2(A, B);
       if (allied(A, B)) {
-        const fight = hot(A, B);
-        if (fight || R() < .004 * warMood) {
+        // 동맹은 맺은 뒤 300년 동안 깨지지 않는다. 그 뒤에도 가끔만 깨지고, 전쟁 기록이 생긴 뒤에만 깨진다.
+        const formed = this.allies[k], fresh = this.year - formed < 300;
+        const fight = !fresh && !!this.pairs && !!this.pairs[k] && this.pairs[k].year > formed;
+        if (fight || (!fresh && R() < .001 * warMood)) {
           delete this.allies[k];
           S.add('civ', `${A.name}과 ${B.name}의 동맹이 깨졌습니다`, fight ? '전쟁이 동맹을 끊었습니다.' : '서로의 이익이 어긋나 동맹을 거두었습니다.', 3, null, A.capital);
         }
