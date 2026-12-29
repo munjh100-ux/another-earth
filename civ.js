@@ -643,7 +643,8 @@ class FutureBot {
     if (this.done) return;
     const before = { ...this.w }, act = this.vote();
     this.apply(act); this.drift(); this.learn(before, act);
-    this.hi = this.hi || {}; for (const k of ['climate', 'war', 'ai', 'genome', 'space']) this.hi[k] = Math.max(this.hi[k] || 0, this.w[k]);  // 판 동안 가장 높았던 압력 (결말 진단용)
+    this.hi = this.hi || {}; for (const k of ['climate', 'war', 'ai', 'genome', 'space', 'stab']) this.hi[k] = Math.max(this.hi[k] || 0, this.w[k]);  // 판 동안 가장 높았던 압력 (결말 진단용)
+    this.lo = this.lo || {}; if (this.civ.year >= 4000) for (const k of ['pop', 'war', 'stab']) this.lo[k] = Math.min(this.lo[k] ?? 1e9, this.w[k]);  // 서기 4000년 이후 가장 낮았던 값
     this.tally[act] = (this.tally[act] || 0) + 1;
     if (this.civ.year % 50 === 0) this.report(act);
     this.check();
@@ -681,7 +682,7 @@ class FutureBot {
     const w = this.w;
     w.climate += .6 + w.pop / 9000;  // 사람이 많을수록 기후에 주는 부담이 커진다 (녹색 정책만으로는 버티기 어려워진다)
     w.pop *= 1.003 - Math.max(0, w.climate - 60) / 400 * .05;  // 기후가 60을 넘으면 인구가 줄기 시작한다
-    w.war += .5 + w.pop / 9000 + (w.stab < 40 ? .5 : 0);  // 사람이 많을수록 나라 사이의 긴장도 쌓인다. 평화 정책이 꾸준히 눌러야 한다
+    w.war += (.5 + w.pop / 9000 + (w.stab < 40 ? .5 : 0)) * (w.stab >= 70 ? .4 : 1);  // 민심이 안정되면 긴장이 잘 쌓이지 않는다  // 사람이 많을수록 나라 사이의 긴장도 쌓인다. 평화 정책이 꾸준히 눌러야 한다
     if (w.stab > 30) w.ai += .1;
     w.genome += .05;
     w.stab += (68 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
@@ -701,9 +702,9 @@ class FutureBot {
     else if (w.war >= 100) key = 'war';
     else if (w.ai >= 100) key = 'ai';
     else if (w.genome >= 100) key = 'post';
-    else if (w.space >= 100 && w.climate < 80 && w.war <= 40) key = 'space';  // 기후가 나쁘거나 전쟁 중이면 우주 이주는 끝까지 가지 못한다
-    else if (w.pop < 2 || w.stab <= 3 || (y >= 4000 && w.pop < 900)) key = 'decline';  // 사람이 줄어 도시가 비거나 민심이 무너지면 쇠퇴한다
-    else if (w.war <= 8 && w.stab >= 70 && w.climate < 45 && y >= 6000) key = 'peace';
+    else if (w.war <= 8 && w.stab >= 70 && w.climate < 55 && w.ai < 75 && w.genome < 80 && y >= 4000) key = 'peace';  // 전쟁이 잦아든 채 민심이 안정되고 기후가 버틸 때 평화가 이어진다
+    else if (w.space >= 100 && w.climate < 65 && w.war <= 30) key = 'space';  // 기후가 나쁘거나 전쟁 중이면 우주 이주는 끝까지 가지 못한다
+    else if (w.pop < 2 || w.stab <= 3 || (y >= 4000 && w.stab <= 40)) key = 'decline';  // 민심이 무너지면 문명은 조용히 쇠퇴한다
     else if (y >= FUTURE_END) key = 'horizon';
     if (key) this.finish(key);
   }
