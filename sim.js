@@ -145,12 +145,12 @@ class Sim {
   }
   static get POWERS() {
     return {
-      rain: { name: '비', cost: 15, range: 3, desc: '고른 곳에 비를 내려 가뭄을 풀고 농사를 돕습니다', target: true, civ: true },
-      snow: { name: '눈', cost: 15, range: 3, desc: '고른 곳에 눈을 내려 한동안 추위를 줍니다', target: true, civ: true },
-      storm: { name: '뇌우', cost: 25, range: 1.5, desc: '번개와 강풍으로 그 주변 마을에 피해를 줍니다', target: true, civ: true },
-      typhoon: { name: '태풍', cost: 40, range: 3.5, desc: '고른 해안에 태풍을 보내 주변 마을을 덮칩니다', target: true, civ: true },
-      warmLocal: { name: '국지 가열', cost: 25, range: 3.5, desc: '고른 지역의 기온을 200년간 높입니다', target: true, civ: true },
-      coolLocal: { name: '국지 냉각', cost: 25, range: 3.5, desc: '고른 지역의 기온을 200년간 낮춥니다', target: true, civ: true },
+      rain: { name: '비', cost: 15, range: 4.5, desc: '고른 곳에 비를 내려 가뭄을 풀고 농사를 돕습니다', target: true, civ: true },
+      snow: { name: '눈', cost: 15, range: 4.5, desc: '고른 곳에 눈을 내려 한동안 추위를 줍니다', target: true, civ: true },
+      storm: { name: '뇌우', cost: 25, range: 2.25, desc: '번개와 강풍으로 그 주변 마을에 피해를 줍니다', target: true, civ: true },
+      typhoon: { name: '태풍', cost: 40, range: 5.25, desc: '고른 해안에 태풍을 보내 주변 마을을 덮칩니다', target: true, civ: true },
+      warmLocal: { name: '국지 가열', cost: 25, range: 5.25, desc: '고른 지역의 기온을 200년간 높입니다', target: true, civ: true },
+      coolLocal: { name: '국지 냉각', cost: 25, range: 5.25, desc: '고른 지역의 기온을 200년간 낮춥니다', target: true, civ: true },
       patron: { name: '영웅 후원', cost: 25, desc: '그 나라의 영웅에게 힘을 실어 줍니다. 그의 다음 세 번의 행동이 더 잘 성공합니다', target: true, civ: true },
       innovate: { name: '혁신의 신탁', cost: 30, desc: '그 나라의 학자와 장인이 새 기술을 앞당겨 찾아냅니다', target: true, civ: true },
       rivalry: { name: '맞수의 신탁', cost: 30, desc: '그 나라의 영웅을 다른 나라 영웅과 맞서게 합니다', target: true, civ: true }
