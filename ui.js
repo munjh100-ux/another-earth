@@ -901,7 +901,7 @@ function achHtml() {
 function futureHtml() {
   const f = sim.civ && sim.civ.bot; if (!f || !f.ending) return '';
   const E = Civs.ENDINGS[f.ending], rows = Object.entries(f.tally).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div><b>${Civs.FUTURE_ACTIONS[k].name}</b><small>${n}번 선택</small></div>`).join('');
-  return `<div class="ach-head">미래 시나리오 · ${esc(E.title)}</div><p style="font-size:12px;margin:4px 0 8px">${esc(E.text)} 정책 결정 ${Object.values(f.tally).reduce((a, b) => a + b, 0)}번.</p><div class="ach">${rows}</div><div class="ach-head">봇이 배운 것</div><div class="ach">${f.adj.map((a, i) => { const e = Object.entries(a).sort((x, y) => y[1] - x[1])[0]; return e && e[1] > .3 ? `<div><b>${Civs.FUTURE_BOTS[i].name}</b><small>'${Civs.FUTURE_ACTIONS[e[0]].name}'을(를) 더 믿게 되었습니다</small></div>` : ''; }).join('')}</div>`;
+  return `<div class="ach-head">미래 시나리오 · ${esc(E.title)}</div><p style="font-size:12px;margin:4px 0 8px">${esc(E.text)} 정책 결정 ${Object.values(f.tally).reduce((a, b) => a + b, 0)}번.</p><div class="ach">${rows}</div><div class="ach-head">봇이 배운 것</div><div class="ach">${f.adj.map((a, i) => { const e = Object.entries(a).sort((x, y) => y[1] - x[1])[0]; return e && e[1] > .3 ? `<div><b>${Civs.FUTURE_BOTS[i].name}</b><small>'${Civs.FUTURE_ACTIONS[e[0]].name}'을(를) 더 믿게 되었습니다</small></div>` : ''; }).join('')}</div><p style="margin:8px 0 0"><button data-a="resetmem">봇 기억 지우기</button> <small>다음 판부터 봇이 처음 상태로 시작합니다.</small></p>`;
 }
 function showEnd(kind) {
   ended = kind; const d = $('end'), s = sim.sapient, done = sim.over;
@@ -912,7 +912,12 @@ function showEnd(kind) {
   } else { const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${s ? `${esc(s.name)}의 후손이 문명을 이뤘습니다.` : '이번 지구에서는 끝내 지성이 나타나지 않았습니다.'}</p>${civLine}${c ? timeline(c) : ''}${c ? futureHtml() + wonderHtml() + achHtml() : ''}${common}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`; }
   d.showModal();
 }
-$('end').onclick = e => { const a = e.target.dataset.a; if (a === 'new') start(newSeed()); if (a === 'on') $('end').close(); };
+$('end').onclick = e => {
+  const a = e.target.dataset.a;
+  if (a === 'new') start(newSeed());
+  if (a === 'on') $('end').close();
+  if (a === 'resetmem') { Civs.resetFutureMemory(); e.target.disabled = true; e.target.textContent = '기억을 지웠습니다'; }  // 판 사이 기억을 지운다
+};
 
 /* ---------- 반복 ---------- */
 function renderStats() {
