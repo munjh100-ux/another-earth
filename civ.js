@@ -613,6 +613,7 @@ class FutureBot {
     if (this.done) return;
     const before = { ...this.w }, act = this.vote();
     this.apply(act); this.drift(); this.learn(before, act);
+    this.hi = this.hi || {}; for (const k of ['climate', 'war', 'ai', 'genome', 'space']) this.hi[k] = Math.max(this.hi[k] || 0, this.w[k]);  // 판 동안 가장 높았던 압력 (결말 진단용)
     this.tally[act] = (this.tally[act] || 0) + 1;
     if (this.civ.year % 50 === 0) this.report(act);
     this.check();
@@ -648,9 +649,9 @@ class FutureBot {
   }
   drift() {
     const w = this.w;
-    w.climate += .6 + w.pop / 20000;  // 사람이 많을수록 기후에 주는 부담이 커진다
+    w.climate += .6 + w.pop / 7000;  // 사람이 많을수록 기후에 주는 부담이 커진다 (녹색 정책만으로는 버티기 어려워진다)
     w.pop *= 1.003 - Math.max(0, w.climate - 60) / 400 * .05;  // 기후가 60을 넘으면 인구가 줄기 시작한다
-    w.war += .3 + (w.stab < 40 ? .5 : 0);
+    w.war += .5 + w.pop / 9000 + (w.stab < 40 ? .5 : 0);  // 사람이 많을수록 나라 사이의 긴장도 쌓인다. 평화 정책이 꾸준히 눌러야 한다
     if (w.stab > 30) w.ai += .1;
     w.genome += .05;
     w.stab += (60 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
