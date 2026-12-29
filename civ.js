@@ -136,8 +136,8 @@ class Civs {
     if (!c.alive) return;
     const r = this.R();
     if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
-    // 식민은 드물고, 살아 있는 나라가 여덟 개를 넘지 않을 때만 일어난다
-    if (c.pop > 300 && c.stock > c.pop * .3 && r > .99 && this.list.filter(x => x.alive).length < 8) return this.colonize(c);
+    // 식민은 살아 있는 나라가 열네 개를 넘지 않을 때만 일어난다 (인구 150 이상, 식량 여유가 있으면 1.5% 확률)
+    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985 && this.list.filter(x => x.alive).length < 14) return this.colonize(c);
     if (c.stab > 55 && this.R() < .01) {
       const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
       if (B) this.absorb(c, B);
