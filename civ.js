@@ -14,6 +14,7 @@ const WONDERS = [
   { k: 'station', name: '우주 정거장', tech: 6, pop: 800, text: '지구 궤도에 사람이 머무는 거처가 생겼습니다.' },
 ];
 const THRESH = [90, 260, 620, 1400, 3400, 50000];
+const MAX_NATIONS = 15;  // 살아 있는 나라는 열다섯 개까지 (식민, 도시국가, 새 나라, 원정이 이 수를 넘지 않는다)
 // ---- 영웅: 이름은 음절을 무작위로 엮어 만들고(실존 인물 이름을 쓰지 않는다), 이야기 결말은 여러 형식 중 하나로 정해진다.
 const SYL = ['아', '타', '무', '루', '키', '사', '온', '바', '데', '실', '카', '흐', '잔', '티', '모', '에', '가', '로', '수', '잠'];
 function heroName(R) { const n = 2 + Math.floor(R() * 2); let s = ''; for (let i = 0; i < n; i++) s += SYL[Math.floor(R() * SYL.length)]; return s; }
@@ -150,7 +151,7 @@ class Civs {
     const r = this.R();
     if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
     // 식민: 인구 150 이상이고 식량 여유가 있으면 1.5% 확률로 일어난다 (나라 수 상한은 없다)
-    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985) return this.colonize(c);
+    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985 && this.list.filter(x => x.alive).length < MAX_NATIONS) return this.colonize(c);
     if (c.stab > 55 && this.R() < .01) {
       const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
       if (B) this.absorb(c, B);
@@ -312,7 +313,7 @@ class Civs {
       if (h.conquests === 2 && !h.empire) { h.empire = true; S.add('civ', `${h.name}이(가) 제국을 세웠습니다`, `${host.name}은(는) 여러 나라를 아우르는 큰 제국이 되었습니다.`, 4, null, host.capital); }
       return true;
     }
-    if (deed === '원정') { if (!L.length) return false; this.colonize(host); return true; }
+    if (deed === '원정') { if (L.length >= MAX_NATIONS) return false; this.colonize(host); return true; }
     if (deed === '개혁') { host.stab = Math.min(100, host.stab + 10); host.research += 20; S.add('civ', `${h.name}이(가) 개혁을 시작했습니다`, `${host.name}의 법과 세금이 새로 짜였습니다. 백성의 살림이 나아집니다.`, 3, null, host.capital); return true; }
     if (deed === '포교') { host.golden = 8; S.add('civ', `${h.name}의 가르침이 ${host.name}에 퍼졌습니다`, '사원이 늘고 사람들이 모여 황금기를 맞았습니다.', 3, null, host.capital); return true; }
     if (deed === '상재') { host.stock += 40; host.research += 10; S.add('civ', `${h.name}이(가) 시장을 열었습니다`, `${host.name}의 상인들이 먼 곳까지 물건을 나릅니다.`, 3, null, host.capital); return true; }
@@ -398,9 +399,9 @@ class Civs {
       S.add('civ', '세계 평화회의가 열렸습니다', '여러 나라 대표가 한자리에 모여 전쟁을 줄이기로 약속했습니다. 약속은 지켜질 때도, 깨질 때도 있습니다.', 4, null, L[0].capital);
     }
     // 6) 빈 땅의 새 나라: 아무도 살지 않는 땅이 남아 있으면 가끔 새 사람들이 정착해 나라를 세운다
-    if (R() < .008) this.newState(L);
+    if (L.length < MAX_NATIONS && R() < .008) this.newState(L);
     // 7) 도시국가: 큰 나라 곁에 작은 도시가 독립된 나라로 선다 (초기 문명에 흔하다)
-    if (L.some(c => c.tech <= 2) && R() < .012) this.cityState(L);
+    if (L.length < MAX_NATIONS && L.some(c => c.tech <= 2) && R() < .012) this.cityState(L);
     // 8) 국가 형성: 기술이 비슷한 이웃 두 나라가 국경을 맞대고 하나로 뭉친다
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];

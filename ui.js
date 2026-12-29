@@ -21,8 +21,11 @@ function drawHouse(x, y, s, hue, tier) {
   mx.fillStyle = `hsl(${hue | 0}, 55%, ${tier >= 3 ? 38 : 46}%)`; mx.beginPath(); mx.moveTo(x - s * .56, y), mx.lineTo(x, y - s * .6); mx.lineTo(x + s * .56, y); mx.closePath(); mx.fill();
   mx.fillStyle = '#4a3322'; mx.fillRect(x - s * .1, y + s * .17, s * .2, s * .27);
 }
+// 나라가 많을수록 깃발과 집을 작게 그린다 (여덟 나라까지는 그대로)
+function capScale(L) { return L > 8 ? Math.max(.6, 8 / L) : 1; }
+let curScale = 1;
 function drawCapital(x, y, cw, c, placed, big) {
-  const s = cw * 1.5;
+  const s = cw * 1.5 * curScale;
   drawHouse(x, y, s * 1.25, c.hue, c.tech);
   mx.strokeStyle = '#3a2a1a'; mx.lineWidth = 1.3; mx.beginPath(); mx.moveTo(x + s * .75, y - s * .9); mx.lineTo(x + s * .75, y - s * 2); mx.stroke();
   mx.fillStyle = `hsl(${c.hue | 0}, 80%, 56%)`; mx.beginPath(); mx.moveTo(x + s * .75, y - s * 2); mx.lineTo(x + s * 1.6, y - s * 1.7); mx.lineTo(x + s * .75, y - s * 1.4); mx.closePath(); mx.fill();
@@ -153,7 +156,7 @@ function drawCivs(w) {
     c.cells.forEach(i => {
       if (i === c.capital) return;
       if (hash01(i * 7 + c.id * 131) > .25 + Math.min(.6, c.pop / 1500)) return;
-      drawHouse((i % W + .5 + (hash01(i + 3) - .5) * .4) * cw, ((i / W | 0) + .5 + (hash01(i + 9) - .5) * .3) * cw, cw * (.55 + c.tech * .05), c.hue, c.tech);
+      drawHouse((i % W + .5 + (hash01(i + 3) - .5) * .4) * cw, ((i / W | 0) + .5 + (hash01(i + 9) - .5) * .3) * cw, cw * (.55 + c.tech * .05) * curScale, c.hue, c.tech);
     });
   }
   for (const c of L) drawLandmark(c, cw);  // 수도 자리에 그 나라의 가장 높은 시대를 상징하는 건물을 세운다
@@ -174,6 +177,7 @@ function drawCivs(w) {
     mx.fillStyle = '#ffd86b'; mx.beginPath(); mx.arc(x, y, cw * .5, 0, 7); mx.fill();
     mx.fillStyle = '#2a1d05'; mx.font = `bold ${cw * .7}px sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(String(c.wonders), x, y); mx.textAlign = 'left'; mx.textBaseline = 'alphabetic';
   }
+  curScale = capScale(L.length);
   const placed = [], order = [...L].sort((a, b) => b.pop - a.pop), bigIds = new Set(order.slice(0, 3).map(c => c.id));  // 가장 큰 세 나라는 멀리서도 이름을 보인다
   for (const c of order) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed, bigIds.has(c.id));
   if (vz >= 3) for (const c of L) drawScene(c, cw, dpr);  // 확대하면 나라마다 지금 벌어지는 장면을 보여 준다
