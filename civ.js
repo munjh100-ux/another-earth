@@ -13,7 +13,19 @@ const WONDERS = [
   { k: 'observatory', name: '천문대', tech: 5, pop: 600, text: '별을 관측하며 하늘의 규칙을 기록합니다.' },
   { k: 'station', name: '우주 정거장', tech: 6, pop: 800, text: '지구 궤도에 사람이 머무는 거처가 생겼습니다.' },
 ];
-const THRESH = [90, 260, 620, 1400, 3400, 50000];   // 시대별 누적 연구량
+const THRESH = [90, 260, 620, 1400, 3400, 50000];
+// ---- 영웅: 이름은 음절을 무작위로 엮어 만들고(실존 인물 이름을 쓰지 않는다), 이야기 결말은 여러 형식 중 하나로 정해진다.
+const SYL = ['아', '타', '무', '루', '키', '사', '온', '바', '데', '실', '카', '흐', '잔', '티', '모', '에', '가', '로', '수', '잠'];
+function heroName(R) { const n = 2 + Math.floor(R() * 2); let s = ''; for (let i = 0; i < n; i++) s += SYL[Math.floor(R() * SYL.length)]; return s; }
+const TRAITS = ['정복', '지략', '포교', '상재', '탐험'];
+const STORIES = [
+  { end: (n, c) => `${n}의 칼이 녹슬었지만, ${c}의 국경은 그가 그은 선 안에 남았습니다.` },        // 정복자형
+  { end: (n, c) => `${n}은(는) 법전 한 권을 남겼고, ${c}의 백성은 그 글자를 아직도 외웁니다.` },    // 개혁가형
+  { end: (n, c) => `${n}은(는) 떠돌다 돌아오지 않았고, 사람들은 그가 간 길을 따라 나라를 넓힙니다.` }, // 방랑자형
+  { end: (n, c) => `${n}의 말씀은 ${c}의 신전에 새겨졌고, 그를 따르는 무리는 아직 기도를 멈추지 않습니다.` }, // 광신자형
+  { end: (n, c) => `${n}의 시장은 아직 열리고 있고, ${c}의 상인들은 그의 셈법을 장부에 씁니다.` },    // 상인형
+  { end: (n, c) => `${n}의 이름은 전설이 되었고, 사람들은 그가 있었던 자리에 돌을 쌓습니다.` }, // 전설형
+];   // 시대별 누적 연구량
 const END_YEAR = 2000;
 const SYL1 = ['아', '베', '카', '뮤', '소', '테', '라', '네', '우', '파', '케', '오', '시', '도'];
 const SYL2 = ['르', '키', '논', '멘', '스', '칸', '다', '룬', '베', '라', '텔', '모'];
@@ -80,6 +92,7 @@ class Civs {
     for (const c of this.list) if (c.alive) this.events(c);
     for (const c of this.list) if (c.alive) this.history(c);
     this.intl();
+    this.heroTick();
     // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
     if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); if (c.hist.length > 150) c.hist.shift(); }
     if (this.year >= END_YEAR) this.future();
@@ -249,6 +262,73 @@ class Civs {
     this.sim.add('civ', `${w.name}과 ${l.name}의 전쟁`, `${w.name}이(가) 이겨 국경 ${taken.length}곳을 차지했습니다. ${l.name}의 인구가 크게 줄었습니다.`, 3, null, taken[0] ?? w.capital);
     this.sim.log[this.sim.log.length - 1].fx = 'war'; this.sim.log[this.sim.log.length - 1].level = 2;
     if (!l.cells.length) this.collapse(l, '전쟁에서 져서 땅을 모두 잃었습니다');
+  }
+  // ---- 역사적 인물: 무작위로 태어난 영웅이 행동을 고르고, 제국을 세우거나 죽는다. 어떤 행동이 성과를 냈는지 봇이 기억해 다음 선택에 반영한다.
+  heroTick() {
+    const S = this.sim, L = this.list.filter(c => c.alive), R = () => this.R();
+    this.heroes = this.heroes || []; this.heroW = this.heroW || { 정복: 1, 원정: 1, 개혁: 1, 포교: 1, 상재: 1 };
+    // 탄생: 인구가 많은 나라에서 가끔 영웅이 난다
+    if (L.length && R() < .004) {
+      const host = L.filter(c => c.pop > 100).sort(() => R() - .5)[0];
+      if (host) {
+        const h = { id: this.heroes.length + 1, name: heroName(R), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, story: STORIES[Math.floor(R() * STORIES.length)], trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
+        this.heroes.push(h);
+        S.add('civ', `${h.name}이(가) ${host.name}에서 태어났습니다`, `${h.trait}의 재능을 타고난 아이입니다. 사람들은 그를 두고 수군거리기 시작합니다.`, 4, null, host.capital);
+      }
+    }
+    for (const h of this.heroes) {
+      if (!h.alive) continue;
+      const host = L.find(c => c.id === h.nation);
+      if (!host) { this.heroDie(h, null); continue; }
+      if (this.year >= h.dies) { this.heroDie(h, host); continue; }
+      if (R() > .08) continue;
+      // 행동 고르기: 배운 가중치 × 영웅의 재능에 맞는 보너스
+      const bonus = { 정복: h.trait === '정복' ? 1.5 : 1, 원정: h.trait === '탐험' ? 1.5 : 1, 개혁: h.trait === '지략' ? 1.5 : 1, 포교: h.trait === '포교' ? 1.5 : 1, 상재: h.trait === '상재' ? 1.5 : 1 };
+      // 할 수 없는 행동은 고르지 않는다: 정복은 이웃이 있어야, 원정은 나라가 많지 않아야 한다
+      const canConquer = L.some(x => x.id !== host.id && this.border(host, x.id).length);
+      const keys = Object.keys(this.heroW).filter(k => (k !== '정복' || canConquer) && (k !== '원정' || L.length <= 13));
+      const score = keys.map(k => this.heroW[k] * bonus[k] * (.5 + R()));
+      const deed = keys[score.indexOf(Math.max(...score))];
+      const ok = this.doDeed(deed, h, host, L);
+      h.deeds++;
+      // 학습: 성과가 있으면 그 행동을 조금 더 고르고, 없으면 덜 고른다. 가중치는 1로 천천히 되돌아가며 한쪽으로 쏠리지 않게 한다.
+      const w = this.heroW;
+      for (const k of Object.keys(w)) w[k] = 1 + (w[k] - 1) * .995;
+      w[deed] = Math.min(2.5, Math.max(.5, w[deed] + (ok ? .1 : -.05)));
+    }
+  }
+  doDeed(deed, h, host, L) {
+    const S = this.sim, R = () => this.R();
+    if (deed === '정복') {
+      const B = L.find(x => x.id !== host.id && x.alive && this.border(host, x.id).length && !(this.allies && this.allies[[host.id, x.id].sort().join('-')] !== undefined));
+      if (!B) return false;
+      const power = 1 + h.conquests * .15 + (host.tech * .1), win = R() < .45 + Math.min(.3, power / 10) * (host.pop > B.pop ? 1 : .4);
+      if (!win) { S.add('civ', `${h.name}의 군대가 ${B.name}에 패했습니다`, '이번 원정은 실패했지만 그의 이름은 더 널리 퍼집니다.', 3, null, host.capital); return false; }
+      const taken = this.border(B, host.id).slice(0, 4);
+      for (const i of taken) { this.owner[i] = host.id; host.cells.push(i); }
+      B.cells = B.cells.filter(i => this.owner[i] === B.id); h.conquests++; host.pop *= 1.02;
+      S.add('civ', `${h.name}이(가) ${B.name}을(를) 정복했습니다`, `국경 ${taken.length}곳을 빼앗았습니다. ${host.name}의 깃발이 넓어집니다.`, 4, null, taken[0] ?? host.capital);
+      if (!B.cells.length) this.collapse(B, `${h.name}에게 정복되었습니다`);
+      if (h.conquests === 2 && !h.empire) { h.empire = true; S.add('civ', `${h.name}이(가) 제국을 세웠습니다`, `${host.name}은(는) 여러 나라를 아우르는 큰 제국이 되었습니다.`, 4, null, host.capital); }
+      return true;
+    }
+    if (deed === '원정') { if (!L.length || L.length > 13) return false; this.colonize(host); return true; }
+    if (deed === '개혁') { host.stab = Math.min(100, host.stab + 10); host.research += 20; S.add('civ', `${h.name}이(가) 개혁을 시작했습니다`, `${host.name}의 법과 세금이 새로 짜였습니다. 백성의 살림이 나아집니다.`, 3, null, host.capital); return true; }
+    if (deed === '포교') { host.golden = 8; S.add('civ', `${h.name}의 가르침이 ${host.name}에 퍼졌습니다`, '사원이 늘고 사람들이 모여 황금기를 맞았습니다.', 3, null, host.capital); return true; }
+    if (deed === '상재') { host.stock += 40; host.research += 10; S.add('civ', `${h.name}이(가) 시장을 열었습니다`, `${host.name}의 상인들이 먼 곳까지 물건을 나릅니다.`, 3, null, host.capital); return true; }
+    return false;
+  }
+  heroDie(h, host) {
+    h.alive = false;
+    const S = this.sim;
+    const epitaph = h.story.end(h.name, host ? host.name : '어딘가');
+    S.add('civ', `${h.name}이(가) 세상을 떠났습니다`, epitaph, 4, null, host ? host.capital : 0);
+    if (h.empire && host && host.cells.length >= 8) {  // 제국은 그가 죽으면 둘로 갈라진다
+      const half = host.cells.filter((_, k) => k % 2 === 1), n = this.create(half[0], host.pop * .3);
+      n.cells = []; for (const i of half) { this.owner[i] = n.id; n.cells.push(i); } n.capital = half[0];
+      host.cells = host.cells.filter(i => this.owner[i] === host.id);
+      S.add('civ', `${h.name}의 제국이 갈라졌습니다`, `${n.name}이(가) 떨어져 나와 독립했습니다.`, 4, null, half[0]);
+    }
   }
   // 국제 정세: 동맹과 연합(세 나라가 모두 동맹이면 블록), 식민지 독립, 빈 땅의 새 나라, 국제 제재, 세계 평화회의.
   // 동맹은 같은 적과 싸우거나 교역로로 이어진 나라끼리 맺는다. 싸움이 나면 깨진다. 전쟁 중인 세계의 흐름은 미래 봇의 군사 성향에 따라 더 자주 깨진다.
