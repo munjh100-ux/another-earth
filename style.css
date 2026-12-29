@@ -90,3 +90,5 @@ button.on { box-shadow: 0 2px 0 #7a5a20; }
 
 .hero { padding: 7px 9px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 12.5px; line-height: 1.45; }
 .hero .hd b { font-size: 14px; } .hero .role { color: #ffd76a; margin-left: 4px; } .hero p { margin: 2px 0; } .hero.gone { opacity: .72; } .hero small { color: var(--dim); display: block; }
+
+.views { display: flex; gap: 6px; margin-bottom: 8px; } .views button { padding: 4px 10px; font-size: 13px; }

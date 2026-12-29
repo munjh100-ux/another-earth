@@ -8,7 +8,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
 const YEAR_SPEEDS = [1, 5, 10];  // 연도 속도: 문명 단계에서 초당 1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
-let sim, speed = 1, lastSpeed = 1, layer = 'land', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
+let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'simple', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 let byId = new Map(), byIdN = 0;
 const sp = id => { for (; byIdN < sim.all.length; byIdN++) byId.set(sim.all[byIdN].id, sim.all[byIdN]); return byId.get(id); };
 
@@ -17,67 +17,14 @@ const age = t => { const e = t / 100; return e.toFixed(1) + '억'; };
 const yearLabel = y => y < 0 ? `기원전 ${-y}년` : `서기 ${y}년`;
 // 문명 단계 지도: 영토, 국경선, 집과 수도, 이름표
 function hash01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-function drawHouse(x, y, s, hue, tier) {
-  mx.fillStyle = 'rgba(12,16,18,.3)'; mx.fillRect(x - s * .5, y + s * .4, s, s * .14);
-  mx.fillStyle = tier >= 4 ? '#e9ddd0' : '#fff1dc'; mx.fillRect(x - s * .42, y - s * .05, s * .84, s * .5);
-  mx.strokeStyle = 'rgba(255,255,255,.85)'; mx.lineWidth = Math.max(1, s * .04); mx.strokeRect(x - s * .42, y - s * .05, s * .84, s * .5);
-  mx.fillStyle = `hsl(${hue | 0}, 58%, ${tier >= 3 ? 66 : 74}%)`; mx.beginPath(); mx.moveTo(x - s * .56, y), mx.lineTo(x, y - s * .6); mx.lineTo(x + s * .56, y); mx.closePath(); mx.fill();
-  mx.fillStyle = '#d9b59c'; mx.fillRect(x - s * .1, y + s * .17, s * .2, s * .27);
-}
 // 나라가 많을수록 깃발과 집을 작게 그린다 (여덟 나라까지는 그대로)
 function capScale(L) { return L > 8 ? Math.max(.6, 8 / L) : 1; }
 let curScale = 1;
-// 시대별 수도 건물 (파스텔 톤). 0 석기: 움막, 1 농경: 헛간, 2 청동기: 돌집, 3 철기: 망루, 4 중세: 성, 5 산업: 공장, 6 우주: 발사대
-function drawEra(x, y, s, hue, tech) {
-  const P = { cream: '#fff1dc', peach: '#f6cdb4', sand: '#e9d3a8', stone: '#d9d2e6', wood: '#d9b59c', roof: `hsl(${hue | 0}, 58%, 70%)`, roofD: `hsl(${hue | 0}, 52%, 62%)`, door: '#b58b73', line: 'rgba(255,255,255,.85)' };
-  mx.fillStyle = 'rgba(12,16,18,.25)'; mx.beginPath(); mx.ellipse(x, y + s * .45, s * .62, s * .14, 0, 0, 7); mx.fill();
-  const box = (bx, by, bw, bh, col) => { mx.fillStyle = col; mx.fillRect(bx, by, bw, bh); mx.strokeStyle = P.line; mx.lineWidth = Math.max(1, s * .04); mx.strokeRect(bx, by, bw, bh); };
-  const roof = (rx, ry, rw, rh, col) => { mx.fillStyle = col; mx.beginPath(); mx.moveTo(rx, ry + rh); mx.lineTo(rx + rw / 2, ry); mx.lineTo(rx + rw, ry + rh); mx.closePath(); mx.fill(); };
-  const flag = (fx, fy, fh) => { mx.strokeStyle = '#8c7560'; mx.lineWidth = Math.max(1, s * .04); mx.beginPath(); mx.moveTo(fx, fy); mx.lineTo(fx, fy - fh); mx.stroke(); mx.fillStyle = `hsl(${hue | 0}, 62%, 72%)`; mx.beginPath(); mx.moveTo(fx, fy - fh); mx.lineTo(fx + s * .3, fy - fh * .86); mx.lineTo(fx, fy - fh * .72); mx.closePath(); mx.fill(); };
-  if (tech <= 0) {  // 움막: 둥근 지붕과 짚 결
-    mx.fillStyle = P.sand; mx.beginPath(); mx.ellipse(x, y + s * .15, s * .5, s * .36, 0, Math.PI, 0); mx.fill();
-    mx.fillStyle = P.roofD; mx.beginPath(); mx.ellipse(x, y + s * .15, s * .5, s * .22, 0, Math.PI, 0); mx.fill();
-    mx.fillStyle = P.door; mx.beginPath(); mx.ellipse(x, y + s * .3, s * .12, s * .16, 0, Math.PI, 0); mx.fill();
-  } else if (tech === 1) {  // 헛간: 긴 지붕과 창
-    box(x - s * .5, y - s * .05, s, s * .5, P.cream); roof(x - s * .6, y - s * .55, s * 1.2, s * .5, P.roof);
-    box(x - s * .14, y + s * .14, s * .28, s * .31, P.door);
-  } else if (tech === 2) {  // 돌집: 회보라 돌벽과 기둥
-    box(x - s * .45, y - s * .1, s * .9, s * .55, P.stone); roof(x - s * .55, y - s * .6, s * 1.1, s * .5, P.roofD);
-    mx.fillStyle = P.cream; for (const dx of [-.3, .3]) mx.fillRect(x + dx * s - s * .04, y + s * .1, s * .08, s * .35);
-    box(x - s * .1, y + s * .17, s * .2, s * .28, P.door);
-  } else if (tech === 3) {  // 망루: 좁은 탑과 작은 지붕, 깃발
-    box(x - s * .25, y - s * .7, s * .5, s * 1.1, P.wood); roof(x - s * .35, y - s * 1.05, s * .7, s * .4, P.roof);
-    mx.fillStyle = P.cream; mx.fillRect(x - s * .05, y - s * .35, s * .1, s * .14);
-    box(x - s * .09, y + s * .1, s * .18, s * .3, P.door);
-    flag(x + s * .3, y - s * 1.05, s * .5);
-  } else if (tech === 4) {  // 성: 양쪽 탑과 가운데 문, 붉지 않은 파스텔 깃발
-    box(x - s * .6, y - s * .2, s * 1.2, s * .65, P.stone);
-    for (const tx of [-.6, .6]) { box(x + tx * s - s * .14, y - s * .75, s * .28, s * 1.2, P.stone); roof(x + tx * s - s * .2, y - s * 1.05, s * .4, s * .35, P.roofD); }
-    box(x - s * .15, y + s * .2, s * .3, s * .25, P.door);
-    flag(x, y - s * .75, s * .6);
-  } else if (tech === 5) {  // 공장: 톱니 지붕과 굴뚝, 파스텔 연기
-    box(x - s * .6, y - s * .1, s * 1.2, s * .6, P.cream);
-    box(x + s * .25, y - s * .85, s * .2, s * .9, P.wood);
-    mx.fillStyle = 'rgba(255,255,255,.7)'; mx.beginPath(); mx.arc(x + s * .35, y - s * 1.05, s * .14, 0, 7); mx.arc(x + s * .5, y - s * 1.2, s * .1, 0, 7); mx.fill();
-    for (const sx of [-.4, -.1]) { mx.fillStyle = P.roof; mx.fillRect(x + sx * s, y - s * .35, s * .2, s * .2); }
-    box(x - s * .45, y + s * .2, s * .15, s * .3, P.door);
-  } else {  // 우주 발사대: 흰 로켓과 파스텔 발사대
-    box(x - s * .6, y + s * .28, s * 1.2, s * .12, P.stone);
-    mx.fillStyle = '#fbfcff'; mx.beginPath(); mx.moveTo(x - s * .18, y + s * .3); mx.lineTo(x - s * .18, y - s * .9); mx.lineTo(x, y - s * 1.3); mx.lineTo(x + s * .18, y - s * .9); mx.lineTo(x + s * .18, y + s * .3); mx.closePath(); mx.fill();
-    mx.strokeStyle = P.line; mx.lineWidth = Math.max(1, s * .04); mx.stroke();
-    mx.fillStyle = `hsl(${hue | 0}, 62%, 72%)`; mx.beginPath(); mx.arc(x, y - s * .45, s * .07, 0, 7); mx.fill();
-    mx.fillStyle = '#f6b8a8'; mx.beginPath(); mx.moveTo(x - s * .18, y + .1 * s); mx.lineTo(x - s * .4, y + s * .3); mx.lineTo(x - s * .18, y + s * .3); mx.fill(); mx.beginPath(); mx.moveTo(x + s * .18, y + .1 * s); mx.lineTo(x + s * .4, y + s * .3); mx.lineTo(x + s * .18, y + s * .3); mx.fill();
-  }
-}
-function drawCapital(x, y, cw, c, placed, big) {
-  const s = cw * 1.5 * curScale;
-  drawEra(x, y, s * 1.25, c.hue, c.tech);
-  mx.strokeStyle = '#3a2a1a'; mx.lineWidth = 1.3; mx.beginPath(); mx.moveTo(x + s * .75, y - s * .9); mx.lineTo(x + s * .75, y - s * 2); mx.stroke();
-  mx.fillStyle = `hsl(${c.hue | 0}, 80%, 56%)`; mx.beginPath(); mx.moveTo(x + s * .75, y - s * 2); mx.lineTo(x + s * 1.6, y - s * 1.7); mx.lineTo(x + s * .75, y - s * 1.4); mx.closePath(); mx.fill();
+function drawCapital(x, y, cw, c, placed, big) {  // 나라는 집 대신 국경선과 이름표로 표시한다
   if (vz < 2 && !big) return;  // 멀리서 보면 큰 나라 몇 개만 이름을 보이고, 나머지는 확대해야 이름이 나타난다.
   const fs = (vz < 2 ? 9.5 : 8.5) * Math.min(2, devicePixelRatio || 1) / vz; mx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
   const tw = mx.measureText(c.name).width, ly = y + cw * 1.05;
-  // 이름표가 이미 그려진 것과 겹치면 숨긴다 (집과 깃발은 그대로 둔다). placed는 큰 나라부터 채워진다.
+  // 이름표가 이미 그려진 것과 겹치면 숨긴다. placed는 큰 나라부터 채워진다.
   const box = [x - tw / 2 - 4, ly, tw + 8, fs + 5];
   if (placed) {
     if (placed.some(b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3])) return;
@@ -197,14 +144,6 @@ function drawCivs(w) {
     mx.stroke();
   }
   mx.lineWidth = Math.max(1.6, 1.8 * dpr);
-  for (const c of L) {  // 집: 인구가 많을수록 빽빽하고, 시대가 오를수록 큰 집
-    c.cells.forEach(i => {
-      if (i === c.capital) return;
-      if (hash01(i * 7 + c.id * 131) > .25 + Math.min(.6, c.pop / 1500)) return;
-      drawHouse((i % W + .5 + (hash01(i + 3) - .5) * .4) * cw, ((i / W | 0) + .5 + (hash01(i + 9) - .5) * .3) * cw, cw * (.55 + c.tech * .05) * curScale, c.hue, c.tech);
-    });
-  }
-  for (const c of L) drawLandmark(c, cw);  // 수도 자리에 그 나라의 가장 높은 시대를 상징하는 건물을 세운다
   // 교역로: 두 수도를 잇는 금색 점선 (지구가 둥글어 가장 가까운 쪽으로 잇는다)
   const trade = sim.civ.routes || [];
   if (trade.length) {
@@ -227,17 +166,6 @@ function drawCivs(w) {
   for (const c of order) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed, bigIds.has(c.id));
   if (vz >= 3) for (const c of L) drawScene(c, cw, dpr);  // 확대하면 나라마다 지금 벌어지는 장면을 보여 준다
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
-}
-// 랜드마크: 시대(기술 단계)마다 수도에 세우는 건물. 시대가 오르면 더 큰 건물로 바뀐다.
-const LANDMARK = [null, '농장', '지구라트', '망루', '성', '공장', '로켓'];
-function drawLandmark(c, cw) {
-  const kind = LANDMARK[c.tech];
-  if (!kind) return;
-  const im = Assets.terrainImg(kind, hash01(c.id * 17 + 3));
-  if (!im) return;
-  const H = cw * (c.tech === 6 ? 3.6 : 2.6), w = H * im.width / im.height;
-  const x = (c.capital % W + .5) * cw, y = ((c.capital / W | 0) + .5) * cw;
-  mx.drawImage(im, x - w / 2, y + cw * .4 - H, w, H);
 }
 // 전투: 새로 생긴 전투 로그를 모아 7초 동안 보여 준다 (칸 표시, 확대하면 현장을 크게 잘라 보여 준다)
 function collectBattles() {
@@ -322,6 +250,17 @@ const map = $('map'), mx = map.getContext('2d'), buf = document.createElement('c
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const cl = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const BLUE = [57, 135, 229], GRAY = [75, 80, 82], RED = [230, 103, 103];
+// 간략 지도: 텍스처 없이 칸마다 한 가지 색 (바다 깊이, 얼음, 산, 숲, 풀, 사막)
+function flatColor(i) {
+  const e = sim.elev[i], tc = sim.temp[i], m = sim.moist[i];
+  if (e < 0) return mix([150, 214, 210], [88, 152, 186], cl(-e * 1.4));
+  if (tc < -6) return [236, 242, 246];
+  if (e > .6) return [196, 192, 206];
+  if (tc < 2) return [206, 216, 206];
+  if (m > .55 && tc > 4) return [132, 190, 140];
+  if (m < .33 && tc > 6) return [236, 220, 170];
+  return [184, 222, 156];
+}
 function cellColor(i, s) {
   const e = sim.elev[i], t = sim.temp[i], sea = e < 0;
   if (layer === 'temp') { const v = (t - 14) / 34; return v < 0 ? mix(GRAY, BLUE, cl(-v)) : mix(GRAY, RED, cl(v)); }
@@ -370,7 +309,8 @@ function drawMap() {
   if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }
   const s = selected ? sp(selected) : null, d = img.data;
   clampView(); updateScale(); mx.setTransform(vz, 0, 0, vz, vox, voy);  // 이후 모든 그림은 칸 좌표를 따라 확대된다
-  if (layer === 'land') { mx.imageSmoothingEnabled = true; mx.drawImage(Terrain.paint(sim, speed > 0 && !sim.over), 0, 0, w, h); drawWaves(w, h); drawClouds(w, h); mx.drawImage(propsLayer(w, h), 0, 0); if (sim.civ) drawCivs(w); }
+  if (layer === 'land' && view === 'art') { mx.imageSmoothingEnabled = true; mx.drawImage(Terrain.paint(sim, speed > 0 && !sim.over), 0, 0, w, h); drawWaves(w, h); drawClouds(w, h); mx.drawImage(propsLayer(w, h), 0, 0); if (sim.civ) drawCivs(w); }
+  else if (layer === 'land') { for (let i = 0; i < N; i++) { const c = flatColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); if (sim.civ) drawCivs(w); }
   else { for (let i = 0; i < N; i++) { const c = cellColor(i, s); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); }
   const cw = w / W, mark = (cell, rad, col) => { mx.strokeStyle = col; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc((cell % W + .5) * cw, ((cell / W | 0) + .5) * cw, rad * cw, 0, 7); mx.stroke(); };
   for (const q of sim.refuges) mark(q.cell, 5.5, '#9fe0d4'); for (const q of sim.boosts) mark(q.cell, 9, '#e0a8e8');
@@ -723,6 +663,12 @@ function renderControls() {
   $('en').textContent = `개입력 ${Math.floor(sim.energy)} / 100`; $('enbar').style.width = sim.energy + '%'; map.classList.toggle('aim', !!aim);
 }
 $('layers').onclick = e => { const l = e.target.dataset.l; if (l) setLayer(l); };
+function setView(v) {
+  view = v; for (const b of $('views').children) b.classList.toggle('on', b.dataset.v === v);
+  document.querySelector('.mapwrap').hidden = v === 'text';  // 글만 보기는 지도를 가리고 기록만 본다
+  dirty = true;
+}
+$('views').onclick = e => { const v = e.target.dataset.v; if (v) setView(v); };
 function setLayer(l) {
   layer = l; for (const b of $('layers').children) b.classList.toggle('on', b.dataset.l === l); dirty = true;
   $('legend').innerHTML = l === 'temp' ? '-20°C<i style="background:linear-gradient(90deg,#3987e5,#4b5052,#e66767)"></i>48°C' : l === 'life' ? '적음<i style="background:linear-gradient(90deg,#182227,#78d6c8)"></i>많음' : l === 'sp' && !selected ? '생물을 먼저 고르세요' : '';
