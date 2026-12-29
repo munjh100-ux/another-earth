@@ -104,7 +104,7 @@ function drawCaravans(trade, L, cw) {
     for (let j = 0; j < 2; j++) {  // 두 상인: 한 명은 A→B, 한 명은 B→A
       const s = ((t / 4.5 + k * .31 + j * .5) % 1), p = j ? 1 - s : s;
       const x = (ax + dx * p) * cw, y = (ay + dy * p) * cw;
-      mx.beginPath(); mx.arc(x, y, Math.max(1.8, cw * .3), 0, Math.PI * 2); mx.fill(); mx.stroke();
+      mx.beginPath(); mx.arc(x, y, Math.max(3, cw * .5), 0, Math.PI * 2); mx.fill(); mx.stroke();
     }
   });
   mx.restore();
@@ -852,7 +852,7 @@ function achievements() {
     ['살아남은 나라', '멸망하지 않고 살아 있는 나라가 있다', !!c && c.list.some(x => x.alive)],
     ['길이 열리다', '두 나라 사이에 교역로가 처음 열렸다', !!c && (c.tradeFormed || 0) > 0],
     ['불가사의를 세우다', '세계 불가사의를 하나 이상 완성했다', !!c && Object.keys(c.wonderBuilt || {}).length >= 1],
-    ['불가사의의 시대', '세계 불가사의를 네 개 이상 완성했다', !!c && Object.keys(c.wonderBuilt || {}).length >= 4],
+    ['불가사의의 시대', '세계 불가사의를 여섯 개 모두 완성했다', !!c && Object.keys(c.wonderBuilt || {}).length >= 6],
   ].map(([name, desc, ok]) => ({ name, desc, ok }));
 }
 function achHtml() {
