@@ -81,6 +81,18 @@ function paint(sim, fast) {
       c = mix(c, SEA.carib, smooth(-.09, -.02, e));
       fillCell(x, y, c);
       drawCell(x, y, spec[0], .12);  // 무늬는 아주 옅게 (바다 색이 탁해지지 않도록)
+      // 해안 거품: 육지와 맞닿은 바다 쪽 가장자리에 밝은 띠를 얹는다. 칸마다 폭을 조금씩 달리해 자연스럽게 한다
+      const X = x * CELL, Y = y * CELL, xl = (x + W - 1) % W, xr = (x + 1) % W;
+      const hsh = ((x * 53 + y * 29) % 13) / 13, D = CELL * (.22 + .16 * hsh), FOAM = 'rgba(236,250,250,';
+      const foam = (gx0, gy0, gx1, gy1) => {
+        const g = cx.createLinearGradient(gx0, gy0, gx1, gy1);
+        g.addColorStop(0, FOAM + '.5)'); g.addColorStop(.6, FOAM + '.18)'); g.addColorStop(1, FOAM + '0)');
+        cx.fillStyle = g; cx.fillRect(X, Y, CELL, CELL);
+      };
+      if (E[y * W + xl] >= 0) foam(X, Y, X + D, Y);
+      if (E[y * W + xr] >= 0) foam(X + CELL, Y, X + CELL - D, Y);
+      if (y > 0 && E[(y - 1) * W + x] >= 0) foam(X, Y, X, Y + D);
+      if (y < H - 1 && E[(y + 1) * W + x] >= 0) foam(X, Y + CELL, X, Y + CELL - D);
     } else {
       if (!spec || !drawCell(x, y, spec[0])) fillCell(x, y, BIOME_COLOR[kind] || BIOME_COLOR.grass);
       if (spec && spec[1]) drawCell(x, y, spec[1], spec[2]);    // 고산의 얼음 얹기
