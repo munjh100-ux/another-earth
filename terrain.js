@@ -10,7 +10,8 @@ const cx = cv.getContext('2d');
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const smooth = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-const SEA = { deep: [6, 66, 115], light: [48, 177, 206], carib: [0, 157, 148] };
+// 바다 색: 첨부한 실제 바다 사진에서 샘플링한 값 (깊은 바다 #2D5B8C 근처, 얕은 바다 #5DCFD7, 카리브 청록 #3AB0BD)
+const SEA = { deep: [36, 82, 130], light: [93, 207, 215], carib: [58, 176, 189] };
 
 // 지형 종류 → 타일 파일 (assets/map, tools/gen_map_art.py가 만든다)
 const TEX_FILES = { deep: 'sea', shallow: 'shallow', grass: 'grass', forest: 'forest', desert: 'sand', mountain: 'mountain', ice: 'ice', tropical: 'tropical', savanna: 'savanna', tundra: 'tundra' };
