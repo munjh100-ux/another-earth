@@ -81,9 +81,11 @@ A.tile = function (c, r) {
 A.tileHasPixels = function (c, r) {
   const k = 'px' + c + ',' + r;
   if (A.tiles[k] === undefined) {
-    const d = A.tile(c, r).getContext('2d').getImageData(0, 0, 16, 16).data;
-    let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
-    A.tiles[k] = n > 0;
+    try {  // 파일로 열면 캔버스가 막혀 읽을 수 없다. 그때는 그림이 있다고 치고 넘어간다
+      const d = A.tile(c, r).getContext('2d').getImageData(0, 0, 16, 16).data;
+      let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+      A.tiles[k] = n > 0;
+    } catch (e) { A.tiles[k] = true; }
   }
   return A.tiles[k];
 };

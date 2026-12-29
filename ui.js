@@ -901,8 +901,8 @@ function frame(now) {
     }
   }
   if (fx.length || layer === 'land') dirty = true;
-  if (dirty) { drawMap(); renderStats(); drawCharts(); renderControls(); dirty = false; }
-  else if (now - animAt > 60) { animAt = now; drawMap(); }  // 생명체·장면을 움직이려고 지도만 계속 다시 그린다
+  if (dirty) { try { drawMap(); } catch (e) { console.error(e); } renderStats(); drawCharts(); renderControls(); dirty = false; }
+  else if (now - animAt > 60) { animAt = now; try { drawMap(); } catch (e) { console.error(e); } }  // 생명체·장면을 움직이려고 지도만 계속 다시 그린다
   if (now - paneAt > (tab === 'log' ? 900 : 2200) && (speed || !paneAt) && !sim.over || !paneAt) { paneAt = now; if (!$('pane').matches(':active')) renderPane(); updateLife(); }
   requestAnimationFrame(frame);
 }

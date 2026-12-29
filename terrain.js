@@ -21,7 +21,7 @@ const TEX = { ready: false, t: {} }, TILE_CELLS = 6;   // 텍스처 한 장이 �
 function loadTex(name) {
   return new Promise(res => {
     const i = new Image();
-    i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); TEX.t[name] = { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }; res(); };
+    i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); TEX.t[name] = { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }; } catch (e) { /* 파일로 열면 읽을 수 없다: 기존 색으로 그린다 */ } res(); };
     i.onerror = () => res();
     i.src = 'assets/terrain/tex/' + name + '.png';
   });
