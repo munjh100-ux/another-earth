@@ -743,6 +743,7 @@ function renderCivs(p) {
 }
 $('pane').onclick = e => {
   const cd = e.target.closest('[data-card]'); if (cd) { saveCard(+cd.dataset.card); return; }
+  const dp = e.target.closest('[data-dip]'); if (dp) { sim.civ.oracle(dp.dataset.dip, +dp.dataset.a, +dp.dataset.b); pumpLog(); renderPane(); return; }
   const nb = e.target.closest('[data-nid]'); if (nb) { nationSel = +nb.dataset.nid; renderPane(); return; }
   if (e.target.id === 'tree') { const r = e.target.getBoundingClientRect(), y = e.clientY - r.top; let b = null, bd = 9; for (const q of treeHits) { const d = Math.abs(q.y - y); if (d < bd && e.clientX - r.left >= q.x - 6) { bd = d; b = q; } } if (b) select(b.id); return; }
   const b = e.target.closest('[data-id]'); if (b && +b.dataset.id) select(+b.dataset.id);
@@ -819,13 +820,16 @@ function diplomacyHtml() {
     const A = L[a], B = L[b], pr = P[[A.id, B.id].sort().join('-')], wars = pr ? pr.wars : 0;
     const trade = R.some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id));
     const touch = c.border(A, B.id).length > 0;
-    if (!trade && !touch && !wars) continue;
+    // 신탁 단추: 교역은 관계가 없는 쌍에, 화해는 국경이 맞닿거나 전쟁 이력이 있는 쌍에 쓸 수 있다
+    const canTrade = !trade && !touch && R.filter(r => r.a === A.id || r.b === A.id).length < 2 && R.filter(r => r.a === B.id || r.b === B.id).length < 2;
+    const canTruce = (touch || wars > 0) && !c.truced(A, B);
+    const btn = (kind, ok) => ok ? `<button class="dip" data-dip="${kind}" data-a="${A.id}" data-b="${B.id}"${sim.energy < Civs.DIPLO[kind].cost ? ' disabled title="개입력이 부족합니다"' : ''}>${Civs.DIPLO[kind].name} <small>${Civs.DIPLO[kind].cost}</small></button>` : '';
     const [state, col] = trade ? ['교역 중', '#ffd86b'] : touch ? ['국경 맞댐 · 긴장', '#ff9a7a'] : ['교류 없음', '#9aa6a8'];
     const last = pr && pr.year != null ? ` · 마지막 전쟁 ${yearLabel(pr.year)}` : '';
-    rows.push(`<div><b>${esc(A.name)} ↔ ${esc(B.name)}</b><small><span style="color:${col}">${state}</span> · 전쟁 ${wars}회${last}</small></div>`);
+    rows.push(`<div><b>${esc(A.name)} ↔ ${esc(B.name)}</b><small><span style="color:${col}">${state}</span> · 전쟁 ${wars}회${last}</small><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">${btn('trade', canTrade)}${btn('truce', canTruce)}</div></div>`);
   }
   if (!rows.length) return '';
-  return `<div class="ach-head">외교 ${rows.length}쌍</div><p style="font-size:12px;opacity:.75;margin:4px 0 8px">국경이 맞닿은 나라끼리 전쟁이 일어나고, 교역로가 있으면 국경이 맞닿을 수 없습니다.</p><div class="ach">${rows.join('')}</div>`;
+  return `<div class="ach-head">외교 ${rows.length}쌍</div><p style="font-size:12px;opacity:.75;margin:4px 0 8px">신탁으로 나라 관계에 손을 씁니다. 나라는 신탁의 70%만 따릅니다. 국경이 맞닿은 나라끼리 전쟁이 일어나고, 교역로가 있으면 국경이 맞닿을 수 없습니다.</p><div class="ach">${rows.join('')}</div>`;
 }
 // 세계 불가사의 목록: 완성된 것은 누가 세웠는지와 연도를, 아직이면 필요한 조건을 보여 준다
 function wonderHtml() {

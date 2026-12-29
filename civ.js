@@ -155,11 +155,33 @@ class Civs {
       S.add('civ', `${A.name}과 ${B.name} 사이에 교역로가 열렸습니다`, '사신과 상인이 오가며 두 나라의 지식이 함께 자랍니다.', 2, null, A.capital);
     }
   }
+  // 두 나라가 화해 중이면 싸우지 않는다
+  truced(A, B) { const pr = this.pairs && this.pairs[[A.id, B.id].sort().join('-')]; return !!pr && pr.truce > this.year; }
+  // 신탁: 당신이 개입력을 바쳐 두 나라에 신탁을 내린다. 나라는 70%만 따른다. 따르지 않아도 개입력은 쓰인다.
+  oracle(kind, aId, bId) {
+    const S = this.sim, A = this.list.find(c => c.id === aId && c.alive), B = this.list.find(c => c.id === bId && c.alive), P = Civs.DIPLO[kind];
+    if (!A || !B || A === B || !P || S.energy < P.cost || S.over) return false;
+    const R = this.routes = this.routes || [], touch = this.border(A, B.id).length > 0, k = [A.id, B.id].sort().join('-');
+    const pr = this.pairs && this.pairs[k], linked = R.some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id));
+    const cnt = c => R.filter(r => r.a === c.id || r.b === c.id).length;
+    if (kind === 'trade' && (linked || touch || cnt(A) >= 2 || cnt(B) >= 2)) return false;
+    if (kind === 'truce' && ((!touch && !(pr && pr.wars)) || this.truced(A, B))) return false;
+    S.energy -= P.cost; S.interventions++;
+    if (this.R() > .7) { S.add('civ', `${A.name}과 ${B.name}이 신탁을 무시했습니다`, '신탁은 내려졌지만 두 나라는 따르지 않았습니다.', 2, null, A.capital); return true; }
+    if (kind === 'trade') {
+      R.push({ a: A.id, b: B.id, year: this.year }); this.tradeFormed = (this.tradeFormed || 0) + 1;
+      S.add('civ', `교역의 신탁이 ${A.name}과 ${B.name}을 잇습니다`, '신탁을 따라 사신이 길을 열었습니다.', 3, null, A.capital);
+    } else {
+      this.pairs = this.pairs || {}; const q = this.pairs[k] = this.pairs[k] || { wars: 0 }; q.truce = this.year + 300;
+      S.add('civ', `화해의 신탁이 ${A.name}과 ${B.name}을 가라앉혔습니다`, '삼백 년 동안 두 나라는 싸우지 않습니다.', 3, null, A.capital);
+    }
+    return true;
+  }
   diplomacy() {
     const L = this.list.filter(c => c.alive);
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];
-      if (!A.alive || !B.alive || !this.border(A, B.id).length) continue;
+      if (!A.alive || !B.alive || !this.border(A, B.id).length || this.truced(A, B)) continue;
       // 민심이 흔들리거나 식량이 떨어지면 전쟁이 잦아진다
       const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
       if (this.R() < .004 * p) this.battle(A, B);
@@ -237,6 +259,7 @@ class Civs {
   }
 }
 Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
+Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
 if (typeof window !== 'undefined') window.Civs = Civs;
 if (typeof module !== 'undefined') module.exports = { Civs, ERAS, END_YEAR };
 })();
