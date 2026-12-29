@@ -538,10 +538,24 @@ class Civs {
   }
   events(c) {
     const S = this.sim, r = this.R();
+    // 같은 사건도 문장을 바꿔 가며 쓴다 (연대기가 반복되어 보이지 않도록)
+    const pick = a => a[Math.floor(this.R() * a.length)];
     this.tryWonder(c);
-    if (c.pop > 20 && r < .01) { c.pop *= .85; S.add('civ', `${c.name}에 전염병`, '마을을 덮친 병으로 주민의 15%가 죽었습니다.', 2, null, c.capital); }
-    else if (r > .99) { c.golden = 6; S.add('civ', `${c.name}의 황금기`, '풍년과 평화가 찾아왔습니다.', 2, null, c.capital); }
-    else if (r > .975 && r <= .99) { c.blight = 4; S.add('civ', `${c.name}에 가뭄`, '비가 오지 않아 곡식이 말라 죽습니다.', 2, null, c.capital); }
+    if (c.pop > 20 && r < .01) {
+      c.pop *= .85;
+      S.add('civ', pick([`${c.name}에 전염병`, `${c.name}에 열병이 번졌습니다`, `${c.name}의 역병`]),
+        pick(['마을을 덮친 병으로 주민의 15%가 죽었습니다.', '병이 골목마다 번져 주민의 15%가 목숨을 잃었습니다.', '오래 가는 열병에 주민 15%가 쓰러졌습니다.']), 2, null, c.capital);
+    }
+    else if (r > .99) {
+      c.golden = 6;
+      S.add('civ', pick([`${c.name}의 황금기`, `${c.name}에 풍요의 시절이 왔습니다`]),
+        pick(['풍년과 평화가 찾아왔습니다.', '곳간이 가득 차고 아이들의 웃음이 늘었습니다.', '시장마다 사람이 넘쳐 흥청거렸습니다.']), 2, null, c.capital);
+    }
+    else if (r > .975 && r <= .99) {
+      c.blight = 4;
+      S.add('civ', pick([`${c.name}에 가뭄`, `${c.name}에 메마른 해가 이어졌습니다`]),
+        pick(['비가 오지 않아 곡식이 말라 죽습니다.', '논밭이 갈라지고 우물이 바닥났습니다.', '하늘만 바라보는 날이 계속되었습니다.']), 2, null, c.capital);
+    }
   }
   // 끝내지 않고 알림만 한 번씩 남긴다. 게임은 모든 생명이 사라질 때만 끝난다.
   checkEnd() {
@@ -588,12 +602,13 @@ class Civs {
     const S = this.sim, y = this.year;
     const near = r => this.list.filter(c => c.alive && c.cells.some(i => cellDist(i, cell) < r));
     const fx = (dT, dM, r, span) => this.fx.push({ kind, cell, r, dT, dM, until: y + span });
-    if (kind === 'rain') { fx(0, .3, 4.5, 30); for (const c of near(6)) c.blight = 0; S.add('civ', '비가 내렸습니다', '메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', 2, null, cell); }
-    else if (kind === 'snow') { fx(-10, .1, 4.5, 40); S.add('civ', '눈이 내렸습니다', '쌓인 눈에 농사가 어려워졌습니다.', 2, null, cell); }
-    else if (kind === 'storm') { let hit = 0; for (const c of near(2.25)) { const k = Math.floor(c.pop * .08); c.pop -= k; hit += k; } fx(0, .2, 2.25, 2); S.add('civ', '뇌우가 마을을 때렸습니다', `번개와 강풍에 주민 ${hit}명이 다쳤습니다.`, 3, null, cell); }
-    else if (kind === 'typhoon') { for (const c of near(5.25)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, 5.25, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
-    else if (kind === 'warmLocal') { fx(10, 0, 5.25, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
-    else if (kind === 'coolLocal') { fx(-10, 0, 5.25, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
+    const R = S.constructor.POWERS[kind].range;  // 개입 범위는 sim.js의 Sim.POWERS 한 곳에서만 정한다
+    if (kind === 'rain') { fx(0, .3, R, 30); for (const c of near(R)) c.blight = 0; S.add('civ', '비가 내렸습니다', '메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', 2, null, cell); }
+    else if (kind === 'snow') { fx(-10, .1, R, 40); S.add('civ', '눈이 내렸습니다', '쌓인 눈에 농사가 어려워졌습니다.', 2, null, cell); }
+    else if (kind === 'storm') { let hit = 0; for (const c of near(R)) { const k = Math.floor(c.pop * .08); c.pop -= k; hit += k; } fx(0, .2, R, 2); S.add('civ', '뇌우가 마을을 때렸습니다', `번개와 강풍에 주민 ${hit}명이 다쳤습니다.`, 3, null, cell); }
+    else if (kind === 'typhoon') { for (const c of near(R)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, R, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
+    else if (kind === 'warmLocal') { fx(10, 0, R, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
+    else if (kind === 'coolLocal') { fx(-10, 0, R, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
     else if (kind === 'innovate') {
       const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return false;
       host.research += 60; S.add('civ', `${host.name}에 혁신의 바람이 불었습니다`, '학자와 장인이 새 기술을 앞당겨 찾아냅니다. 연구가 크게 앞섰습니다.', 3, null, host.capital);

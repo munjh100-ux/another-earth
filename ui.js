@@ -3,7 +3,6 @@
 const { Sim, W, H, N, cellDist, josa } = window.EvoSim;
 const $ = id => document.getElementById(id);
 // 외부 그림 자산을 쓰지 않는다. 모든 그림은 코드로 그리고, 자산 요청은 '그림 없음'을 돌려준다.
-const Assets = { load() {}, onload: null, terrainImg: () => null, sceneFrames: () => null };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
@@ -15,9 +14,7 @@ const yearLabel = y => y < 0 ? `기원전 ${-y}년` : `서기 ${y}년`;
 // 문명 단계 지도: 영토, 국경선, 집과 수도, 이름표
 function hash01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 // 나라가 많을수록 깃발과 집을 작게 그린다 (여덟 나라까지는 그대로)
-function capScale(L) { return L > 8 ? Math.max(.6, 8 / L) : 1; }
-let curScale = 1;
-function drawCapital(x, y, cw, c, placed, big) {  // 나라는 집 대신 국경선과 이름표로 모두 표시한다
+function drawCapital(x, y, cw, c, placed) {  // 나라는 집 대신 국경선과 이름표로 모두 표시한다
   const fs = (vz < 2 ? 9.5 : 8.5) * Math.min(2, devicePixelRatio || 1) / vz; mx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
   const tw = mx.measureText(c.name).width, h = fs + 5;
   let ly = y + cw * 1.05, box = [x - tw / 2 - 4, ly, tw + 8, h];
@@ -150,9 +147,8 @@ function drawCivs(w) {
     mx.fillStyle = '#ffd86b'; mx.beginPath(); mx.arc(x, y, cw * .5, 0, 7); mx.fill();
     mx.fillStyle = '#2a1d05'; mx.font = `bold ${cw * .7}px sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(String(c.wonders), x, y); mx.textAlign = 'left'; mx.textBaseline = 'alphabetic';
   }
-  curScale = capScale(L.length);
-  const placed = [], order = [...L].sort((a, b) => b.pop - a.pop), bigIds = new Set(order.slice(0, 3).map(c => c.id));  // 가장 큰 세 나라는 멀리서도 이름을 보인다
-  for (const c of order) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed, bigIds.has(c.id));
+  const placed = [], order = [...L].sort((a, b) => b.pop - a.pop);  // 큰 나라부터 이름표를 놓는다
+  for (const c of order) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed);
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
 }
 // 전투: 새로 생긴 전투 로그를 모아 7초 동안 보여 준다 (칸 표시, 확대하면 현장을 크게 잘라 보여 준다)
@@ -170,20 +166,6 @@ function drawBattle(b, cw, dpr) {
   const a = Math.min(1, (1 - (now - b.born) / 7000) * 4), pulse = .5 + .5 * Math.sin(now / 120);
   mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalAlpha = a;
   mx.strokeStyle = '#ff6a50'; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc(x, y, (12 + 6 * pulse) * dpr, 0, 7); mx.stroke();
-  if (vz >= 3 && x > 0 && y > 0 && x < map.width && y < map.height) {  // 전투 칸이 화면 안에 있을 때만 현장 패널을 띄운다
-    const fr = Assets.sceneFrames('war'), pw = 220 * dpr, ph = 140 * dpr;
-    let by = y - ph - 26 * dpr; if (by < 6 * dpr) by = y + 26 * dpr;
-    const bx = Math.min(Math.max(x - pw / 2, 6 * dpr), map.width - pw - 6 * dpr);
-    mx.fillStyle = 'rgba(12,8,8,.92)'; mx.fillRect(bx - 4 * dpr, by - 4 * dpr, pw + 8 * dpr, ph + 30 * dpr);
-    mx.strokeStyle = '#e0604a'; mx.lineWidth = 2 * dpr; mx.strokeRect(bx - 4 * dpr, by - 4 * dpr, pw + 8 * dpr, ph + 30 * dpr);
-    if (fr) {  // 가운데를 크게 잘라 현장을 가까이 보여 준다
-      const f = fr[Math.floor(now / 450 + b.cell) % 2];
-      mx.imageSmoothingEnabled = false; mx.drawImage(f, f.width * .25, f.height * .25, f.width * .5, f.height * .5, bx, by, pw, ph);
-      for (let k = 0; k < 4; k++) { const ang = k * 1.57 + now / 200, sx = bx + pw / 2 + Math.cos(ang) * pw * .14 * pulse, sy = by + ph / 2 + Math.sin(ang) * ph * .14 * pulse; mx.fillStyle = '#ffd36a'; mx.fillRect(sx - 2 * dpr, sy - 2 * dpr, 4 * dpr, 4 * dpr); }
-    }
-    mx.fillStyle = '#fbeed0'; mx.font = `bold ${12 * dpr}px "Malgun Gothic", sans-serif`; mx.textBaseline = 'middle';
-    mx.fillText('전투 · ' + b.title, bx + 6 * dpr, by + ph + 14 * dpr);
-  }
   mx.restore();
 }
 // 나라의 최근 사건으로 장면 종류를 고른다 (사건 목록은 sim.log, 날씨는 로그의 fx 값)
