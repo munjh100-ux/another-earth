@@ -24,7 +24,7 @@ function loadTex(name) {
   });
 }
 // 타일 패턴: 원본 타일을 작게 줄여 칸 위에 반복한다. 타일의 넓이를 1/10로 줄여서(한 변 약 0.63칸) 배경이 자연스럽게 이어지게 한다.
-const PAT = {}, PAT_PX = 2;  // 타일 한 변 2px (칸마다 질감이 남도록)
+const PAT = {}, PAT_PX = 3;  // 타일 한 변 3px (칸마다 질감이 남도록)
 function makePat(name) {
   const c = document.createElement('canvas'); c.width = c.height = PAT_PX;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(TEX[name], 0, 0, PAT_PX, PAT_PX);
