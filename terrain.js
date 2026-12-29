@@ -20,7 +20,7 @@ function loadTex(name) {
     const i = new Image();
     i.onload = () => { TEX[name] = i; res(); };
     i.onerror = () => res();
-    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=grid1';
+    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=seam1';
   });
 }
 // 타일 패턴: 원본 타일을 작게 줄여 칸 위에 반복한다. 타일의 넓이를 1/10로 줄여서(한 변 약 0.63칸) 배경이 자연스럽게 이어지게 한다.
