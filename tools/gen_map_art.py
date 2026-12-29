@@ -24,8 +24,8 @@ NEG = 'photo, text, watermark, blurry, flat vector, cartoon, cute, anime, pink, 
 
 # 지도 바탕 타일 (위에서 본 모습, 이음새가 이어지도록 거울 대칭으로 만든다)
 TILES = {
-    'sea': 'top-down view of deep blue ocean water with soft painted waves and light reflections',
-    'shallow': 'top-down orthographic view of aqua shallow sea water with light caustic patterns over sand',
+    'sea': 'top-down view of open deep navy blue ocean, dark blue water with subtle painted wave ripples and faint white foam lines, no land, no islands, no green',
+    'shallow': 'top-down view of clear medium blue coastal sea water over pale sand, soft light blue caustic patterns, no land, no green, no islands',
     'grass': 'top-down view of lush green meadow grass with small wildflowers',
     'forest': 'top-down view of dense temperate forest canopy, varied green tree crowns packed together',
     'mountain': 'top-down orthographic view of lavender grey rocky mountain ridges with white snow patches',

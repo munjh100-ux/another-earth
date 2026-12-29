@@ -253,7 +253,7 @@ const BLUE = [57, 135, 229], GRAY = [75, 80, 82], RED = [230, 103, 103];
 // 간략 지도: 텍스처 없이 칸마다 한 가지 색 (바다 깊이, 얼음, 산, 숲, 풀, 사막)
 function flatColor(i) {
   const e = sim.elev[i];
-  if (e < 0) return mix([150, 214, 210], [88, 152, 186], cl(-e * 1.4));  // 바다는 깊이에 따라 짙어진다
+  if (e < 0) return mix([110, 178, 222], [24, 64, 120], cl(-e * 1.4));  // 바다는 깊이에 따라 짙어진다
   return Terrain.BIOME_COLOR[Terrain.biome(e, sim.temp[i], sim.moist[i])];
 }
 function cellColor(i, s) {
@@ -365,7 +365,7 @@ const PROPS = {
 let propsCv = null, propsAt = -1e9;
 // 생성한 나무 그림 (tools/gen_map_art.py). 아직 못 읽었으면 코드로 그린 나무를 쓴다.
 const TREE_IMG = {};
-for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=art2'; }
+for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=sea2'; }
 // 나무와 바위는 0.5초마다 한 번만 새로 배치한다(칸 순서대로 그려서 앞뒤가 자연스럽다)
 function propsLayer(w, h) {
   const now = performance.now();

@@ -37,7 +37,7 @@ function loadTex(name) {
     const i = new Image();
     i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); TEX.t[name] = { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }; } catch (e) { /* 파일로 열면 읽을 수 없다: 기존 색으로 그린다 */ } res(); };
     i.onerror = () => res();
-    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=art2';
+    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=sea2';
   });
 }
 const TEX_ENABLED = true;  // 바탕 텍스처 (tools/gen_terrain_tex.py, 타일이 이어지도록 가장자리를 섞어 만든 것)
@@ -73,19 +73,18 @@ function paint(sim, fast) {
       if (e < 0) {
         // 바다: 얕은 청록에서 깊은 남색으로, 등고선 같은 깊이 띠와 물결 결을 넣는다
         const depth = cl(-e * 1.4), sd = Math.sqrt(depth);
-        c = TEX.ready ? mix(texC('shallow', u, v), texC('deep', u, v), sd) : mix([128, 214, 204], [16, 56, 96], sd);
+        c = TEX.ready ? mix(texC('shallow', u, v), texC('deep', u, v), sd) : mix([96, 170, 220], [12, 44, 96], sd);
         const band = .5 + .5 * Math.cos(-e * 46);
         c = mix(c, [14, 46, 84], band * .07 * (1 - depth * .6));
         const wave = Math.sin(px * .55 + py * .33 + t * .18 + Math.sin(py * .5) * 1.6) * .5 + .5;
         c = mix(c, [210, 240, 236], wave * .09 * (1 - depth * .7));
-        c = mix(c, [170, 232, 222], (1 - smooth(-.06, 0, e)) * .45);  // 해안 가까운 밝은 물
+        c = mix(c, [120, 190, 232], (1 - smooth(-.06, 0, e)) * .35);  // 해안 가까운 밝은 물
         const nz = fbm(u, v);
-        c = mix(c, [40, 118, 136], (nz - .5) * .35 * (1 - depth * .5) + .03);  // 깊이 얼룩
+        c = mix(c, [30, 84, 150], (nz - .5) * .35 * (1 - depth * .5) + .03);  // 깊이 얼룩
         const caus = Math.abs(Math.sin((u * 1.3 + v * .7) * 3.1 + nz * 6 + t * .05));  // 얕은 물의 빛 그물
         c = mix(c, [208, 240, 236], Math.pow(caus, 10) * .16 * (1 - depth));
         c = mix(c, [246, 252, 250], (1 - smooth(0, .012, Math.abs(e + .008 + (nz - .5) * .02))) * .85);  // 해안 포말 띠
         c = mix(c, [226, 240, 244], cl((-6 - tc) / 4) * .9);  // 바다 얼음
-        c = mix(c, [120, 166, 96], anoxic * .4);
       } else {
         // 기후에 따른 바이옴
         const wTrop = cl((tc - 18) / 4) * cl((m - .5) * 5);
