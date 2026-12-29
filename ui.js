@@ -670,7 +670,10 @@ $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) ret
 function renderControls() {
   for (const b of $('speed').children) b.classList.toggle('on', +b.dataset.v === speed);
   $('tab-news').hidden = !(sim.civ && sim.civ.list.some(c => c.tech >= 5));  // 산업 시대가 되면 국제뉴스 탭이 열린다
-  for (const b of $('powers').querySelectorAll('[data-p]')) { const p = Sim.POWERS[b.dataset.p]; b.style.display = (p.civ && !sim.civ) || (p.evo && sim.civ) ? 'none' : ''; b.disabled = sim.energy < p.cost || sim.over; b.classList.toggle('on', aim === b.dataset.p); }
+  const C = sim.civ, alive = C ? (C.heroes || []).filter(h => h.alive && C.list.some(c => c.id === h.nation && c.alive)) : [];
+  const noHero = !alive.length, noPair = !alive.some(a => alive.some(b => b.nation !== a.nation && a.rival == null && b.rival == null));
+  const why = { patron: noHero ? '살아 있는 영웅이 없습니다' : '', rivalry: noHero ? '살아 있는 영웅이 없습니다' : noPair ? '서로 다른 나라에 맞설 영웅이 없습니다' : '' };
+  for (const b of $('powers').querySelectorAll('[data-p]')) { const p = Sim.POWERS[b.dataset.p]; b.style.display = (p.civ && !sim.civ) || (p.evo && sim.civ) ? 'none' : ''; const blocked = why[b.dataset.p] || ''; b.disabled = sim.energy < p.cost || sim.over || !!blocked; b.title = blocked; b.classList.toggle('on', aim === b.dataset.p); }
   $('en').textContent = `개입력 ${Math.floor(sim.energy)} / 100`; $('enbar').style.width = sim.energy + '%'; map.classList.toggle('aim', !!aim);
 }
 $('layers').onclick = e => { const l = e.target.dataset.l; if (l) setLayer(l); };
