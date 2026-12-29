@@ -101,8 +101,10 @@ class Civs {
     const picks = [], target = 3 + Math.floor(this.R() * 6);  // 시작 부족은 3~8개 사이에서 무작위로 정한다 (여러 부족이 처음부터 겨룬다)
     for (const [, i] of cands) { if (picks.length >= target) break; if (picks.every(p => cellDist(p, i) > 5)) picks.push(i); }
     if (!picks.length) { S.over = true; S.endReason = 'civ_fall'; return; }
-    for (const p of picks) { const c = this.create(p, 24); this.fill(c, 12); }
-    S.add('civ', '문명의 시작', `${s.name}의 후손들이 ${picks.length}개의 부족을 이뤘습니다. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
+    const made = picks.map(p => { const n = this.create(p, 24); this.fill(n, 12); return n; });
+    // 문명의 첫 장면: 불을 피우는 순간, 그다음 부족들이 자리 잡는 순간을 따로 남긴다
+    S.add('civ', '인류가 처음 불을 피웠습니다', `${s.name}의 후손들이 땅을 나눠 살기 시작했습니다. 밤이 길어지고, 사람들은 모닥불가에 모입니다.`, 4, s, picks[0]);
+    S.add('civ', `${made.length}개의 부족이 자리 잡았습니다`, `${made.map(n => n.name).join(', ')}. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
   }
   // 1년씩 보기: 연도를 한 해씩 올리고, 열 번째 단계마다 10년치 사건을 한꺼번에 계산한다
   stepYear() {
