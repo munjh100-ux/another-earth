@@ -675,7 +675,7 @@ class FutureBot {
     else if (k === 'ai') { w.ai += 3; w.stab -= 1; w.war += .5; }
     else if (k === 'arms') { w.war += 4; w.ai += 1; w.stab -= 1; }
     else if (k === 'genome') { w.genome += 2.5; w.stab -= 2.5; w.war += .4; }  // 유전자 편집은 사회를 흔들고 갈등을 부른다
-    else if (k === 'peace') { w.war -= 5; w.stab += 2; w.ai -= 1; }
+    else if (k === 'peace') { w.war -= 5; w.stab += 4; w.ai -= 1; }
   }
   drift() {
     const w = this.w;
@@ -684,7 +684,7 @@ class FutureBot {
     w.war += .5 + w.pop / 9000 + (w.stab < 40 ? .5 : 0);  // 사람이 많을수록 나라 사이의 긴장도 쌓인다. 평화 정책이 꾸준히 눌러야 한다
     if (w.stab > 30) w.ai += .1;
     w.genome += .05;
-    w.stab += (60 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
+    w.stab += (68 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
     w.climate = cl(w.climate, 0, 100); w.war = cl(w.war, 0, 100); w.ai = cl(w.ai, 0, 100); w.genome = cl(w.genome, 0, 100); w.space = cl(w.space, 0, 100); w.stab = cl(w.stab, 0, 100);
   }
   // 학습: 봇이 아끼는 지표가 이번 정책 뒤에 좋아졌으면 그 정책을 더 믿고, 나빠졌으면 덜 믿는다. 오래된 믿음은 조금씩 잊는다.
@@ -703,7 +703,7 @@ class FutureBot {
     else if (w.genome >= 100) key = 'post';
     else if (w.space >= 100 && w.climate < 80 && w.war <= 40) key = 'space';  // 기후가 나쁘거나 전쟁 중이면 우주 이주는 끝까지 가지 못한다
     else if (w.pop < 2 || w.stab <= 3) key = 'decline';
-    else if (w.war <= 2 && w.stab >= 90 && w.climate < 35 && y >= 6000) key = 'peace';
+    else if (w.war <= 8 && w.stab >= 75 && w.climate < 45 && y >= 6000) key = 'peace';
     else if (y >= FUTURE_END) key = 'horizon';
     if (key) this.finish(key);
   }
