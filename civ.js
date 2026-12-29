@@ -685,7 +685,7 @@ class FutureBot {
     w.war += (.5 + w.pop / 9000 + (w.stab < 40 ? .5 : 0)) * (w.stab >= 70 ? .4 : 1);  // 민심이 안정되면 긴장이 잘 쌓이지 않는다  // 사람이 많을수록 나라 사이의 긴장도 쌓인다. 평화 정책이 꾸준히 눌러야 한다
     if (w.stab > 30) w.ai += .1;
     w.genome += .05;
-    w.stab += (68 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
+    w.stab += (68 - w.stab) * .05 - (w.climate > 70 ? 1 : 0) - (w.climate > 65 ? 1.5 : 0) - (w.war > 40 ? .8 : 0);  // 기후 악화와 장기 전쟁은 민심을 깎는다
     w.climate = cl(w.climate, 0, 100); w.war = cl(w.war, 0, 100); w.ai = cl(w.ai, 0, 100); w.genome = cl(w.genome, 0, 100); w.space = cl(w.space, 0, 100); w.stab = cl(w.stab, 0, 100);
   }
   // 학습: 봇이 아끼는 지표가 이번 정책 뒤에 좋아졌으면 그 정책을 더 믿고, 나빠졌으면 덜 믿는다. 오래된 믿음은 조금씩 잊는다.
