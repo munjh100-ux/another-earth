@@ -953,5 +953,11 @@ addEventListener('resize', () => dirty = true);
 Assets.onload = () => { sprites.clear(); dirty = true; }; Assets.load();
 $('credits').onclick = () => $('credits-dlg').showModal(); $('credits-close').onclick = () => $('credits-dlg').close();
 start(newSeed()); requestAnimationFrame(frame);
-window.__game = { get sim() { return sim; }, setSpeed, drawMap, drawCharts, renderPane };  // 디버깅용
+// 디버깅용: 긴 시뮬레이션을 한 번에 돌리면 탭이 멈추므로, 시간 예산(ms) 안에서만 나눠 돌린다. 끝나면 { steps, done }을 돌려준다.
+function runFor(ms, until) {
+  const t0 = performance.now(); let steps = 0;
+  while (!sim.over && performance.now() - t0 < ms && !(until && until(sim))) { sim.step(); steps++; }
+  return { steps, done: !!(until && until(sim)) || sim.over, year: sim.civ ? sim.civ.year : null };
+}
+window.__game = { get sim() { return sim; }, setSpeed, drawMap, drawCharts, renderPane, runFor };  // 디버깅용
 })();
