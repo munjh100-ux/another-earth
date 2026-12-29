@@ -865,6 +865,7 @@ function achievements() {
     ['신탁을 받들다', '나라 하나가 당신의 신탁을 따랐다', !!c && !!c.ostat && c.ostat.ok > 0],
     ['평화의 중재자', '화해의 신탁이 두 나라의 싸움을 가라앉혔다', !!c && !!c.ostat && c.ostat.peace > 0],
     ['신을 무시하다', '신탁을 무시한 나라가 있었다', !!c && !!c.ostat && c.ostat.no > 0],
+    ['신탁의 달인', '신탁을 열 번 내렸다', !!c && !!c.ostat && c.ostat.ok + c.ostat.no >= 10],
   ].map(([name, desc, ok]) => ({ name, desc, ok }));
 }
 function achHtml() {
