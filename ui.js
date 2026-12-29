@@ -625,7 +625,7 @@ function renderPane() {
     // 영웅 목록: 살아 있는 인물과 떠난 인물을 나라, 원형, 업적과 함께 보여 준다
     const HS = (sim.civ && sim.civ.heroes) || [];
     if (!HS.length) { p.innerHTML = '<p class="empty">아직 역사적 인물이 태어나지 않았습니다.</p>'; }
-    else p.innerHTML = `<p class="hsum"><small>살아 있는 영웅 ${HS.filter(h => h.alive).length}명 · 맞수가 있는 영웅 ${HS.filter(h => h.alive && h.rival != null).length}명 · 후원 중 ${HS.filter(h => h.alive && h.patron > 0).length}명</small></p>` + [...HS].reverse().map(h => {
+    else p.innerHTML = `<p class="hsum"><small>살아 있는 영웅 ${HS.filter(h => h.alive).length}명 · 맞수가 있는 영웅 ${HS.filter(h => h.alive && h.rival != null).length}명 · 후원 중 ${HS.filter(h => h.alive && h.patron > 0).length}명</small></p>` + `<button class="card-btn" data-aliveonly="1">${heroAliveOnly ? '전체 보기' : '살아 있는 영웅만 보기'}</button>` + [...HS].reverse().filter(h => !heroAliveOnly || h.alive).map(h => {
       const host = sim.civ.list.find(c => c.id === h.nation);
       const where = host ? esc(host.name) : '사라진 나라';
       const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
@@ -642,7 +642,7 @@ function renderPane() {
   p.scrollTop = top;
 }
 // 문명 탭: 나라 목록. 지도에서 수도를 누르거나 목록을 누르면 그 나라가 골라진다.
-let heroSel = null;  // 영웅 탭에서 고른 영웅 (일생 기록을 보여 준다)
+let heroSel = null, heroAliveOnly = false;  // 영웅 탭: 살아 있는 영웅만 보기  // 영웅 탭에서 고른 영웅 (일생 기록을 보여 준다)
 let nationSel = 0, compareId = null;  // compareId: Shift+클릭으로 고른 비교 대상 나라
 // 기록 카드: 나라 한 장 요약을 캔버스에 그려 PNG로 저장한다
 function recordCard(n) {
@@ -724,6 +724,7 @@ function heroLifeHtml(h) {
   return goto + `<div class="grp">${esc(h.name)}의 일생</div>` + (ev.length ? ev.map(e => `<div class="hist"><time>${e.year != null ? yearLabel(e.year) : ''}</time><div><b>${esc(e.title)}</b><p>${esc(e.text)}</p></div></div>`).join('') : '<p class="empty">아직 기록이 없습니다.</p>');
 }
 $('pane').onclick = e => {
+  if (e.target.closest('[data-aliveonly]')) { heroAliveOnly = !heroAliveOnly; renderPane(); return; }
   const gt = e.target.closest('[data-goto]'); if (gt) { nationSel = +gt.dataset.goto; tab = 'civ'; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === 'civ'); $('pane').scrollTop = 0; renderPane(); return; }
   const hc = e.target.closest('[data-hid]'); if (hc) { const id = +hc.dataset.hid; heroSel = heroSel === id ? null : id; renderPane(); return; }
   const cd = e.target.closest('[data-card]'); if (cd) { saveCard(+cd.dataset.card); return; }
