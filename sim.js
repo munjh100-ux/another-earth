@@ -95,6 +95,7 @@ class Sim {
   // 인류 문명의 시작: 기온이 알맞은 땅에 인류가 나타나고, 문명이 바로 시작한다
   startHumans() {
     this.noLife = true;
+    this.updateGeography(); this.updateClimate();  // 육지 비율을 새 규칙으로 다시 정한다
     let home = -1;
     for (let k = 0; k < 4000 && home < 0; k++) { const i = Math.floor(this.rng() * N); if (this.elev[i] > 0 && this.temp[i] > 5 && this.temp[i] < 25) home = i; }
     this.sapient = { id: 0, name: '인류', home: home < 0 ? 0 : home };
