@@ -55,8 +55,8 @@ class Civs {
     const S = this.sim, s = S.sapient, home = s.home, cands = [];
     for (let i = 0; i < N; i++) if (S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) { const d = cellDist(i, home); if (d < 16) cands.push([d + this.R() * 3, i]); }
     cands.sort((a, b) => a[0] - b[0]);
-    const picks = [];
-    for (const [, i] of cands) { if (picks.length >= 3) break; if (picks.every(p => cellDist(p, i) > 7)) picks.push(i); }
+    const picks = [], target = 2 + Math.floor(this.R() * 5);  // 시작 나라는 2~6개 사이에서 무작위로 정한다
+    for (const [, i] of cands) { if (picks.length >= target) break; if (picks.every(p => cellDist(p, i) > 6)) picks.push(i); }
     if (!picks.length) { S.over = true; S.endReason = 'civ_fall'; return; }
     for (const p of picks) { const c = this.create(p, 24); this.fill(c, 12); }
     S.add('civ', '문명의 시작', `${s.name}의 후손들이 ${picks.length}개의 부족을 이뤘습니다. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
@@ -70,6 +70,7 @@ class Civs {
     this.diplomacy();
     this.tradeTick();
     for (const c of this.list) if (c.alive) this.events(c);
+    for (const c of this.list) if (c.alive) this.history(c);
     // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
     if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); if (c.hist.length > 150) c.hist.shift(); }
     if (this.year >= END_YEAR) this.future();
@@ -120,6 +121,42 @@ class Civs {
     n.cells = []; for (const i of half) { this.owner[i] = n.id; n.cells.push(i); } n.capital = half[0];
     c.cells = c.cells.filter(i => this.owner[i] === c.id); c.pop *= .6;
     this.sim.add('civ', `${c.name}에서 내전`, `${c.name}이(가) 둘로 갈라졌습니다. 새 나라는 ${n.name}입니다.`, 3, null, half[0]);
+  }
+  // 역사 사건: 독립(변방이 떨어져 나감), 식민(먼 땅에 새 나라), 병합(약한 이웃을 흡수). 조건이 맞아야 일어난다.
+  history(c) {
+    if (!c.alive) return;
+    const r = this.R();
+    if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
+    // 식민은 드물고, 살아 있는 나라가 여덟 개를 넘지 않을 때만 일어난다
+    if (c.pop > 300 && c.stock > c.pop * .3 && r > .997 && this.list.filter(x => x.alive).length < 8) return this.colonize(c);
+    if (c.stab > 55 && this.R() < .01) {
+      const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
+      if (B) this.absorb(c, B);
+    }
+  }
+  secede(c) {
+    const S = this.sim, far = c.cells.filter(i => cellDist(i, c.capital) >= 4);
+    if (far.length < 4) return;
+    const seed = far[Math.floor(this.R() * far.length)], piece = far.filter(i => cellDist(i, seed) <= 3);
+    if (piece.length >= c.cells.length) return;
+    const n = this.create(seed, c.pop * .2);
+    n.cells = []; for (const i of piece) { this.owner[i] = n.id; n.cells.push(i); } n.capital = seed;
+    c.cells = c.cells.filter(i => this.owner[i] === c.id); c.pop *= .85;
+    S.add('civ', `${c.name}의 변방이 독립했습니다`, `${n.name}이(가) ${c.name}에서 떨어져 나와 자기 나라를 세웠습니다.`, 3, null, seed);
+  }
+  colonize(c) {
+    const S = this.sim, cands = [];
+    for (let i = 0; i < N; i++) if (!this.owner[i] && S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) { const d = cellDist(i, c.capital); if (d >= 6 && d <= 12) cands.push(i); }
+    if (!cands.length) return;
+    const p = cands[Math.floor(this.R() * cands.length)], n = this.create(p, 15);
+    this.fill(n, 8);
+    S.add('civ', `${c.name}이(가) 식민지를 세웠습니다`, `${n.name}이(가) 먼 땅에 새로 세워졌습니다.`, 3, null, p);
+  }
+  absorb(c, B) {
+    for (const i of B.cells) { this.owner[i] = c.id; c.cells.push(i); }
+    c.pop += B.pop * .7; B.cells = [];
+    this.collapse(B, `${c.name}에 병합되었습니다`);
+    this.sim.add('civ', `${c.name}이(가) ${B.name}을(를) 병합했습니다`, '약한 이웃의 땅과 백성을 받아들였습니다.', 3, null, c.capital);
   }
   collapse(c, why) {
     if (!c.alive) return;
