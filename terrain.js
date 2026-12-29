@@ -65,11 +65,21 @@ function paint(sim, fast) {
     const i = y * W + x, e = E[i], tc = T[i], m = M[i];
     let kind = biomeAt(e, tc, m);
     if (kind === 'sea' && e > -.05) kind = 'shallow';          // 해안 가까운 바다는 얕은 물
-    const spec = TILE_OF[kind];
-    if (!spec || !drawCell(x, y, spec[0])) fillCell(x, y, BIOME_COLOR[kind] || BIOME_COLOR.grass);
-    if (spec && spec[1]) drawCell(x, y, spec[1], spec[2]);    // 고산의 얼음 얹기
+    const spec = TILE_OF[kind], sea = e < 0;
+    if (sea) {
+      // 바다는 바탕색 위에 무늬를 옅게 얹는다 (무늬가 진하면 칸마다 번잡해 보인다)
+      fillCell(x, y, kind === 'shallow' ? [128, 200, 214] : BIOME_COLOR.sea);
+      drawCell(x, y, spec[0], kind === 'shallow' ? .4 : .3);
+    } else {
+      if (!spec || !drawCell(x, y, spec[0])) fillCell(x, y, BIOME_COLOR[kind] || BIOME_COLOR.grass);
+      if (spec && spec[1]) drawCell(x, y, spec[1], spec[2]);    // 고산의 얼음 얹기
+      // 칸마다 색을 아주 조금 달리해 단조로움을 줄인다
+      const jit = ((x * 37 + y * 91) % 17) / 17 - .5;
+      cx.fillStyle = jit > 0 ? `rgba(255,255,240,${jit * .05})` : `rgba(30,50,20,${-jit * .05})`;
+      cx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
     // 빛과 그늘: 북서쪽에서 빛이 오고, 경사면은 밝거나 어둡게 입힌다
-    if (e > 0) {
+    if (!sea) {
       const xl = (x + W - 1) % W, xr = (x + 1) % W;
       const dx = E[y * W + xr] - E[y * W + xl], dy = (y < H - 1 ? E[(y + 1) * W + x] : e) - (y > 0 ? E[(y - 1) * W + x] : e);
       const lit = cl(-(dx + dy) * 9, -.45, .45);
@@ -77,7 +87,7 @@ function paint(sim, fast) {
       else if (lit < 0) { cx.fillStyle = `rgba(20,24,44,${-lit * .6})`; cx.fillRect(x * CELL, y * CELL, CELL, CELL); }
     }
     // 칸 경계의 얇은 선: 격자로 배치된 느낌을 준다
-    cx.strokeStyle = 'rgba(30,40,50,.14)'; cx.lineWidth = 1; cx.strokeRect(x * CELL + .5, y * CELL + .5, CELL - 1, CELL - 1);
+    if (!sea) { cx.strokeStyle = 'rgba(30,40,50,.08)'; cx.lineWidth = 1; cx.strokeRect(x * CELL + .5, y * CELL + .5, CELL - 1, CELL - 1); }
   }
   // 운석 자국과 먼지
   for (let i = 0; i < W * H; i++) if (sim.scar[i] > 0) { cx.fillStyle = `rgba(42,24,20,${sim.scar[i] * .7})`; cx.fillRect((i % W) * CELL, ((i / W) | 0) * CELL, CELL, CELL); }
