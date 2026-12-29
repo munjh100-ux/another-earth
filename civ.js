@@ -55,8 +55,8 @@ class Civs {
     const S = this.sim, s = S.sapient, home = s.home, cands = [];
     for (let i = 0; i < N; i++) if (S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) { const d = cellDist(i, home); if (d < 16) cands.push([d + this.R() * 3, i]); }
     cands.sort((a, b) => a[0] - b[0]);
-    const picks = [], target = 2 + Math.floor(this.R() * 5);  // 시작 나라는 2~6개 사이에서 무작위로 정한다
-    for (const [, i] of cands) { if (picks.length >= target) break; if (picks.every(p => cellDist(p, i) > 6)) picks.push(i); }
+    const picks = [], target = 3 + Math.floor(this.R() * 6);  // 시작 부족은 3~8개 사이에서 무작위로 정한다 (여러 부족이 처음부터 겨룬다)
+    for (const [, i] of cands) { if (picks.length >= target) break; if (picks.every(p => cellDist(p, i) > 5)) picks.push(i); }
     if (!picks.length) { S.over = true; S.endReason = 'civ_fall'; return; }
     for (const p of picks) { const c = this.create(p, 24); this.fill(c, 12); }
     S.add('civ', '문명의 시작', `${s.name}의 후손들이 ${picks.length}개의 부족을 이뤘습니다. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
@@ -316,7 +316,34 @@ class Civs {
       S.add('civ', '세계 평화회의가 열렸습니다', '여러 나라 대표가 한자리에 모여 전쟁을 줄이기로 약속했습니다. 약속은 지켜질 때도, 깨질 때도 있습니다.', 4, null, L[0].capital);
     }
     // 6) 빈 땅의 새 나라: 아무도 살지 않는 땅이 남아 있으면 가끔 새 사람들이 정착해 나라를 세운다
-    if (L.length < 10 && R() < .004) this.newState(L);
+    if (L.length < 14 && R() < .008) this.newState(L);
+    // 7) 도시국가: 큰 나라 곁에 작은 도시가 독립된 나라로 선다 (초기 문명에 흔하다)
+    if (L.length < 14 && L.some(c => c.tech <= 2) && R() < .012) this.cityState(L);
+    // 8) 국가 형성: 기술이 비슷한 이웃 두 나라가 국경을 맞대고 하나로 뭉친다
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b];
+      if (!A.alive || !B.alive || Math.abs(A.tech - B.tech) > 1 || A.stab < 50 || B.stab < 50 || R() > .004) continue;
+      if (!this.border(A, B.id).length) continue;
+      this.unite(A, B);
+    }
+  }
+  cityState(L) {
+    const S = this.sim, seat = [];
+    for (let i = 0; i < N; i++) if (!this.owner[i] && S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) {
+      const near = L.some(c => cellDist(i, c.capital) <= 6);
+      const far = L.every(c => cellDist(i, c.capital) > 2);
+      if (near && far) seat.push(i);
+    }
+    if (seat.length < 3) return;
+    const p = seat[Math.floor(this.R() * seat.length)], n = this.create(p, 18);
+    this.fill(n, 3);
+    S.add('civ', `${n.name}, 도시국가가 세워졌습니다`, '큰 나라 곁의 작은 도시가 스스로를 다스리기 시작했습니다.', 2, null, p);
+  }
+  unite(A, B) {
+    const S = this.sim;
+    for (const i of B.cells) { this.owner[i] = A.id; A.cells.push(i); }
+    A.pop += B.pop * .9; A.tech = Math.max(A.tech, B.tech); B.cells = []; B.alive = false; B.died = this.year;
+    S.add('civ', `${A.name}과 ${B.name}이 하나의 나라로 뭉쳤습니다`, `${A.name}이(가) ${B.name}을(를) 받아들여 더 큰 나라가 되었습니다.`, 4, null, A.capital);
   }
   newState(L) {
     const S = this.sim, seat = [];
