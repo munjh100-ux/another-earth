@@ -670,16 +670,16 @@ class FutureBot {
   }
   apply(k) {
     const w = this.w;
-    if (k === 'space') { w.space += 2.5 + this.civ.R(); w.pop *= 1.01; w.climate += 1; w.stab += 1; w.war += 1.2; }  // 우주 경쟁은 강대국끼리 무기 경쟁을 부른다
+    if (k === 'space') { w.space += 2.5 + this.civ.R(); w.pop *= 1.01; w.climate += 1; w.stab += 1; w.war += .6; }  // 우주 경쟁은 강대국끼리 무기 경쟁을 부른다
     else if (k === 'green') { w.climate -= 4; w.pop *= .995; }
     else if (k === 'ai') { w.ai += 3; w.stab -= 1; w.war += .5; }
     else if (k === 'arms') { w.war += 4; w.ai += 1; w.stab -= 1; }
-    else if (k === 'genome') { w.genome += 2.5; w.stab -= 2.5; w.war += .4; }  // 유전자 편집은 사회를 흔들고 갈등을 부른다
+    else if (k === 'genome') { w.genome += 2.1; w.stab -= 2.5; w.war += .4; }  // 유전자 편집은 사회를 흔들고 갈등을 부른다
     else if (k === 'peace') { w.war -= 5; w.stab += 4; w.ai -= 1; }
   }
   drift() {
     const w = this.w;
-    w.climate += .6 + w.pop / 7000;  // 사람이 많을수록 기후에 주는 부담이 커진다 (녹색 정책만으로는 버티기 어려워진다)
+    w.climate += .6 + w.pop / 9000;  // 사람이 많을수록 기후에 주는 부담이 커진다 (녹색 정책만으로는 버티기 어려워진다)
     w.pop *= 1.003 - Math.max(0, w.climate - 60) / 400 * .05;  // 기후가 60을 넘으면 인구가 줄기 시작한다
     w.war += .5 + w.pop / 9000 + (w.stab < 40 ? .5 : 0);  // 사람이 많을수록 나라 사이의 긴장도 쌓인다. 평화 정책이 꾸준히 눌러야 한다
     if (w.stab > 30) w.ai += .1;
@@ -702,8 +702,8 @@ class FutureBot {
     else if (w.ai >= 100) key = 'ai';
     else if (w.genome >= 100) key = 'post';
     else if (w.space >= 100 && w.climate < 80 && w.war <= 40) key = 'space';  // 기후가 나쁘거나 전쟁 중이면 우주 이주는 끝까지 가지 못한다
-    else if (w.pop < 2 || w.stab <= 3) key = 'decline';
-    else if (w.war <= 8 && w.stab >= 75 && w.climate < 45 && y >= 6000) key = 'peace';
+    else if (w.pop < 2 || w.stab <= 3 || (y >= 4000 && w.pop < 900)) key = 'decline';  // 사람이 줄어 도시가 비거나 민심이 무너지면 쇠퇴한다
+    else if (w.war <= 8 && w.stab >= 70 && w.climate < 45 && y >= 6000) key = 'peace';
     else if (y >= FUTURE_END) key = 'horizon';
     if (key) this.finish(key);
   }
