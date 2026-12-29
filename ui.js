@@ -843,7 +843,7 @@ function updateLife() { const s = selected ? sp(selected) : null, e = $('life');
 $('detail').onclick = e => { if (e.target.closest('.x')) { selected = 0; dirty = true; showDetail(); setLayer(layer); renderPane(); } else { const b = e.target.closest('[data-id]'); if (b) select(+b.dataset.id); } };
 
 /* ---------- 추이 그래프 ---------- */
-const CH = [['o2', '대기 산소', v => v.toFixed(1) + '%'], ['T', '평균 기온', v => v.toFixed(1) + '°C']];
+const CH = [['T', '평균 기온', v => v.toFixed(1) + '°C']];
 $('charts').innerHTML = CH.map(([k, n]) => `<figure><figcaption>${n}<b id="cv_${k}"></b></figcaption><canvas data-k="${k}"></canvas></figure>`).join('');
 let hoverX = -1; $('charts').addEventListener('pointermove', e => { if (e.target.dataset.k) { const r = e.target.getBoundingClientRect(); hoverX = (e.clientX - r.left) / r.width; dirty = true; } }); $('charts').addEventListener('pointerleave', () => { hoverX = -1; dirty = true; });
 function drawCharts() {
