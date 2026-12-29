@@ -37,7 +37,7 @@ function loadTex(name) {
     const i = new Image();
     i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); TEX.t[name] = { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }; } catch (e) { /* 파일로 열면 읽을 수 없다: 기존 색으로 그린다 */ } res(); };
     i.onerror = () => res();
-    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=map1';
+    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=art2';
   });
 }
 const TEX_ENABLED = true;  // 바탕 텍스처 (tools/gen_terrain_tex.py, 타일이 이어지도록 가장자리를 섞어 만든 것)

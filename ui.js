@@ -365,7 +365,7 @@ const PROPS = {
 let propsCv = null, propsAt = -1e9;
 // 생성한 나무 그림 (tools/gen_map_art.py). 아직 못 읽었으면 코드로 그린 나무를 쓴다.
 const TREE_IMG = {};
-for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=tree1'; }
+for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=art2'; }
 // 나무와 바위는 0.5초마다 한 번만 새로 배치한다(칸 순서대로 그려서 앞뒤가 자연스럽다)
 function propsLayer(w, h) {
   const now = performance.now();
