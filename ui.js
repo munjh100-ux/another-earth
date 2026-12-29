@@ -857,6 +857,9 @@ function achievements() {
     ['길이 열리다', '두 나라 사이에 교역로가 처음 열렸다', !!c && (c.tradeFormed || 0) > 0],
     ['불가사의를 세우다', '세계 불가사의를 하나 이상 완성했다', !!c && Object.keys(c.wonderBuilt || {}).length >= 1],
     ['불가사의의 시대', '세계 불가사의를 여섯 개 모두 완성했다', !!c && Object.keys(c.wonderBuilt || {}).length >= 6],
+    ['신탁을 받들다', '나라 하나가 당신의 신탁을 따랐다', !!c && !!c.ostat && c.ostat.ok > 0],
+    ['평화의 중재자', '화해의 신탁이 두 나라의 싸움을 가라앉혔다', !!c && !!c.ostat && c.ostat.peace > 0],
+    ['신을 무시하다', '신탁을 무시한 나라가 있었다', !!c && !!c.ostat && c.ostat.no > 0],
   ].map(([name, desc, ok]) => ({ name, desc, ok }));
 }
 function achHtml() {
