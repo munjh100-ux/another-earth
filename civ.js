@@ -558,6 +558,12 @@ class Civs {
     const owner = this.owner[cell], host = this.list.find(c => c.id === owner && c.alive);
     return host ? (this.heroes || []).find(h => h.alive && h.nation === host.id) || null : null;
   }
+  // 맞수의 신탁: 이 나라의 영웅과, 아직 맞수가 없는 다른 나라 영웅 한 쌍
+  rivalryTarget(cell) {
+    const h = this.patronTarget(cell); if (!h || h.rival != null) return null;
+    const foe = (this.heroes || []).find(f => f.alive && f.nation !== h.nation && f.rival == null);
+    return foe ? [h, foe] : null;
+  }
   power(kind, cell) {
     const S = this.sim, y = this.year;
     const near = r => this.list.filter(c => c.alive && c.cells.some(i => cellDist(i, cell) < r));
@@ -568,6 +574,18 @@ class Civs {
     else if (kind === 'typhoon') { for (const c of near(7)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, 7, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
     else if (kind === 'warmLocal') { fx(10, 0, 7, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
     else if (kind === 'coolLocal') { fx(-10, 0, 7, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
+    else if (kind === 'innovate') {
+      const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return false;
+      host.research += 60; S.add('civ', `${host.name}에 혁신의 바람이 불었습니다`, '학자와 장인이 새 기술을 앞당겨 찾아냅니다. 연구가 크게 앞섰습니다.', 3, null, host.capital);
+      return true;
+    }
+    else if (kind === 'rivalry') {
+      const pair = this.rivalryTarget(cell); if (!pair) return false;
+      const [h, foe] = pair; h.rival = foe.id; foe.rival = h.id;
+      const A = this.list.find(c => c.id === h.nation), B = this.list.find(c => c.id === foe.nation);
+      S.add('civ', `${h.name}과 ${foe.name}이 맞서게 되었습니다`, `${A ? A.name : '한 나라'}와 ${B ? B.name : '다른 나라'}의 두 영웅이 서로를 맞수로 여기기 시작했습니다.`, 4, null, A ? A.capital : cell);
+      return true;
+    }
     else if (kind === 'patron') {
       const h = this.patronTarget(cell); if (!h) return false;
       h.patron = 3; const host = this.list.find(c => c.id === h.nation);
