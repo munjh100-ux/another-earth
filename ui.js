@@ -470,7 +470,7 @@ function drawCivFx(f, p, X, Y, cw) {
     mx.beginPath(); mx.arc(X, Y, cw * (2 + 9 * q), 0, 7); mx.stroke();
     mx.globalAlpha = Math.min(1, (1 - p) * 1.6); mx.font = `bold ${cw * 1.5}px "Malgun Gothic", sans-serif`; mx.textAlign = 'center';
     mx.lineJoin = 'round'; mx.strokeStyle = 'rgba(8,12,14,.85)'; mx.lineWidth = cw * .35; const ty = Y - cw * (1.8 + 1.2 * p);  // 글자는 폭발 지점 근처에서 조금만 떠오른다
-    mx.strokeText(f.label || '', X, ty); mx.fillStyle = '#fff1c2'; mx.fillText(f.label || '', X, ty);
+    if (vz >= 2) { mx.strokeText(f.label || '', X, ty); mx.fillStyle = '#fff1c2'; mx.fillText(f.label || '', X, ty); }  // 시대 글자는 확대했을 때만 쓴다. 기본 배율에서는 고리만 보인다.
     mx.textAlign = 'left';  // 다른 효과가 기본 정렬을 쓰도록 되돌린다
   } else if (f.kind === 'war') {  // 전투 불꽃
     mx.fillStyle = '#ff6b5a'; mx.globalAlpha = 1 - p;
