@@ -149,8 +149,8 @@ class Civs {
     if (!c.alive) return;
     const r = this.R();
     if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
-    // 식민은 살아 있는 나라가 열네 개를 넘지 않을 때만 일어난다 (인구 150 이상, 식량 여유가 있으면 1.5% 확률)
-    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985 && this.list.filter(x => x.alive).length < 10) return this.colonize(c);
+    // 식민: 인구 150 이상이고 식량 여유가 있으면 1.5% 확률로 일어난다 (나라 수 상한은 없다)
+    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985) return this.colonize(c);
     if (c.stab > 55 && this.R() < .01) {
       const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
       if (B) this.absorb(c, B);
@@ -284,9 +284,9 @@ class Civs {
       if (R() > .08) continue;
       // 행동 고르기: 배운 가중치 × 영웅의 재능에 맞는 보너스
       const bonus = { 정복: h.trait === '정복' ? 1.5 : 1, 원정: h.trait === '탐험' ? 1.5 : 1, 개혁: h.trait === '지략' ? 1.5 : 1, 포교: h.trait === '포교' ? 1.5 : 1, 상재: h.trait === '상재' ? 1.5 : 1 };
-      // 할 수 없는 행동은 고르지 않는다: 정복은 이웃이 있어야, 원정은 나라가 많지 않아야 한다
+      // 할 수 없는 행동은 고르지 않는다: 정복은 이웃이 있어야 한다
       const canConquer = L.some(x => x.id !== host.id && this.border(host, x.id).length);
-      const keys = Object.keys(this.heroW).filter(k => (k !== '정복' || canConquer) && (k !== "원정" || L.length <= 9));
+      const keys = Object.keys(this.heroW).filter(k => (k !== '정복' || canConquer) && true);
       const score = keys.map(k => this.heroW[k] * bonus[k] * (.5 + R()));
       const deed = keys[score.indexOf(Math.max(...score))];
       const ok = this.doDeed(deed, h, host, L);
@@ -312,7 +312,7 @@ class Civs {
       if (h.conquests === 2 && !h.empire) { h.empire = true; S.add('civ', `${h.name}이(가) 제국을 세웠습니다`, `${host.name}은(는) 여러 나라를 아우르는 큰 제국이 되었습니다.`, 4, null, host.capital); }
       return true;
     }
-    if (deed === '원정') { if (!L.length || L.length > 9) return false; this.colonize(host); return true; }
+    if (deed === '원정') { if (!L.length) return false; this.colonize(host); return true; }
     if (deed === '개혁') { host.stab = Math.min(100, host.stab + 10); host.research += 20; S.add('civ', `${h.name}이(가) 개혁을 시작했습니다`, `${host.name}의 법과 세금이 새로 짜였습니다. 백성의 살림이 나아집니다.`, 3, null, host.capital); return true; }
     if (deed === '포교') { host.golden = 8; S.add('civ', `${h.name}의 가르침이 ${host.name}에 퍼졌습니다`, '사원이 늘고 사람들이 모여 황금기를 맞았습니다.', 3, null, host.capital); return true; }
     if (deed === '상재') { host.stock += 40; host.research += 10; S.add('civ', `${h.name}이(가) 시장을 열었습니다`, `${host.name}의 상인들이 먼 곳까지 물건을 나릅니다.`, 3, null, host.capital); return true; }
@@ -398,9 +398,9 @@ class Civs {
       S.add('civ', '세계 평화회의가 열렸습니다', '여러 나라 대표가 한자리에 모여 전쟁을 줄이기로 약속했습니다. 약속은 지켜질 때도, 깨질 때도 있습니다.', 4, null, L[0].capital);
     }
     // 6) 빈 땅의 새 나라: 아무도 살지 않는 땅이 남아 있으면 가끔 새 사람들이 정착해 나라를 세운다
-    if (L.length < 10 && R() < .008) this.newState(L);
+    if (R() < .008) this.newState(L);
     // 7) 도시국가: 큰 나라 곁에 작은 도시가 독립된 나라로 선다 (초기 문명에 흔하다)
-    if (L.length < 10 && L.some(c => c.tech <= 2) && R() < .012) this.cityState(L);
+    if (L.some(c => c.tech <= 2) && R() < .012) this.cityState(L);
     // 8) 국가 형성: 기술이 비슷한 이웃 두 나라가 국경을 맞대고 하나로 뭉친다
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];
