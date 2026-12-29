@@ -315,10 +315,10 @@ const FUTURE_ACTIONS = {
   peace: { name: '국제 협약', desc: '무기를 줄이고 나라 사이의 신뢰를 쌓습니다' },
 };
 const FUTURE_BOTS = [
-  { name: '발전파', w: { space: 4, ai: 1, genome: 1, green: 0, arms: 0, peace: 0 } },
+  { name: '발전파', w: { space: 2, ai: 1, genome: 1, green: 0, arms: 0, peace: 0 } },
   { name: '생태파', w: { green: 3, peace: 2, space: -1, ai: 0, genome: 0, arms: -1 } },
   { name: '군사파', w: { arms: 4, ai: 0, space: 0, peace: -2, green: -1, genome: 0 } },
-  { name: '기술파', w: { ai: 2, genome: 2, space: 2, green: 0, arms: 0, peace: 0 } },
+  { name: '기술파', w: { ai: 2, genome: 2, space: 0, green: 0, arms: 0, peace: 0 } },
   { name: '평화파', w: { peace: 3, green: 1, arms: -2, ai: -1, space: 0, genome: 0 } },
 ];
 // 봇이 아끼는 지표와 좋은 방향 (1: 올라야 좋다, -1: 내려야 좋다). 봇은 이 지표가 좋아진 정책을 더 믿게 된다.
@@ -368,17 +368,20 @@ class FutureBot {
     if (w.stab < 35) score.peace += 1;
     // 같은 정책이 연달아 뽑히면 사회가 질린다: 최근 네 번 안에 나온 정책은 점수가 깎인다
     for (const k of this.recent || []) score[k] -= 1.5;
+    // 피로: 이번 판에서 많이 고른 정책일수록 봇들이 질린다 (우주 정책 쏠림 방지)
+    const total = Object.values(this.tally).reduce((a, b) => a + b, 0) || 1;
+    for (const k of Object.keys(score)) score[k] -= Math.max(0, (this.tally[k] || 0) / total - .2) * 40;  // 한 정책이 전체의 20%를 넘으면 강하게 깎는다
     const pick = Object.keys(score).reduce((a, b) => score[b] > score[a] ? b : a);
     this.recent = [...(this.recent || []), pick].slice(-4);
     return pick;
   }
   apply(k) {
     const w = this.w;
-    if (k === 'space') { w.space += 2 + this.civ.R() * 2; w.pop *= 1.01; w.climate += 1; w.stab += 1; }
+    if (k === 'space') { w.space += 2.5 + this.civ.R(); w.pop *= 1.01; w.climate += 1; w.stab += 1; }
     else if (k === 'green') { w.climate -= 4; w.pop *= .995; }
     else if (k === 'ai') { w.ai += 3; w.stab -= 1; w.war += .5; }
     else if (k === 'arms') { w.war += 4; w.ai += 1; w.stab -= 1; }
-    else if (k === 'genome') { w.genome += 4; w.stab -= 2; }
+    else if (k === 'genome') { w.genome += 3; w.stab -= 2; }
     else if (k === 'peace') { w.war -= 5; w.stab += 2; w.ai -= 1; }
   }
   drift() {
@@ -387,7 +390,7 @@ class FutureBot {
     w.pop *= 1.003 - Math.max(0, w.climate - 60) / 400 * .05;  // 기후가 60을 넘으면 인구가 줄기 시작한다
     w.war += .3 + (w.stab < 40 ? .5 : 0);
     if (w.stab > 30) w.ai += .1;
-    w.genome += .2;
+    w.genome += .05;
     w.stab += (60 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
     w.climate = cl(w.climate, 0, 100); w.war = cl(w.war, 0, 100); w.ai = cl(w.ai, 0, 100); w.genome = cl(w.genome, 0, 100); w.space = cl(w.space, 0, 100); w.stab = cl(w.stab, 0, 100);
   }
@@ -395,7 +398,7 @@ class FutureBot {
   learn(before, act) {
     FUTURE_BOTS.forEach((bot, i) => {
       const [m, dir] = FUTURE_GOALS[bot.name], r = cl((this.w[m] - before[m]) * dir / 4, -1, 1), a = this.adj[i];
-      a[act] = cl((a[act] || 0) * .99 + .2 * r, -2, 2);
+      a[act] = cl((a[act] || 0) * .99 + .2 * r, -1.2, 1.2);
     });
   }
   check() {
@@ -421,7 +424,7 @@ class FutureBot {
     const mem = loadFutureMem();
     FUTURE_BOTS.forEach((bot, i) => {
       const old = mem[bot.name] || {}, now = this.adj[i], out = {};
-      for (const k of new Set([...Object.keys(old), ...Object.keys(now)])) out[k] = cl(.6 * (old[k] || 0) + .4 * (now[k] || 0), -2, 2);
+      for (const k of new Set([...Object.keys(old), ...Object.keys(now)])) out[k] = cl(.5 * (old[k] || 0) + .5 * (now[k] || 0), -1.2, 1.2);
       mem[bot.name] = out;
     });
     saveFutureMem(mem);
