@@ -68,6 +68,7 @@ class Civs {
   dT(i) { let s = 0; for (const f of this.fx) { const d = cellDist(i, f.cell); if (d < f.r) s += f.dT * (1 - d / f.r); } return s; }
   dM(i) { let s = 0; for (const f of this.fx) { const d = cellDist(i, f.cell); if (d < f.r) s += f.dM * (1 - d / f.r); } return s; }
   claim(c, i) { if (this.owner[i] || this.sim.elev[i] <= 0) return false; this.owner[i] = c.id; c.cells.push(i); return true; }
+  room() { return this.list.filter(x => x.alive).length < MAX_NATIONS; }  // 나라 수가 상한에 닿았는지 (살아 있는 나라 기준)
   create(cell, pop) {
     const c = { id: this.nextId++, name: this.name(), hue: this.R() * 360, pop, stock: 0, tech: 0, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
     this.list.push(c); this.claim(c, cell); return c;
@@ -153,6 +154,7 @@ class Civs {
   }
   civilWar(c) {
     c.unrest = 0;
+    if (!this.room()) return;
     const half = c.cells.filter((_, k) => k % 2 === 1);
     if (half.length < 2) return;
     const n = this.create(half[0], c.pop * .4);
@@ -166,13 +168,14 @@ class Civs {
     const r = this.R();
     if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
     // 식민: 인구 150 이상이고 식량 여유가 있으면 1.5% 확률로 일어난다 (나라 수 상한은 없다)
-    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985 && this.list.filter(x => x.alive).length < MAX_NATIONS) return this.colonize(c);
+    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985 && this.room()) return this.colonize(c);
     if (c.stab > 55 && this.R() < .01) {
       const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
       if (B) this.absorb(c, B);
     }
   }
   secede(c) {
+    if (!this.room()) return;
     const S = this.sim, far = c.cells.filter(i => cellDist(i, c.capital) >= 4);
     if (far.length < 4) return;
     const seed = far[Math.floor(this.R() * far.length)], piece = far.filter(i => cellDist(i, seed) <= 3);
@@ -368,7 +371,7 @@ class Civs {
     w[h.arcId] = Math.min(2.5, Math.max(.4, (w[h.arcId] ?? 1) + (mark >= 2 ? .15 : -.08)));
     h.mark = Math.round(mark * 10) / 10;
     S.add('civ', `${h.name}이(가) 세상을 떠났습니다`, epitaph, 4, null, host ? host.capital : 0);
-    if (h.empire && host && host.cells.length >= 8) {  // 제국은 그가 죽으면 둘로 갈라진다
+    if (h.empire && host && host.cells.length >= 8 && this.room()) {  // 제국은 그가 죽으면 둘로 갈라진다
       const half = host.cells.filter((_, k) => k % 2 === 1), n = this.create(half[0], host.pop * .3);
       n.cells = []; for (const i of half) { this.owner[i] = n.id; n.cells.push(i); } n.capital = half[0];
       host.cells = host.cells.filter(i => this.owner[i] === host.id);
