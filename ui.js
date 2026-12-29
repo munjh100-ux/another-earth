@@ -2,6 +2,8 @@
 'use strict';
 const { Sim, W, H, N, START, END, SLOT, SLOT_NAMES, fmtYears, cellDist, josa } = window.EvoSim;
 const $ = id => document.getElementById(id);
+// 외부 그림 자산을 쓰지 않는다. 모든 그림은 코드로 그리고, 자산 요청은 '그림 없음'을 돌려준다.
+const Assets = { load() {}, onload: null, terrainImg: () => null, sceneFrames: () => null, speciesFrames: () => null, creatureFor: () => null };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
@@ -991,7 +993,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 addEventListener('resize', () => dirty = true);
-Assets.onload = () => { sprites.clear(); dirty = true; }; Assets.load();
 $('credits').onclick = () => $('credits-dlg').showModal(); $('credits-close').onclick = () => $('credits-dlg').close();
 start(newSeed()); requestAnimationFrame(frame);
 // 디버깅용: 긴 시뮬레이션을 한 번에 돌리면 탭이 멈추므로, 시간 예산(ms) 안에서만 나눠 돌린다. 끝나면 { steps, done }을 돌려준다.
