@@ -259,7 +259,7 @@ function drawMap() {
   const cw = w / W, mark = (cell, rad, col) => { mx.strokeStyle = col; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc((cell % W + .5) * cw, ((cell / W | 0) + .5) * cw, rad * cw, 0, 7); mx.stroke(); };
   shown = [];
   drawFx(w);
-  if (aim && hoverCell >= 0) mark(hoverCell, 5, '#fff');
+  if (aim && hoverCell >= 0) mark(hoverCell, Sim.POWERS[aim].range || 1, '#fff');  // 원은 실제 효과 범위와 같은 크기
   mx.setTransform(1, 0, 0, 1, 0, 0);
 }
 /* ---------- 연출: 나무·바위, 구름 그림자, 이펙트 ---------- */
