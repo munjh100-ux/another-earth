@@ -26,14 +26,6 @@ function makeRng(seed) {
   return r;
 }
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-const DRIFT_CM_PER_YEAR = 2.5;            // 대륙이 1년에 움직이는 실제 거리 (약 2.5cm)
-const CELL_KM = 40075 / 72;               // 지도의 한 칸이 나타내는 실제 거리 (지구 둘레 40,075km를 72칸으로 나눔)
-// 지도 격자를 소수점 위치에서 읽는다 (가로는 이어지고, 세로는 극에서 멈춘다)
-function sampleField(f, x, y) {
-  x = ((x % W) + W) % W; y = clamp(y, 0, H - 1);
-  const x0 = Math.floor(x), y0 = Math.floor(y), x1 = (x0 + 1) % W, y1 = Math.min(y0 + 1, H - 1), tx = x - x0, ty = y - y0;
-  return (f[y0 * W + x0] * (1 - tx) + f[y0 * W + x1] * tx) * (1 - ty) + (f[y1 * W + x0] * (1 - tx) + f[y1 * W + x1] * tx) * ty;
-}
 
 // 동서가 이어지는 부드러운 잡음장
 function noiseField(rng) {
@@ -129,15 +121,9 @@ class Sim {
   updateGeography() {
     const f = this.fields, e = this.elev;
     if (this.noLife) {
-      // 지각 이동 (실제 속도): 대륙은 1년에 약 2.5cm 움직인다. 문명 연도만큼 각 지각 조각을 그 방향으로 밀어 땅을 다시 그린다.
-      const yrs = this.civ ? this.civ.year + 6000 : 0;   // 문명 시작(기원전 6000년)부터 흐른 햇수
-      const perYr = DRIFT_CM_PER_YEAR * 1e-5 / CELL_KM;   // 칸 단위로 바꾼 1년 이동 거리 (1cm = 0.00001km)
-      const weights = [Math.sin(this.driftPhase), Math.cos(this.driftPhase * .83), Math.sin(this.driftPhase * .47 + 1), Math.cos(this.driftPhase * .31 + 2)];
-      for (let i = 0; i < N; i++) e[i] = 0;
-      for (let k = 0; k < 4; k++) {
-        const ang = this.driftPhase + k * 1.7, dx = Math.cos(ang) * perYr * yrs, dy = Math.sin(ang) * perYr * yrs;
-        for (let i = 0; i < N; i++) e[i] += weights[k] * sampleField(f[k], (i % W) - dx, ((i / W) | 0) - dy);
-      }
+      // 지각은 움직이지 않는다: 시작할 때 정한 땅 모양을 그대로 쓴다
+      const w = [Math.sin(this.driftPhase), Math.cos(this.driftPhase * .83), Math.sin(this.driftPhase * .47 + 1), Math.cos(this.driftPhase * .31 + 2)];
+      for (let i = 0; i < N; i++) e[i] = w[0] * f[0][i] + w[1] * f[1][i] + w[2] * f[2][i] + w[3] * f[3][i];
     } else {
       const p = this.driftPhase + (this.t - START) / 260;
       const a = Math.sin(p), b = Math.cos(p * .83), c = Math.sin(p * .47 + 1), d = Math.cos(p * .31 + 2);
