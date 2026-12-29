@@ -168,7 +168,9 @@ class Civs {
     if (kind === 'truce' && ((!touch && !(pr && pr.wars)) || this.truced(A, B))) return false;
     S.energy -= P.cost; S.interventions++;
     const st = this.ostat = this.ostat || { ok: 0, no: 0, peace: 0 };  // 신탁 결과 집계 (업적에 쓴다)
-    if (this.R() > .7) { st.no++; S.add('civ', `${A.name}과 ${B.name}이 신탁을 무시했습니다`, '신탁은 내려졌지만 두 나라는 따르지 않았습니다.', 2, null, A.capital); return true; }
+    // 따를 확률: 두 나라 민심의 평균이 높을수록 잘 따른다 (50%에서 시작해 최대 80%)
+    const follow = .5 + Math.min(.3, (A.stab + B.stab) / 2 / 300);
+    if (this.R() > follow) { st.no++; S.add('civ', `${A.name}과 ${B.name}이 신탁을 무시했습니다`, '신탁은 내려졌지만 두 나라는 따르지 않았습니다.', 2, null, A.capital); return true; }
     if (kind === 'trade') {
       R.push({ a: A.id, b: B.id, year: this.year }); this.tradeFormed = (this.tradeFormed || 0) + 1;
       st.ok++; S.add('civ', `교역의 신탁이 ${A.name}과 ${B.name}을 잇습니다`, '신탁을 따라 사신이 길을 열었습니다.', 3, null, A.capital);
