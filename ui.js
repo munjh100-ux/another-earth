@@ -3,10 +3,10 @@
 const { Sim, W, H, N, START, END, SLOT, SLOT_NAMES, fmtYears, cellDist, josa } = window.EvoSim;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// 속도 단계 (숫자는 초당 진행하는 백만 년). 기본은 느리게, 연대기를 천천히 읽을 수 있게 한 단계씩 낮췄다.
-const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [2, '느리게'], [5, '보통'], [25, '빠르게'], [100, '아주 빠르게'], [1e9, '최대']];
-const YEAR_SPEED = 1;  // 1년씩: 문명 단계에서는 매 단계 1년만 흐른다 (사건은 10년마다 계산된다)
-let sim, speed = 2, lastSpeed = 2, layer = 'land', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
+// 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
+const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
+const YEAR_SPEEDS = [1, 5, 10];  // 연도 속도: 문명 단계에서 초당 1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
+let sim, speed = 1, lastSpeed = 1, layer = 'land', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 let byId = new Map(), byIdN = 0;
 const sp = id => { for (; byIdN < sim.all.length; byIdN++) byId.set(sim.all[byIdN].id, sim.all[byIdN]); return byId.get(id); };
 
@@ -661,7 +661,7 @@ map.addEventListener('click', ev => {
 });
 
 /* ---------- 조작 ---------- */
-function setSpeed(v) { speed = v; if (v) lastSpeed = v; slowUntil = 0; yearMode = v === YEAR_SPEED; renderControls(); }
+function setSpeed(v) { speed = v; if (v) lastSpeed = v; slowUntil = 0; yearMode = YEAR_SPEEDS.includes(v); renderControls(); }
 let yearMode = false;
 $('speed').innerHTML = SPEEDS.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
 $('speed').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) setSpeed(+v); };
@@ -684,7 +684,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || $('end').open) return;
   if (e.key === 'Escape') { aim = null; dirty = true; renderControls(); }
   if (e.code === 'Space') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); setSpeed(speed ? 0 : lastSpeed); }
-  if (e.key >= '1' && e.key <= '7') setSpeed(SPEEDS[e.key - 1][0]);
+  if (e.key >= '1' && e.key <= String(SPEEDS.length)) setSpeed(SPEEDS[e.key - 1][0]);
 });
 
 /* ---------- 연대기 ---------- */
