@@ -700,14 +700,15 @@ function renderCivs(p) {
   if (!c) { p.innerHTML = '<p class="empty">아직 문명이 없습니다. 지성 생명체가 나타나면 여기에 나라가 생깁니다.</p>'; return; }
   const L = c.list.slice().sort((a, b) => b.alive - a.alive || b.pop - a.pop);
   const top = Math.max(0, ...L.map(x => x.tech)), alive = L.filter(x => x.alive).length;
-  p.innerHTML = `<p class="civsum">${yearLabel(c.year)} · 살아 있는 나라 ${alive}개 · 가장 앞선 시대 ${Civs.ERAS[top]} · Shift+클릭으로 두 나라 비교</p>` + (L.length ? L.map(n => `<button class="nat${n.id === nationSel ? ' on' : ''}${n.alive ? '' : ' dead'}" data-nid="${n.id}"><i style="background:hsl(${n.hue | 0},70%,55%)"></i><div><b>${esc(n.name)}</b><small>${n.alive ? `${Civs.ERAS[n.tech]} 시대${n.tech < 6 ? ` · 다음 시대까지 ${Math.min(99, Math.floor(n.research / window.CivTHRESH[n.tech] * 100))}%` : ''} · 인구 ${Math.round(n.pop).toLocaleString()} · 안정 ${Math.round(n.stab)} · 전쟁 ${n.wars}회` : `${yearLabel(n.born)}에 건국, ${n.died != null ? yearLabel(n.died) + "에 " : ""}멸망`}</small></div></button>`).join('') : '<p class="empty">아직 나라가 없습니다.</p>');
+  // 비교 차트는 목록 위에 둬서 스크롤하지 않아도 보이게 한다
+  const selN = L.find(x => x.id === nationSel), cmpN = selN && compareId != null && compareId !== selN.id ? L.find(x => x.id === compareId) : null;
+  const cmpBlock = cmpN ? compareHtml(selN, cmpN) + `<button class="card-btn" data-cmpoff="1">비교 끄기</button>` : '';
+  p.innerHTML = `<p class="civsum">${yearLabel(c.year)} · 살아 있는 나라 ${alive}개 · 가장 앞선 시대 ${Civs.ERAS[top]} · Shift+클릭으로 두 나라 비교</p>` + cmpBlock + (L.length ? L.map(n => `<button class="nat${n.id === nationSel ? ' on' : ''}${n.alive ? '' : ' dead'}" data-nid="${n.id}"><i style="background:hsl(${n.hue | 0},70%,55%)"></i><div><b>${esc(n.name)}</b><small>${n.alive ? `${Civs.ERAS[n.tech]} 시대${n.tech < 6 ? ` · 다음 시대까지 ${Math.min(99, Math.floor(n.research / window.CivTHRESH[n.tech] * 100))}%` : ''} · 인구 ${Math.round(n.pop).toLocaleString()} · 안정 ${Math.round(n.stab)} · 전쟁 ${n.wars}회` : `${yearLabel(n.born)}에 건국, ${n.died != null ? yearLabel(n.died) + "에 " : ""}멸망`}</small></div></button>`).join('') : '<p class="empty">아직 나라가 없습니다.</p>');
   p.insertAdjacentHTML('beforeend', wonderHtml() + tradeHtml() + diplomacyHtml());
   const sel = L.find(x => x.id === nationSel);
   if (sel) {  // 고른 나라의 역사: 건국, 시대 변화, 전쟁, 멸망 기록을 최근 순으로 보여 준다
     const hist = sim.log.filter(e => e.type === 'civ' && e.title && e.title.includes(sel.name)).slice(-14).reverse();
     p.insertAdjacentHTML('beforeend', spark(sel) + `<button class="card-btn" data-card="${sel.id}">기록 카드 저장 (PNG)</button>` + `<div class="grp">${esc(sel.name)}의 역사</div>` + (hist.length ? hist.map(e => `<div class="hist"><time>${e.year != null ? yearLabel(e.year) : ''}</time><div><b>${esc(e.title)}</b><p>${esc(e.text)}</p></div></div>`).join('') : '<p class="empty">아직 기록이 없습니다.</p>'));
-    const cmp = compareId != null && compareId !== sel.id ? L.find(x => x.id === compareId) : null;
-    if (cmp) p.insertAdjacentHTML('beforeend', compareHtml(sel, cmp) + `<button class="card-btn" data-cmpoff="1">비교 끄기</button>`);
     if (sel.alive) p.querySelector(`[data-nid="${sel.id}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 }
