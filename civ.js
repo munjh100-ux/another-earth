@@ -587,9 +587,8 @@ class FutureBot {
     this.civ = civ; this.S = civ.sim; this.done = false; this.ending = null; this.tally = {};
     const L = civ.list.filter(c => c.alive), pop = L.reduce((a, c) => a + c.pop, 0);
     const stab = L.length ? L.reduce((a, c) => a + c.stab, 0) / L.length : 50, top = Math.max(0, ...L.map(c => c.tech));
-    const mem = loadFutureMem();
-    // 봇마다 정책별로 배운 선호 (지난 판의 기억에서 시작). 기억은 절반만 반영하고 ±0.6으로 묶어, 여러 판이 쌓여도 한 정책이 독주하지 못하게 한다.
-    this.adj = FUTURE_BOTS.map(b => { const o = {}; for (const k of Object.keys(mem[b.name] || {})) o[k] = cl((mem[b.name][k] || 0) * .5, -.6, .6); return o; });
+    // 봇마다 정책별로 배운 선호는 이번 판에서만 쌓는다.
+    this.adj = FUTURE_BOTS.map(() => ({}));  // 이번 판의 선호만 쓴다. 지난 판의 기억은 미래 진화 방향에 반영하지 않는다
     this.w = { pop, climate: cl((this.S.co2 || 10) * 2.5, 10, 60), war: 20, ai: 0, genome: 0, space: top >= 6 ? 15 : 0, stab };
   }
   tick() {
@@ -676,7 +675,6 @@ class FutureBot {
   }
   finish(key) {
     this.done = true; this.ending = key;
-    this.remember();
     const E = ENDINGS[key];
     this.S.add('civ', `[미래] ${E.title}`, E.text, 4, null, (this.civ.list.find(c => c.alive) || { capital: 0 }).capital);
     this.S.over = true; this.S.endReason = 'future:' + key;
