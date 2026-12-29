@@ -305,9 +305,9 @@ class Civs {
       if (!P) { c.parent = null; continue; }
       if (c.stab < 55 && R() < .02) { c.parent = null; S.add('civ', `${c.name}이(가) ${P.name}에서 독립했습니다`, '식민지가 본국의 명령을 거부하고 자기 나라를 선언했습니다.', 4, null, c.capital); }
     }
-    // 4) 국제 제재: 민심이 무너진 나라가 싸움을 벌인 상대가 있으면 이웃들이 교역과 무기 수출을 막는다
-    for (const A of L) if (A.stab < 40 && R() < .03 && L.some(C => C !== A && hot(A, C))) {
-      A.research *= .9; A.stab = Math.max(0, A.stab - 4);
+    // 4) 국제 제재: 최근 싸움이 잦은 나라(전쟁을 두 번 이상 치른 나라)에 이웃들이 교역과 무기 수출을 막는다
+    for (const A of L) if (A.wars >= 2 && R() < .03 && L.some(C => C !== A && hot(A, C))) {
+      A.research *= .9; A.stab = Math.max(0, A.stab - 6);
       S.add('civ', `${A.name}에 국제 제재가 내려졌습니다`, '이웃 나라들이 교역을 끊고 무기 수출을 막았습니다.', 3, null, A.capital);
     }
     // 5) 세계 평화회의: 산업 시대 나라가 나오고 세 나라 이상이 남으면 한 번 열린다
