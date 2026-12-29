@@ -18,22 +18,22 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 MODEL = os.path.join(ROOT, 'tools', 'models', 'sdxl-base')
 OUT = os.path.join(ROOT, 'assets', 'map')
 
-STYLE = ('pastel colors, soft cute flat illustration, clean shapes, gentle shading, '
-         'commercial mobile game map art, high detail, no text, no perspective')
-NEG = 'pink, red, purple, photo, realistic, text, watermark, blurry, dark, noisy, perspective, horizon, sky, people, buildings'
+STYLE = ('painterly 3D strategy game terrain, hand-painted rich texture, natural warm lighting, '
+         'detailed ground and vegetation, soft ambient occlusion, high detail, seamless top-down texture, no text, no perspective')
+NEG = 'photo, text, watermark, blurry, flat vector, cartoon, cute, anime, pink, purple, sky, horizon, people, buildings, perspective, border, frame'
 
 # 지도 바탕 타일 (위에서 본 모습, 이음새가 이어지도록 거울 대칭으로 만든다)
 TILES = {
-    'sea': 'top-down orthographic view of calm pastel teal ocean water, soft wave lines, tiny light sparkles',
-    'shallow': 'top-down orthographic view of pastel aqua shallow sea water with light caustic patterns over sand',
-    'grass': 'top-down orthographic view of soft pastel light green meadow, tiny white and pink flowers',
-    'forest': 'top-down orthographic view of pastel green forest canopy, round green tree crowns packed together',
-    'mountain': 'top-down orthographic view of pastel lavender grey rocky mountain ridges with white snow patches',
-    'sand': 'top-down orthographic view of pastel cream desert sand with soft dune ripples',
-    'ice': 'top-down orthographic view of pale blue pastel ice sheet with soft cracks and white snow',
-    'tropical': 'top-down orthographic view of lush pastel jungle canopy, dense emerald and mint green palm and broadleaf trees',
-    'savanna': 'top-down orthographic view of pastel golden savanna grassland with scattered acacia trees',
-    'tundra': 'top-down orthographic view of pastel sage and moss tundra with small rocks and frosted lichen',
+    'sea': 'top-down view of deep blue ocean water with soft painted waves and light reflections',
+    'shallow': 'top-down orthographic view of aqua shallow sea water with light caustic patterns over sand',
+    'grass': 'top-down view of lush green meadow grass with small wildflowers',
+    'forest': 'top-down view of dense temperate forest canopy, varied green tree crowns packed together',
+    'mountain': 'top-down orthographic view of lavender grey rocky mountain ridges with white snow patches',
+    'sand': 'top-down orthographic view of cream desert sand with soft dune ripples',
+    'ice': 'top-down orthographic view of pale blue ice sheet with soft cracks and white snow',
+    'tropical': 'top-down orthographic view of lush jungle canopy, dense emerald and mint green palm and broadleaf trees',
+    'savanna': 'top-down orthographic view of golden savanna grassland with scattered acacia trees',
+    'tundra': 'top-down orthographic view of sage and moss tundra with small rocks and frosted lichen',
 }
 
 
@@ -47,11 +47,11 @@ def load_pipe():
 
 # 나무 그림 (낱개): 선명한 마젠타 배경에 그린 뒤, 마젠타를 투명으로 바꾼다
 TREES = {
-    'conifer': 'one lone pastel sage green pine tree, tiered triangular conifer shape, small brown trunk, cute flat illustration, centered, single tree only, no circle, no frame, no border',
-    'broad': 'a single pastel mint green round broadleaf tree with a brown trunk, cute flat illustration, centered, single object, no circle, no frame, no border',
-    'bush': 'a single small pastel green round bush, cute flat illustration, centered, single object, no circle, no frame, no border',
+    'conifer': 'one lone sage green pine tree, tiered triangular conifer shape, small brown trunk, cute flat illustration, centered, single tree only, no circle, no frame, no border',
+    'broad': 'a single mint green round broadleaf tree with a brown trunk, cute flat illustration, centered, single object, no circle, no frame, no border',
+    'bush': 'a single round leafy green shrub bush on bare ground, no pot, no planter, no vase, painterly game art, centered, single object, no circle, no frame, no border',
 }
-TREE_STYLE = 'solid bright magenta background, flat color, clean outline, soft shading, isolated object, no ground shadow'
+TREE_STYLE = 'solid bright magenta background, painterly 3D game art, detailed shading, isolated object, no ground shadow'
 
 
 def key_background(img, tol=40):

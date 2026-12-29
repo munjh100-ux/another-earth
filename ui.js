@@ -8,7 +8,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
 const YEAR_SPEEDS = [1, 5, 10];  // 연도 속도: 문명 단계에서 초당 1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
-let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'simple', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
+let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'art', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 let byId = new Map(), byIdN = 0;
 const sp = id => { for (; byIdN < sim.all.length; byIdN++) byId.set(sim.all[byIdN].id, sim.all[byIdN]); return byId.get(id); };
 
