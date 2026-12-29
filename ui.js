@@ -21,14 +21,20 @@ function drawHouse(x, y, s, hue, tier) {
   mx.fillStyle = `hsl(${hue | 0}, 55%, ${tier >= 3 ? 38 : 46}%)`; mx.beginPath(); mx.moveTo(x - s * .56, y), mx.lineTo(x, y - s * .6); mx.lineTo(x + s * .56, y); mx.closePath(); mx.fill();
   mx.fillStyle = '#4a3322'; mx.fillRect(x - s * .1, y + s * .17, s * .2, s * .27);
 }
-function drawCapital(x, y, cw, c) {
+function drawCapital(x, y, cw, c, placed) {
   const s = cw * 1.5;
   drawHouse(x, y, s * 1.25, c.hue, c.tech);
   mx.strokeStyle = '#3a2a1a'; mx.lineWidth = 1.3; mx.beginPath(); mx.moveTo(x + s * .75, y - s * .9); mx.lineTo(x + s * .75, y - s * 2); mx.stroke();
   mx.fillStyle = `hsl(${c.hue | 0}, 80%, 56%)`; mx.beginPath(); mx.moveTo(x + s * .75, y - s * 2); mx.lineTo(x + s * 1.6, y - s * 1.7); mx.lineTo(x + s * .75, y - s * 1.4); mx.closePath(); mx.fill();
   const fs = 12 * Math.min(2, devicePixelRatio || 1) / vz; mx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
   const tw = mx.measureText(c.name).width, ly = y + cw * 1.05;
-  mx.fillStyle = 'rgba(12,16,18,.8)'; mx.fillRect(x - tw / 2 - 4, ly, tw + 8, fs + 5);
+  // 이름표가 이미 그려진 것과 겹치면 숨긴다 (집과 깃발은 그대로 둔다). placed는 큰 나라부터 채워진다.
+  const box = [x - tw / 2 - 4, ly, tw + 8, fs + 5];
+  if (placed) {
+    if (placed.some(b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3])) return;
+    placed.push(box);
+  }
+  mx.fillStyle = 'rgba(12,16,18,.8)'; mx.fillRect(box[0], ly, box[2], box[3]);
   mx.fillStyle = '#fbeed0'; mx.textAlign = 'center'; mx.textBaseline = 'top'; mx.fillText(c.name, x, ly + 2); mx.textAlign = 'start'; mx.textBaseline = 'alphabetic';
 }
 // 외교 색: 국경이 맞닿은 칸은 붉게 맥박 치고(긴장), 교역로가 없는데 과거에 싸운 쌍은 붉은 점선으로 잇는다. 오른쪽 아래에 범례를 단다.
@@ -167,7 +173,8 @@ function drawCivs(w) {
     mx.fillStyle = '#ffd86b'; mx.beginPath(); mx.arc(x, y, cw * .5, 0, 7); mx.fill();
     mx.fillStyle = '#2a1d05'; mx.font = `bold ${cw * .7}px sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(String(c.wonders), x, y); mx.textAlign = 'left'; mx.textBaseline = 'alphabetic';
   }
-  for (const c of L) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c);
+  const placed = [];  // 큰 나라부터 이름표를 놓아, 작은 나라의 이름표가 겹치면 빠진다
+  for (const c of [...L].sort((a, b) => b.pop - a.pop)) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed);
   if (vz >= 3) for (const c of L) drawScene(c, cw, dpr);  // 확대하면 나라마다 지금 벌어지는 장면을 보여 준다
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
 }
