@@ -126,6 +126,11 @@ class Civs {
     this.heroTick();
     // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
     if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); if (c.hist.length > 150) c.hist.shift(); }
+    // 문명 전체 추이 (맨 위 그래프들): 100년마다 총인구, 살아 있는 나라 수, 평균 기술을 남긴다
+    if (this.year % 100 === 0) {
+      const A = this.list.filter(x => x.alive);
+      (this.series = this.series || []).push({ y: this.year, pop: Math.round(A.reduce((a, x) => a + x.pop, 0)), nations: A.length, tech: A.length ? A.reduce((a, x) => a + x.tech, 0) / A.length : 0 });
+    }
     if (this.year >= END_YEAR) this.future();
     this.checkEnd();
   }

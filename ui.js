@@ -843,18 +843,18 @@ function updateLife() { const s = selected ? sp(selected) : null, e = $('life');
 $('detail').onclick = e => { if (e.target.closest('.x')) { selected = 0; dirty = true; showDetail(); setLayer(layer); renderPane(); } else { const b = e.target.closest('[data-id]'); if (b) select(+b.dataset.id); } };
 
 /* ---------- 추이 그래프 ---------- */
-const CH = [['T', '평균 기온', v => v.toFixed(1) + '°C']];
+const CH = [['pop', '총인구', v => v.toLocaleString() + '명'], ['nations', '나라 수', v => v + '개'], ['tech', '평균 기술', v => v.toFixed(1)]];  // 문명 추이 그래프 (civ.series)
 $('charts').innerHTML = CH.map(([k, n]) => `<figure><figcaption>${n}<b id="cv_${k}"></b></figcaption><canvas data-k="${k}"></canvas></figure>`).join('');
 let hoverX = -1; $('charts').addEventListener('pointermove', e => { if (e.target.dataset.k) { const r = e.target.getBoundingClientRect(); hoverX = (e.clientX - r.left) / r.width; dirty = true; } }); $('charts').addEventListener('pointerleave', () => { hoverX = -1; dirty = true; });
 function drawCharts() {
-  const hs = sim.history; for (const c of $('charts').querySelectorAll('canvas')) {
+  const hs = (sim.civ && sim.civ.series) || []; for (const c of $('charts').querySelectorAll('canvas')) {
     const [k, , f] = CH.find(q => q[0] === c.dataset.k), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1; if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height); if (!hs.length) { $('cv_' + k).textContent = ''; continue; }
-    let lo = k === 'T' ? Infinity : 0, hi = k === 'T' ? -Infinity : 1; for (const q of hs) { if (q[k] < lo) lo = q[k]; if (q[k] > hi) hi = q[k]; } if (hi - lo < 2) hi = lo + 2;
+    let lo = 0, hi = 1; for (const q of hs) { if (q[k] > hi) hi = q[k]; } if (hi - lo < 2) hi = lo + 2;
     const X = i => hs.length < 2 ? 0 : i / (hs.length - 1) * (r.width - 6), Y = v => r.height - 6 - (v - lo) / (hi - lo) * (r.height - 14);
     g.fillStyle = '#2b3940'; g.fillRect(0, r.height - 2, r.width, 1); g.strokeStyle = '#5fb3a8'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); const st = Math.max(1, Math.floor(hs.length / r.width)); for (let i = 0; i < hs.length; i += st) g.lineTo(X(i), Y(hs[i][k])); g.stroke();
     const i = hoverX >= 0 ? Math.min(hs.length - 1, Math.round(hoverX * (hs.length - 1))) : hs.length - 1; if (hoverX >= 0) { g.fillStyle = '#9db0ae'; g.fillRect(X(i), 0, 1, r.height); } g.fillStyle = '#5fb3a8'; g.beginPath(); g.arc(X(i), Y(hs[i][k]), 4, 0, 7); g.fill();
-    $('cv_' + k).textContent = (hoverX >= 0 ? age(hs[i].t) + ' 년: ' : '') + f(hs[i][k]);
+    $('cv_' + k).textContent = (hoverX >= 0 ? yearLabel(hs[i].y) + ': ' : '') + f(hs[i][k]);
   }
 }
 
