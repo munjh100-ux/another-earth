@@ -270,7 +270,7 @@ function drawMap() {
   if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }
   const d = img.data;
   clampView(); updateScale(); mx.setTransform(vz, 0, 0, vz, vox, voy);  // 이후 모든 그림은 칸 좌표를 따라 확대된다
-  if (layer === 'land' && view === 'art') { mx.imageSmoothingEnabled = true; mx.drawImage(Terrain.paint(sim, speed > 0 && !sim.over), 0, 0, w, h); drawWaves(w, h); drawClouds(w, h); mx.drawImage(propsLayer(w, h), 0, 0); if (sim.civ) drawCivs(w); }
+  if (layer === 'land' && view === 'art') { mx.imageSmoothingEnabled = true; mx.drawImage(Terrain.paint(sim, speed > 0 && !sim.over), 0, 0, w, h);  drawClouds(w, h); mx.drawImage(propsLayer(w, h), 0, 0); if (sim.civ) drawCivs(w); }
   else if (layer === 'land') { for (let i = 0; i < N; i++) { const c = flatColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); if (sim.civ) drawCivs(w); }
   else { for (let i = 0; i < N; i++) { const c = cellColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); }
   const cw = w / W, mark = (cell, rad, col) => { mx.strokeStyle = col; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc((cell % W + .5) * cw, ((cell / W | 0) + .5) * cw, rad * cw, 0, 7); mx.stroke(); };
@@ -351,22 +351,6 @@ function propsLayer(w, h) {
     g.drawImage(it.im, it.x - ww / 2, it.y - hh * .85, ww, hh);  // 그림의 아래쪽이 칸의 바닥에 닿는다
   }
   return propsCv;
-}
-// 바다 물결: 바다 칸마다 흰 곡선이 밝아졌다 어두워지며 천천히 흐른다(실시간)
-function drawWaves(w, h) {
-  const cw = w / W, now = performance.now() / 1000;
-  mx.save(); mx.lineCap = 'round'; mx.strokeStyle = '#eaf9f5';
-  for (let y = 1; y < H - 1; y += 2) for (let x = 0; x < W; x += 2) {
-    const i = y * W + x;
-    if (sim.elev[i] >= 0 || sim.temp[i] < -6) continue;
-    const r = hash(x, y), ph = now * (.7 + r * .7) + r * 6.28, a = Math.sin(ph) * .5 + .5;
-    if (a < .45) continue;
-    const px = (x + .5 + (r - .5) * 1.2) * cw, py = (y + .5) * cw, L = cw * (1.1 + r * .8), bend = cw * (.18 + .12 * Math.sin(ph * .5));
-    mx.globalAlpha = (a - .45) * 1.1 * (1 - Math.min(1, -sim.elev[i] * 1.5) * .5);
-    mx.lineWidth = Math.max(1, cw * .16);
-    mx.beginPath(); mx.moveTo(px - L / 2, py); mx.quadraticCurveTo(px, py - bend, px + L / 2, py); mx.stroke();
-  }
-  mx.restore();
 }
 // 떠다니는 구름 그림자
 function drawClouds(w, h) {
