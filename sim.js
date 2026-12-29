@@ -77,7 +77,8 @@ class Sim {
     }
   }
   add(type, title, text, level, sp, cell) {
-    const e = { t: this.t, type, title, text, level: level || 1, cell: cell === undefined ? -1 : cell, year: this.civ ? this.civ.year : null };
+    // 조사 이(가)·은(는)·을(를)은 글자 받침에 맞춰 고쳐 적는다
+    const e = { t: this.t, type, title: josa(title), text: josa(text), level: level || 1, cell: cell === undefined ? -1 : cell, year: this.civ ? this.civ.year : null };
     this.log.push(e); return e;
   }
 

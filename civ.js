@@ -82,12 +82,21 @@ class Civs {
   dM(i) { let s = 0; for (const f of this.fx) { const d = cellDist(i, f.cell); if (d < f.r) s += f.dM * (1 - d / f.r); } return s; }
   claim(c, i) { if (this.owner[i] || this.sim.elev[i] <= 0) return false; this.owner[i] = c.id; c.cells.push(i); return true; }
   room() { return this.list.filter(x => x.alive).length < MAX_NATIONS; }  // 나라 수가 상한에 닿았는지 (살아 있는 나라 기준)
-  create(cell, pop) {
+  // 건국 영웅: 나라가 세워지는 순간 그 나라에서 영웅이 한 명 태어난다 (처음 부족은 제외)
+  founderHero(n) {
+    const R = () => this.R();
+    this.heroes = this.heroes || [];
+    const arc = this.pickArc(R);
+    const h = { id: this.heroes.length + 1, name: heroName(R, n.culture), nation: n.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true, founder: true, arc, arcId: arc.id, role: arc.role, note: arc.note };
+    this.heroes.push(h);
+    this.sim.add('civ', `${h.name}이(가) ${n.name}을(를) 세웠습니다`, `${arc.born(h.name, n.name)} ${h.trait}의 재능을 타고났습니다.`, 3, null, n.capital);
+  }
+  create(cell, pop, founder = true) {
     const cult = cultureAt(cell);
     // 세워질 때의 시대는 그때 살아 있는 나라들의 평균 시대를 따른다 (동시대 기술). 연구 점수는 0에서 시작한다.
     const live = this.list.filter(x => x.alive), era = live.length ? Math.floor(live.reduce((a, x) => a + x.tech, 0) / live.length) : 0;
     const c = { id: this.nextId++, name: this.name(cult), culture: cult, hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
-    this.list.push(c); this.claim(c, cell); return c;
+    this.list.push(c); this.claim(c, cell); if (founder) this.founderHero(c); return c;
   }
   // 집 근처 땅을 n칸까지 넓힌다
   fill(c, n) {
@@ -103,7 +112,7 @@ class Civs {
     const picks = [], target = 3 + Math.floor(this.R() * 6);  // 시작 부족은 3~8개 사이에서 무작위로 정한다 (여러 부족이 처음부터 겨룬다)
     for (const [, i] of cands) { if (picks.length >= target) break; if (picks.every(p => cellDist(p, i) > 5)) picks.push(i); }
     if (!picks.length) { S.over = true; S.endReason = 'civ_fall'; return; }
-    const made = picks.map(p => { const n = this.create(p, 24); this.fill(n, 12); return n; });
+    const made = picks.map(p => { const n = this.create(p, 24, false); this.fill(n, 12); return n; });
     // 문명의 첫 장면: 불을 피우는 순간, 그다음 부족들이 자리 잡는 순간을 따로 남긴다
     S.add('civ', '인류가 처음 불을 피웠습니다', `${s.name}의 후손들이 땅을 나눠 살기 시작했습니다. 밤이 길어지고, 사람들은 모닥불가에 모입니다.`, 4, s, picks[0]);
     S.add('civ', `${made.length}개의 부족이 자리 잡았습니다`, `${made.map(n => n.name).join(', ')}. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
