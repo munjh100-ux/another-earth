@@ -17,8 +17,8 @@ const THRESH = [90, 260, 620, 1400, 3400, 50000];
 const MAX_NATIONS = 15;  // 살아 있는 나라는 열다섯 개까지 (식민, 도시국가, 새 나라, 원정이 이 수를 넘지 않는다)
 // ---- 영웅: 이름은 음절을 무작위로 엮어 만들고(실존 인물 이름을 쓰지 않는다), 인물의 원형(출신, 행동, 최후)은 열여덟 가지 중에서 고른다.
 // 원형마다 잘하는 행동(favor)과 한 줄 특징(note)이 다르다. 봇은 어떤 원형이 큰 성과를 냈는지 기억해 다음 영웅을 고를 때 반영한다.
-const SYL = ['아', '타', '무', '루', '키', '사', '온', '바', '데', '실', '카', '흐', '잔', '티', '모', '에', '가', '로', '수', '잠'];
-function heroName(R) { const n = 2 + Math.floor(R() * 2); let s = ''; for (let i = 0; i < n; i++) s += SYL[Math.floor(R() * SYL.length)]; return s; }
+// 인물 이름: 나라의 문화에 맞춰 두 음절을 엮는다 (실존 인물 이름을 쓰지 않는다)
+function heroName(R, cult) { const C = CULTURES[cult] || CULTURES['유럽']; return C.pre[Math.floor(R() * C.pre.length)] + C.mid[Math.floor(R() * C.mid.length)]; }
 const TRAITS = ['정복', '지략', '포교', '상재', '탐험'];
 const ARCS = [
   { id: '정복자', rivals: ['기사단장', '노예출신장군', '궁정황제'], role: '정복자', favor: '정복', born: (n, c) => `${n}은(는) 전쟁터의 불꽃 속에서 태어났다는 말이 ${c}에 돌았습니다.`, note: '말 위에서 국경을 긋는 사람이었습니다.', end: (n, c) => `${n}의 칼은 녹슬었지만, ${c}의 국경은 그가 그은 선 안에 남았습니다.` },
@@ -43,8 +43,20 @@ const ARCS = [
 // 시대별 누적 연구량 (THRESH 설명)
 
 const END_YEAR = 2000;
-const SYL1 = ['아', '베', '카', '뮤', '소', '테', '라', '네', '우', '파', '케', '오', '시', '도'];
-const SYL2 = ['르', '키', '논', '멘', '스', '칸', '다', '룬', '베', '라', '텔', '모'];
+// 지역별 이름 문화: 같은 지역에 세워진 나라와 그곳의 인물은 같은 말씨를 쓴다 (한글 음역)
+const CULTURES = {
+  유럽: { pre: ['브', '카를', '오스', '프랑', '렌', '하르', '달', '비', '마르'], mid: ['란', '로', '베', '스테', '멘', '데', '센'], suf: ['란트', '국', '왕국', '공국'] },
+  동양: { pre: ['청', '백', '운', '황', '서', '남', '량', '장', '주'], mid: ['하', '원', '산', '양', '릉', '서', '천'], suf: ['국', '제국', '성', '나라'] },
+  아랍: { pre: ['알', '이븐', '바니', '아즈', '하산'], mid: ['카르', '하람', '자이', '나시', '라흐', '파리'], suf: ['국', '술탄국', '칼리파국', '족'] },
+  아프리카: { pre: ['음', '은', '오', '아', '키', '우'], mid: ['방가', '쿠바', '살라', '도마', '은다', '와나'], suf: ['족', '왕국', '부족', '국'] },
+  바이킹: { pre: ['욀', '스카', '흐롤', '토르', '하랄', '스벤'], mid: ['스헬', '피욘', '달', '욘', '롤', '비크'], suf: ['헤임', '뫼르', '족', '군도'] },
+};
+// 지도의 위치로 문화를 정한다: 극지 가까운 띠는 바이킹, 나머지는 경도 띠마다 유럽·아랍·아프리카·동양이 자리 잡는다
+function cultureAt(cell) {
+  const y = ((cell / W) | 0) / H, x = (cell % W) / W;
+  if (y < .2 || y > .8) return '바이킹';
+  return ['유럽', '아랍', '아프리카', '동양', '유럽'][Math.floor(x * 5) % 5];
+}
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
@@ -57,9 +69,10 @@ class Civs {
     this.found();
   }
   R() { return this.sim.rng(); }
-  name() {
+  name(cult) {
+    const C = CULTURES[cult] || CULTURES['유럽'];
     for (let k = 0; k < 100; k++) {
-      const n = SYL1[Math.floor(this.R() * SYL1.length)] + SYL2[Math.floor(this.R() * SYL2.length)] + (this.R() < .5 ? '국' : '족');
+      const n = C.pre[Math.floor(this.R() * C.pre.length)] + (this.R() < .6 || C.pre[0].length < 2 ? C.mid[Math.floor(this.R() * C.mid.length)] : '') + C.suf[Math.floor(this.R() * C.suf.length)];
       if (!this.names.has(n)) { this.names.add(n); return n; }
     }
     return '무명' + this.nextId;
@@ -70,7 +83,8 @@ class Civs {
   claim(c, i) { if (this.owner[i] || this.sim.elev[i] <= 0) return false; this.owner[i] = c.id; c.cells.push(i); return true; }
   room() { return this.list.filter(x => x.alive).length < MAX_NATIONS; }  // 나라 수가 상한에 닿았는지 (살아 있는 나라 기준)
   create(cell, pop) {
-    const c = { id: this.nextId++, name: this.name(), hue: this.R() * 360, pop, stock: 0, tech: 0, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
+    const cult = cultureAt(cell);
+    const c = { id: this.nextId++, name: this.name(cult), culture: cult, hue: this.R() * 360, pop, stock: 0, tech: 0, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
     this.list.push(c); this.claim(c, cell); return c;
   }
   // 집 근처 땅을 n칸까지 넓힌다
@@ -291,7 +305,7 @@ class Civs {
     if (L.length && R() < .004 * (livingHeroes.length ? 3 : 1)) {  // 영웅이 살아 있으면 다른 나라에서도 영웅이 날 확률이 조금 높아진다
       const host = this.pickHost(L, R);
       if (host) {
-        const h = { id: this.heroes.length + 1, name: heroName(R), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
+        const h = { id: this.heroes.length + 1, name: heroName(R, host.culture), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
         // 맞수: 살아 있는 다른 나라의 영웅이 있으면 그와 맞서는 원형이 나올 확률이 높다 (두 서사가 부딪힌다)
         const foe = livingHeroes.filter(f => f.nation !== host.id).sort(() => R() - .5)[0];
         if (foe && R() < .7) {

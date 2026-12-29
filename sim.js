@@ -6,6 +6,7 @@ const W = 72, H = 36, N = W * H;
 // 조정 가능한 값. 기본값은 지금까지 손으로 맞춘 값이다. 보정 도구(tools/calibrate.py)가 params.js의 SIM_PARAMS로 덮어쓸 수 있다.
 const DEFAULTS = { START: 540, END: 5600, SAPIENT_BRAIN: .8, THR: .008, SUN_BASE: -19, SUN_GAIN: 21, GHG_K: 15, WEATH_K: 13, VOLC_CO2: .022, O2_RELAX: .012, O2_MIC: 17, O2_PLANT: 26, O2_LAND: 55, SPEC_RATE: 1, ASTEROID_RATE: 1 / 300, VOLC_RATE: 1 / 300 };
 const P = Object.assign({}, DEFAULTS, (typeof SIM_PARAMS !== 'undefined' && SIM_PARAMS) || {});
+const NO_LIFE = true;  // 생명의 진화를 건너뛰고 인류 문명부터 시작한다 (동식물은 만들지 않고, 식생은 기후로 정한다)
 const START = P.START, END = P.END;          // 지구 나이(백만 년)
 const SAPIENT_BRAIN = P.SAPIENT_BRAIN;  // 지성 출현 뇌 기준
 // 문명 모듈: 브라우저는 전역 Civs, Node 테스트는 require로 가져온다
@@ -88,7 +89,27 @@ class Sim {
     this.extinctCount = 0; this.interventions = 0; this.civ = null; this.endReason = '';
     this.originTime = START + 60 + rng() * 450;
     this.updateGeography(); this.updateClimate();
+    if (NO_LIFE) this.startHumans();
     this.add('world', '원시지구의 바다가 식었습니다', '여기까지는 실제 지구와 같은 역사입니다. 이제부터는 아무도 결과를 모릅니다.', 2);
+  }
+  // 인류 문명의 시작: 기온이 알맞은 땅에 인류가 나타나고, 문명이 바로 시작한다
+  startHumans() {
+    this.noLife = true;
+    let home = -1;
+    for (let k = 0; k < 4000 && home < 0; k++) { const i = Math.floor(this.rng() * N); if (this.elev[i] > 0 && this.temp[i] > 5 && this.temp[i] < 25) home = i; }
+    this.sapient = { id: 0, name: '인류', home: home < 0 ? 0 : home };
+    this.plantCover();
+    new (CivsClass())(this);
+  }
+  // 식생: 생명의 진화 없이, 물기와 기온으로 땅의 풀과 숲만 그린다
+  plantCover() {
+    const b = this.bio;
+    for (let k = 0; k < 7; k++) b[k].fill(0);
+    for (let i = 0; i < N; i++) {
+      if (this.elev[i] <= 0) continue;
+      const warm = clamp(1 - Math.abs(this.temp[i] - 20) / 35, 0, 1);
+      b[2][i] = clamp(this.moist[i] * warm * 1.1, 0, 1) * .9;
+    }
   }
   add(type, title, text, level, sp, cell) {
     const e = { t: this.t, type, title: josa(title), text: josa(text), level: level || 1, sp: sp ? sp.id : 0, cell: cell === undefined ? -1 : cell, year: this.civ ? this.civ.year : null };
@@ -412,7 +433,8 @@ class Sim {
     this.t++;
     if (this.t % 8 === 0) this.updateGeography();
     this.disasters(); this.updateClimate();
-    if (!this.species.length && this.t >= this.originTime) this.origin();
+    if (this.noLife) this.plantCover();
+    else if (!this.species.length && this.t >= this.originTime) this.origin();
     if (this.species.length) {
       this.capacity(); this.grow(); this.reap();
       const cs = new Float64Array(7), cw = new Float64Array(7);

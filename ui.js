@@ -646,7 +646,7 @@ function near(c) { let b = null, bd = 2.6; for (const q of shown) { const d = ce
 map.addEventListener('pointermove', ev => {
   const c = hoverCell = cellAt(ev); if (c < 0) return; const tip = $('tip'), r = map.getBoundingClientRect(), n = near(c), e = sim.elev[c];
   const here = sim.species.filter(s => s.pop[c] > 0).sort((a, b) => b.pop[c] - a.pop[c]);
-  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)` : (n ? sp(n.id).name + '\n' : '') + `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C` + (here.length ? `\n이곳의 생물 ${here.length}종` : '\n생명 없음');
+  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)` : (n ? sp(n.id).name + '\n' : '') + `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C` + '';
   tip.hidden = false; const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = (x > r.width - 200 ? x - tip.offsetWidth - 12 : x + 14) + 'px'; tip.style.top = Math.min(y + 14, r.height - tip.offsetHeight) + 'px'; dirty = true;
 });
 map.addEventListener('pointerleave', () => { $('tip').hidden = true; hoverCell = -1; dirty = true; });
@@ -843,7 +843,7 @@ function updateLife() { const s = selected ? sp(selected) : null, e = $('life');
 $('detail').onclick = e => { if (e.target.closest('.x')) { selected = 0; dirty = true; showDetail(); setLayer(layer); renderPane(); } else { const b = e.target.closest('[data-id]'); if (b) select(+b.dataset.id); } };
 
 /* ---------- 추이 그래프 ---------- */
-const CH = [['n', '생물 종 수', v => v + '종'], ['o2', '대기 산소', v => v.toFixed(1) + '%'], ['T', '평균 기온', v => v.toFixed(1) + '°C']];
+const CH = [['o2', '대기 산소', v => v.toFixed(1) + '%'], ['T', '평균 기온', v => v.toFixed(1) + '°C']];
 $('charts').innerHTML = CH.map(([k, n]) => `<figure><figcaption>${n}<b id="cv_${k}"></b></figcaption><canvas data-k="${k}"></canvas></figure>`).join('');
 let hoverX = -1; $('charts').addEventListener('pointermove', e => { if (e.target.dataset.k) { const r = e.target.getBoundingClientRect(); hoverX = (e.clientX - r.left) / r.width; dirty = true; } }); $('charts').addEventListener('pointerleave', () => { hoverX = -1; dirty = true; });
 function drawCharts() {
@@ -955,7 +955,7 @@ function renderStats() {
     $('stats').innerHTML = v.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); return;
   }
   $('age').textContent = `지구 나이 ${age(sim.t)} 년`; $('era').textContent = realEra(sim.t);
-  const v = [['생물 종', sim.species.length], ['산소', sim.o2.toFixed(1) + '%'], ['평균 기온', sim.T.toFixed(0) + '°C'], ['얼음', Math.round(sim.ice * 100) + '%'], ['대멸종', (sim.massCount || 0) + '회']];
+  const v = [['산소', sim.o2.toFixed(1) + '%'], ['평균 기온', sim.T.toFixed(0) + '°C'], ['얼음', Math.round(sim.ice * 100) + '%'], ['대멸종', (sim.massCount || 0) + '회']];
   $('stats').innerHTML = v.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 }
 let animAt = 0;
