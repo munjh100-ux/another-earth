@@ -49,6 +49,8 @@ def load_pipe():
 TREES = {
     'conifer': 'one lone sage green pine tree, tiered triangular conifer shape, small brown trunk, cute flat illustration, centered, single tree only, no circle, no frame, no border',
     'broad': 'a single mint green round broadleaf tree with a brown trunk, cute flat illustration, centered, single object, no circle, no frame, no border',
+    'rock': 'a single small grey lilac boulder rock only, no shadow, no ground, no puddle, painterly 3D game art, detailed shading, centered, single object, no circle, no frame, no border',
+    'peak': 'a single snowy rocky mountain peak only, grey rock with white snow cap, no trees, no shadow, no ground, painterly 3D game art, centered, single object, no circle, no frame, no border',
     'bush': 'a single round leafy green shrub bush on bare ground, no pot, no planter, no vase, painterly game art, centered, single object, no circle, no frame, no border',
 }
 TREE_STYLE = 'solid bright magenta background, painterly 3D game art, detailed shading, isolated object, no ground shadow'

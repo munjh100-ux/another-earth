@@ -313,35 +313,42 @@ const PROPS = {
   rock: paint64(g => { g.fillStyle = '#9d98b4'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(50, 30); g.lineTo(52, 54); g.fill(); g.fillStyle = '#dcd8ea'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(30, 36); g.fill(); })
 };
 let propsCv = null, propsAt = -1e9;
-// 생성한 나무 그림 (tools/gen_map_art.py). 아직 못 읽었으면 코드로 그린 나무를 쓴다.
-const TREE_IMG = {};
-for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=sea2'; }
-// 나무와 바위는 0.5초마다 한 번만 새로 배치한다(칸 순서대로 그려서 앞뒤가 자연스럽다)
+// 생성한 나무·바위·봉우리 그림 (tools/gen_map_art.py). 칸마다 작게 여러 개를 겹쳐 놓는다.
+const TREE_IMG = {}, ICON_IMG = {};
+for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=art2'; }
+for (const n of ['rock', 'peak']) { const im = new Image(); im.onload = () => { ICON_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=icon1'; }
 function propsLayer(w, h) {
   const now = performance.now();
   if (propsCv && propsCv.width === w && propsCv.height === h && now - propsAt < 500) return propsCv;
   propsAt = now;
   if (!propsCv || propsCv.width !== w || propsCv.height !== h) { propsCv = document.createElement('canvas'); propsCv.width = w; propsCv.height = h; }
   const g = propsCv.getContext('2d'); g.clearRect(0, 0, w, h); const cw = w / W;
+  const items = [];  // 그릴 그림을 모아 아래쪽(y가 큰 것)부터 그려 겹침이 자연스럽게 한다
+  const add = (im, x, y, sz) => { if (im) items.push({ im, x, y, sz }); };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, e = sim.elev[i], tc = sim.temp[i];
+    const i = y * W + x, e = sim.elev[i];
     if (e <= 0) continue;
-    const r1 = hash(x, y), r2 = hash(x + 91, y + 17), r3 = hash(x * 3 + 5, y * 7 + 2);
-    const px = (x + .5 + (r2 - .5) * .8) * cw, py = (y + .5 + (r3 - .5) * .8) * cw, pd = Math.min(1, sim.veg[i] * 2.4), wet = sim.moist[i];
-    const h1 = hash(x + 3, y + 9);
-    // 생성한 지형 그림을 그린다 (없으면 false를 돌려 기본 그림으로 넘어간다)
-    const spr = (kind, k, dy) => { const im = Assets.terrainImg(kind, h1); if (!im) return false; const w = cw * k, h = w * im.height / im.width; g.drawImage(im, px - w / 2, py + cw * dy - h, w, h); return true; };
-    if (e > .44 && r1 < .3 + e * .4 && spr('산', 1.5 + r2 * .6, .1)) continue;
-    if (tc < -5 && r1 < .3 && spr('빙산', 1.1 + r2 * .5, .2)) continue;
-    if (e > .5 && r1 < .3) { if (!spr('바위', .9 + r2 * .5, .2)) { const z = cw * (1.5 + r2 * .8); g.drawImage(PROPS.rock, px - z / 2, py - z * .8, z, z); } continue; }
-    if (e > .08 && e < .44 && r1 < .2 && spr('언덕', 1.1 + r2 * .4, .2)) continue;
-    if (pd > .08 && tc > -3 && r1 < pd * .55) {
-      if (spr(tc < 8 ? '침엽수' : '활엽수', 1.2 + r1 * .5, .15)) continue;
-      const kind = tc < 6 && wet > .45 ? 'conifer' : wet > .5 ? 'broad' : 'bush';
-      const z = cw * (2.4 + r1 * .9) * (kind === 'bush' ? .7 : 1), im = TREE_IMG[kind];
-      if (im) { const th = z * 1.2, tw = th * im.width / im.height; g.drawImage(im, px - tw / 2, py - th * .8, tw, th); }  // 생성한 나무 그림
-      else g.drawImage(PROPS[kind], px - z / 2, py - z * .8, z, z);
+    const kind = Terrain.biome(e, sim.temp[i], sim.moist[i]), veg = sim.veg[i], tc = sim.temp[i], wet = sim.moist[i];
+    const r = (k, s) => hash(x * 7 + k, y * 13 + s);  // 칸마다 같은 자리에 같은 모양이 나오도록
+    if (kind === 'mountain' || kind === 'highland' || kind === 'snowpeak') {
+      const n = kind === 'mountain' ? 2 : 3;
+      for (let k = 0; k < n; k++) add(ICON_IMG.peak, (x + .15 + r(k, 1) * .7) * cw, (y + .3 + r(k, 2) * .55) * cw, cw * (.7 + r(k, 3) * .35));
+      if (r(9, 4) < .8) for (let k = 0; k < 2; k++) add(ICON_IMG.rock, (x + .1 + r(k + 20, 5) * .8) * cw, (y + .35 + r(k + 20, 6) * .55) * cw, cw * (.32 + r(k, 7) * .18));
+      continue;
     }
+    if (kind === 'ice') continue;
+    if (kind === 'desert' && r(3, 8) < .35) add(ICON_IMG.rock, (x + .3 + r(4, 9) * .4) * cw, (y + .4 + r(5, 9) * .4) * cw, cw * (.3 + r(6, 9) * .12));
+    // 식생: 칸마다 0~4그루, 크기와 자리가 달라 겹쳐 보인다
+    const n = Math.floor(veg * 4.4);
+    for (let k = 0; k < n; k++) {
+      const pick = tc < 6 ? 'conifer' : (kind === 'tropical' || wet > .5) ? 'broad' : 'bush';
+      add(TREE_IMG[pick], (x + .12 + r(k + 30, 10) * .76) * cw, (y + .2 + r(k + 30, 11) * .7) * cw, cw * (.5 + r(k + 30, 12) * .3) * (pick === 'bush' ? .8 : 1));
+    }
+  }
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items) {
+    const hh = it.sz, ww = hh * it.im.width / it.im.height;
+    g.drawImage(it.im, it.x - ww / 2, it.y - hh * .85, ww, hh);  // 그림의 아래쪽이 칸의 바닥에 닿는다
   }
   return propsCv;
 }
