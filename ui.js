@@ -148,7 +148,9 @@ function drawCivs(w) {
     mx.fillStyle = '#2a1d05'; mx.font = `bold ${cw * .7}px sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(String(c.wonders), x, y); mx.textAlign = 'left'; mx.textBaseline = 'alphabetic';
   }
   const placed = [], order = [...L].sort((a, b) => b.pop - a.pop);  // 큰 나라부터 이름표를 놓는다
-  for (const c of order) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed);
+  // 멀리서 보면 큰 나라 여덟 곳만 이름을 붙여 글자가 몰리지 않게 하고, 확대하면 모든 나라의 이름을 보인다
+  const shown = vz < 1.5 ? order.slice(0, 8) : order;
+  for (const c of shown) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed);
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
 }
 // 전투: 새로 생긴 전투 로그를 모아 7초 동안 보여 준다 (칸 표시, 확대하면 현장을 크게 잘라 보여 준다)
@@ -292,7 +294,7 @@ function propsLayer(w, h) {
     if (kind === 'ice') continue;
     if (kind === 'desert' && r(3, 8) < .35) add(ICON_IMG.rock, (x + .3 + r(4, 9) * .4) * cw, (y + .4 + r(5, 9) * .4) * cw, cw * (.3 + r(6, 9) * .12));
     // 식생: 칸마다 0~4그루, 크기와 자리가 달라 겹쳐 보인다
-    const n = Math.floor(veg * 4.4);
+    const n = Math.floor(veg * (vz < 1.5 ? 2.6 : 4.4));  // 멀리서 보면 나무를 줄여 덜 복잡하게 보인다
     for (let k = 0; k < n; k++) {
       const pick = tc < 6 ? 'conifer' : (kind === 'tropical' || wet > .5) ? 'broad' : 'bush';
       add(TREE_IMG[pick], (x + .12 + r(k + 30, 10) * .76) * cw, (y + .2 + r(k + 30, 11) * .7) * cw, cw * (.5 + r(k + 30, 12) * .3) * (pick === 'bush' ? .8 : 1));
