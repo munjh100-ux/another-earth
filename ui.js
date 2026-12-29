@@ -165,7 +165,6 @@ function drawCivs(w) {
   curScale = capScale(L.length);
   const placed = [], order = [...L].sort((a, b) => b.pop - a.pop), bigIds = new Set(order.slice(0, 3).map(c => c.id));  // 가장 큰 세 나라는 멀리서도 이름을 보인다
   for (const c of order) drawCapital((c.capital % W + .5) * cw, ((c.capital / W | 0) + .5) * cw, cw, c, placed, bigIds.has(c.id));
-  if (vz >= 3) for (const c of L) drawScene(c, cw, dpr);  // 확대하면 나라마다 지금 벌어지는 장면을 보여 준다
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
 }
 // 전투: 새로 생긴 전투 로그를 모아 7초 동안 보여 준다 (칸 표시, 확대하면 현장을 크게 잘라 보여 준다)
@@ -217,24 +216,6 @@ function sceneOf(c) {
   else if (c.pop < c.peak * .4) k = 'ruin';
   c.sc = k; c.scAt = now;
   return k;
-}
-function drawScene(c, cw, dpr) {
-  const key = sceneOf(c), fr = Assets.sceneFrames(key);
-  const x = vox + ((c.capital % W + .5) * cw) * vz, y = voy + ((c.capital / W | 0) + .5) * cw * vz;  // 화면 좌표
-  if (x < -200 || y < -200 || x > map.width + 200 || y > map.height + 200) return;
-  const pw = 176 * dpr, ph = 104 * dpr;
-  let by = y - pw / 2 - ph - 14 * dpr; if (by < 6 * dpr) by = y + 22 * dpr;  // 위에 자리가 없으면 수도 아래에 띄운다
-  const bx = Math.min(Math.max(x - pw / 2, 6 * dpr), map.width - pw - 6 * dpr);
-  mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0);
-  mx.fillStyle = 'rgba(10,14,16,.85)'; mx.strokeStyle = `hsl(${c.hue | 0}, 70%, 55%)`; mx.lineWidth = 2 * dpr;
-  mx.beginPath(); mx.roundRect ? mx.roundRect(bx - 4 * dpr, by - 4 * dpr, pw + 8 * dpr, ph + 30 * dpr, 8 * dpr) : mx.rect(bx - 4 * dpr, by - 4 * dpr, pw + 8 * dpr, ph + 30 * dpr); mx.fill(); mx.stroke();
-  if (fr) {
-    const f = fr[Math.floor(performance.now() / 700 + c.id) % 2];
-    mx.imageSmoothingEnabled = false; mx.drawImage(f, bx, by, pw, ph);
-  }
-  mx.fillStyle = '#fbeed0'; mx.font = `bold ${12 * dpr}px "Malgun Gothic", sans-serif`; mx.textBaseline = 'middle';
-  mx.fillText(`${c.name} · ${SCENE_NAME[key] || ''}`, bx + 6 * dpr, by + ph + 14 * dpr);
-  mx.restore();
 }
 // 실제 지구의 같은 나이(지구 나이 45.4억 년 기준)
 
