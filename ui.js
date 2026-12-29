@@ -26,7 +26,8 @@ function drawCapital(x, y, cw, c, placed) {
   drawHouse(x, y, s * 1.25, c.hue, c.tech);
   mx.strokeStyle = '#3a2a1a'; mx.lineWidth = 1.3; mx.beginPath(); mx.moveTo(x + s * .75, y - s * .9); mx.lineTo(x + s * .75, y - s * 2); mx.stroke();
   mx.fillStyle = `hsl(${c.hue | 0}, 80%, 56%)`; mx.beginPath(); mx.moveTo(x + s * .75, y - s * 2); mx.lineTo(x + s * 1.6, y - s * 1.7); mx.lineTo(x + s * .75, y - s * 1.4); mx.closePath(); mx.fill();
-  const fs = 12 * Math.min(2, devicePixelRatio || 1) / vz; mx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
+  if (vz < 2) return;  // 멀리서 보면 이름은 감추고 집과 깃발만 남긴다. 확대하면 이름이 나타난다.
+  const fs = 8.5 * Math.min(2, devicePixelRatio || 1) / vz; mx.font = `bold ${fs}px "Malgun Gothic", sans-serif`;
   const tw = mx.measureText(c.name).width, ly = y + cw * 1.05;
   // 이름표가 이미 그려진 것과 겹치면 숨긴다 (집과 깃발은 그대로 둔다). placed는 큰 나라부터 채워진다.
   const box = [x - tw / 2 - 4, ly, tw + 8, fs + 5];
