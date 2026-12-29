@@ -846,7 +846,7 @@ function updateLife() { const s = selected ? sp(selected) : null, e = $('life');
 $('detail').onclick = e => { if (e.target.closest('.x')) { selected = 0; dirty = true; showDetail(); setLayer(layer); renderPane(); } else { const b = e.target.closest('[data-id]'); if (b) select(+b.dataset.id); } };
 
 /* ---------- 추이 그래프 ---------- */
-const CH = [['pop', '총인구', v => v.toLocaleString() + '명'], ['nations', '나라 수', v => v + '개'], ['tech', '평균 기술', v => v.toFixed(1)]];  // 문명 추이 그래프 (civ.series)
+const CH = [['pop', '총인구', v => v.toLocaleString() + '명'], ['nations', '나라 수', v => v + '개'], ['tech', '평균 기술', v => v.toFixed(1)], ['stab', '큰 나라 민심', v => Math.round(v) + '점']];  // 문명 추이 그래프 (civ.series)
 $('charts').innerHTML = CH.map(([k, n]) => `<figure><figcaption>${n}<b id="cv_${k}"></b></figcaption><canvas data-k="${k}"></canvas></figure>`).join('');
 let hoverX = -1; $('charts').addEventListener('pointermove', e => { if (e.target.dataset.k) { const r = e.target.getBoundingClientRect(); hoverX = (e.clientX - r.left) / r.width; dirty = true; } }); $('charts').addEventListener('pointerleave', () => { hoverX = -1; dirty = true; });
 function drawCharts() {

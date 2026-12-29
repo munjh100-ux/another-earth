@@ -131,7 +131,8 @@ class Civs {
     // 문명 전체 추이 (맨 위 그래프들): 100년마다 총인구, 살아 있는 나라 수, 평균 기술을 남긴다
     if (this.year % 100 === 0) {
       const A = this.list.filter(x => x.alive);
-      (this.series = this.series || []).push({ y: this.year, pop: Math.round(A.reduce((a, x) => a + x.pop, 0)), nations: A.length, tech: A.length ? A.reduce((a, x) => a + x.tech, 0) / A.length : 0 });
+      const big = A.length ? A.reduce((m, x) => x.pop > m.pop ? x : m, A[0]) : null;  // 가장 큰 나라의 민심을 함께 기록한다
+      (this.series = this.series || []).push({ y: this.year, pop: Math.round(A.reduce((a, x) => a + x.pop, 0)), nations: A.length, tech: A.length ? A.reduce((a, x) => a + x.tech, 0) / A.length : 0, stab: big ? big.stab : 0 });
     }
     if (this.year >= END_YEAR) this.future();
     this.checkEnd();
@@ -301,6 +302,13 @@ class Civs {
     l.cells = l.cells.filter(i => this.owner[i] === l.id);
     this.sim.add('civ', `${w.name}과 ${l.name}의 전쟁`, `${w.name}이(가) 이겨 국경 ${taken.length}곳을 차지했습니다. ${l.name}의 인구가 크게 줄었습니다.`, 3, null, taken[0] ?? w.capital);
     this.sim.log[this.sim.log.length - 1].fx = 'war'; this.sim.log[this.sim.log.length - 1].level = 2;
+    // 두 나라의 영웅이 서로 맞수라면, 그 싸움이 맞수의 일로도 남는다
+    const HS = this.heroes || [], ha = HS.find(h => h.alive && h.nation === A.id && h.rival != null && HS.some(f => f.id === h.rival && f.alive && f.nation === B.id));
+    if (ha) {
+      const hb = HS.find(f => f.id === ha.rival), hw = w === A ? ha : hb, hl = hw === ha ? hb : ha;
+      hw.conquests = (hw.conquests || 0) + 1;  // 맞수가 이긴 싸움은 승자의 정복 기록이 된다
+      this.sim.add('civ', `${ha.name}과 ${hb.name}, 국경에서 맞붙다`, `${hw.name}이(가) 이겨 ${w.name}의 깃발이 올랐습니다. ${hl.name}은(는) 물러났습니다.`, 3, null, taken[0] ?? w.capital);
+    }
     if (!l.cells.length) this.collapse(l, '전쟁에서 져서 땅을 모두 잃었습니다');
   }
   // ---- 역사적 인물: 무작위로 태어난 영웅이 행동을 고르고, 제국을 세우거나 죽는다. 어떤 행동이 성과를 냈는지 봇이 기억해 다음 선택에 반영한다.
@@ -313,16 +321,21 @@ class Civs {
       const host = this.pickHost(L, R);
       if (host) {
         const h = { id: this.heroes.length + 1, name: heroName(R, host.culture), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
+        // 계보: 같은 나라에서 맞수를 가진 채 죽은 영웅의 자리를, 그의 맞수가 아직 비어 있다면 다음 세대가 이어받을 수 있다
+        const dad = R() < .35 ? this.heroes.filter(x => !x.alive && x.nation === host.id && x.rival != null).pop() : null;
+        const heir = dad ? this.heroes.find(x => x.id === dad.rival && x.alive && x.rival == null) : null;
         // 맞수: 살아 있는 다른 나라의 영웅이 있으면 그와 맞서는 원형이 나올 확률이 높다 (두 서사가 부딪힌다)
-        const foe = livingHeroes.filter(f => f.nation !== host.id).sort(() => R() - .5)[0];
-        if (foe && R() < .7) {
+        const foe = heir || livingHeroes.filter(f => f.nation !== host.id).sort(() => R() - .5)[0];
+        if (foe && (heir || R() < .7)) {
           const pool = ARCS.filter(a => (foe.arc.rivals || []).includes(a.id));
-          h.arc = pool[Math.floor(R() * pool.length)] || this.pickArc(R); h.rival = foe.id; foe.rival = h.id;
+          h.arc = pool[Math.floor(R() * pool.length)] || this.pickArc(R); h.rival = foe.id; foe.rival = h.id; h.rivalAt = foe.rivalAt = this.year;
+          if (heir) h.heirOf = dad.id;
         } else h.arc = this.pickArc(R);
         h.arcId = h.arc.id; h.role = h.arc.role; h.note = h.arc.note;
         this.heroes.push(h);
         const foeH = h.rival != null ? this.heroes.find(f => f.id === h.rival) : null;
-        S.add('civ', `${h.name}이(가) ${host.name}에서 태어났습니다`, `${h.arc.born(h.name, host.name)} ${h.trait}의 재능을 타고났습니다.` + (foeH ? ` ${foeH.name}의 맞수로 여겨집니다.` : ''), 4, null, host.capital);
+        const tail = h.heirOf != null ? ` 아버지 ${dad.name}의 맞수를 물려받았습니다.` : (foeH ? ` ${foeH.name}의 맞수로 여겨집니다.` : '');
+        S.add('civ', `${h.name}이(가) ${host.name}에서 태어났습니다`, `${h.arc.born(h.name, host.name)} ${h.trait}의 재능을 타고났습니다.` + tail, 4, null, host.capital);
       }
     }
     for (const h of this.heroes) {
@@ -590,7 +603,7 @@ class Civs {
       const pair = this.rivalryTarget(cell); if (!pair) return false;
       const [h, foe] = pair; h.rival = foe.id; foe.rival = h.id; h.rivalAt = foe.rivalAt = this.year;
       const A = this.list.find(c => c.id === h.nation), B = this.list.find(c => c.id === foe.nation);
-      S.add('civ', `${h.name}과 ${foe.name}이 맞서게 되었습니다`, `${A ? A.name : '한 나라'}와 ${B ? B.name : '다른 나라'}의 두 영웅이 서로를 맞수로 여기기 시작했습니다.`, 4, null, A ? A.capital : cell);
+      S.add('civ', `${h.name}과 ${foe.name}이 맞서게 되었습니다`, `${A ? A.name : '한 나라'}, ${B ? B.name : '다른 나라'}의 두 영웅이 서로를 맞수로 여기기 시작했습니다.`, 4, null, A ? A.capital : cell);
       return true;
     }
     else if (kind === 'patron') {
