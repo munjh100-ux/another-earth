@@ -19,9 +19,10 @@ const yearLabel = y => y < 0 ? `기원전 ${-y}년` : `서기 ${y}년`;
 function hash01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function drawHouse(x, y, s, hue, tier) {
   mx.fillStyle = 'rgba(12,16,18,.3)'; mx.fillRect(x - s * .5, y + s * .4, s, s * .14);
-  mx.fillStyle = tier >= 4 ? '#c9c2b0' : '#e6d2a4'; mx.fillRect(x - s * .42, y - s * .05, s * .84, s * .5);
-  mx.fillStyle = `hsl(${hue | 0}, 55%, ${tier >= 3 ? 38 : 46}%)`; mx.beginPath(); mx.moveTo(x - s * .56, y), mx.lineTo(x, y - s * .6); mx.lineTo(x + s * .56, y); mx.closePath(); mx.fill();
-  mx.fillStyle = '#4a3322'; mx.fillRect(x - s * .1, y + s * .17, s * .2, s * .27);
+  mx.fillStyle = tier >= 4 ? '#e9ddd0' : '#fff1dc'; mx.fillRect(x - s * .42, y - s * .05, s * .84, s * .5);
+  mx.strokeStyle = 'rgba(255,255,255,.85)'; mx.lineWidth = Math.max(1, s * .04); mx.strokeRect(x - s * .42, y - s * .05, s * .84, s * .5);
+  mx.fillStyle = `hsl(${hue | 0}, 58%, ${tier >= 3 ? 66 : 74}%)`; mx.beginPath(); mx.moveTo(x - s * .56, y), mx.lineTo(x, y - s * .6); mx.lineTo(x + s * .56, y); mx.closePath(); mx.fill();
+  mx.fillStyle = '#d9b59c'; mx.fillRect(x - s * .1, y + s * .17, s * .2, s * .27);
 }
 // 나라가 많을수록 깃발과 집을 작게 그린다 (여덟 나라까지는 그대로)
 function capScale(L) { return L > 8 ? Math.max(.6, 8 / L) : 1; }
@@ -378,10 +379,11 @@ function blob(g, list, dark, light) {
   for (const [x, y, r] of list) { g.fillStyle = light; g.beginPath(); g.arc(x - r * .28, y - r * .3, r * .6, 0, 7); g.fill(); }
 }
 const PROPS = {
-  conifer: paint64(g => { g.fillStyle = '#5b4232'; g.fillRect(29, 46, 6, 10); tierTree(g, 32, [[54, 19, 12], [42, 15, 20], [32, 11, 8]], 'hsl(150 42% 22%)', 'hsl(136 42% 36%)'); }),
-  broad: paint64(g => { g.fillStyle = '#5b4232'; g.fillRect(29, 42, 6, 14); blob(g, [[32, 26, 17], [20, 34, 11], [44, 34, 11], [32, 16, 11]], 'hsl(118 36% 24%)', 'hsl(102 42% 40%)'); }),
-  bush: paint64(g => { blob(g, [[22, 46, 9], [34, 42, 11], [45, 47, 8]], 'hsl(110 34% 26%)', 'hsl(96 42% 40%)'); }),
-  rock: paint64(g => { g.fillStyle = '#4e4c52'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(50, 30); g.lineTo(52, 54); g.fill(); g.fillStyle = '#8c8a92'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(30, 36); g.fill(); })
+  // 파스텔 톤: 나무 줄기는 따뜻한 갈색, 잎은 민트와 세이지 녹색, 바위는 연보라 회색
+  conifer: paint64(g => { g.fillStyle = '#c9a08a'; g.fillRect(29, 46, 6, 10); tierTree(g, 32, [[54, 19, 12], [42, 15, 20], [32, 11, 8]], 'hsl(158 34% 58%)', 'hsl(146 42% 78%)'); }),
+  broad: paint64(g => { g.fillStyle = '#c9a08a'; g.fillRect(29, 42, 6, 14); blob(g, [[32, 26, 17], [20, 34, 11], [44, 34, 11], [32, 16, 11]], 'hsl(120 30% 60%)', 'hsl(104 44% 82%)'); }),
+  bush: paint64(g => { blob(g, [[22, 46, 9], [34, 42, 11], [45, 47, 8]], 'hsl(112 30% 62%)', 'hsl(98 46% 84%)'); }),
+  rock: paint64(g => { g.fillStyle = '#9d98b4'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(50, 30); g.lineTo(52, 54); g.fill(); g.fillStyle = '#dcd8ea'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(30, 36); g.fill(); })
 };
 let propsCv = null, propsAt = -1e9;
 // 나무와 바위는 0.5초마다 한 번만 새로 배치한다(칸 순서대로 그려서 앞뒤가 자연스럽다)
