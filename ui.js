@@ -278,6 +278,7 @@ function propsLayer(w, h) {
   propsAt = now;
   if (!propsCv || propsCv.width !== w || propsCv.height !== h) { propsCv = document.createElement('canvas'); propsCv.width = w; propsCv.height = h; }
   const g = propsCv.getContext('2d'); g.clearRect(0, 0, w, h); const cw = w / W;
+  const ks = vz < 1.5 ? .8 : 1;  // 멀리서 볼 때는 산과 바위를 조금 작게 그려 덜 복잡하게 한다
   const items = [];  // 그릴 그림을 모아 아래쪽(y가 큰 것)부터 그려 겹침이 자연스럽게 한다
   const add = (im, x, y, sz) => { if (im) items.push({ im, x, y, sz }); };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -287,12 +288,12 @@ function propsLayer(w, h) {
     const r = (k, s) => hash(x * 7 + k, y * 13 + s);  // 칸마다 같은 자리에 같은 모양이 나오도록
     if (kind === 'mountain' || kind === 'highland' || kind === 'snowpeak') {
       const n = kind === 'mountain' ? 2 : 3;
-      for (let k = 0; k < n; k++) add(ICON_IMG.peak, (x + .15 + r(k, 1) * .7) * cw, (y + .3 + r(k, 2) * .55) * cw, cw * (.7 + r(k, 3) * .35));
-      if (r(9, 4) < .8) for (let k = 0; k < 2; k++) add(ICON_IMG.rock, (x + .1 + r(k + 20, 5) * .8) * cw, (y + .35 + r(k + 20, 6) * .55) * cw, cw * (.32 + r(k, 7) * .18));
+      for (let k = 0; k < n; k++) add(ICON_IMG.peak, (x + .15 + r(k, 1) * .7) * cw, (y + .3 + r(k, 2) * .55) * cw, cw * (.7 + r(k, 3) * .35) * ks);
+      if (r(9, 4) < .8) for (let k = 0; k < 2; k++) add(ICON_IMG.rock, (x + .1 + r(k + 20, 5) * .8) * cw, (y + .35 + r(k + 20, 6) * .55) * cw, cw * (.32 + r(k, 7) * .18) * ks);
       continue;
     }
     if (kind === 'ice') continue;
-    if (kind === 'desert' && r(3, 8) < .35) add(ICON_IMG.rock, (x + .3 + r(4, 9) * .4) * cw, (y + .4 + r(5, 9) * .4) * cw, cw * (.3 + r(6, 9) * .12));
+    if (kind === 'desert' && r(3, 8) < .35) add(ICON_IMG.rock, (x + .3 + r(4, 9) * .4) * cw, (y + .4 + r(5, 9) * .4) * cw, cw * (.3 + r(6, 9) * .12) * ks);
     // 식생: 칸마다 0~4그루, 크기와 자리가 달라 겹쳐 보인다
     const n = Math.floor(veg * (vz < 1.5 ? 2.6 : 4.4));  // 멀리서 보면 나무를 줄여 덜 복잡하게 보인다
     for (let k = 0; k < n; k++) {
