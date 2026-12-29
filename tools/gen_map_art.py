@@ -45,6 +45,68 @@ def load_pipe():
     return pipe
 
 
+# 나무 그림 (낱개): 선명한 마젠타 배경에 그린 뒤, 마젠타를 투명으로 바꾼다
+TREES = {
+    'conifer': 'one lone pastel sage green pine tree, tiered triangular conifer shape, small brown trunk, cute flat illustration, centered, single tree only, no circle, no frame, no border',
+    'broad': 'a single pastel mint green round broadleaf tree with a brown trunk, cute flat illustration, centered, single object, no circle, no frame, no border',
+    'bush': 'a single small pastel green round bush, cute flat illustration, centered, single object, no circle, no frame, no border',
+}
+TREE_STYLE = 'solid bright magenta background, flat color, clean outline, soft shading, isolated object, no ground shadow'
+
+
+def key_background(img, tol=40):
+    """가장자리에서 배경색을 찾아 마젠타로 채운다. 나무 안쪽의 같은 색은 건드리지 않는다."""
+    from PIL import ImageDraw
+    im = img.convert('RGB').copy()
+    w, h = im.size
+    pts = [(x, 0) for x in range(0, w, 16)] + [(x, h - 1) for x in range(0, w, 16)] + [(0, y) for y in range(0, h, 16)] + [(w - 1, y) for y in range(0, h, 16)]
+    # 바깥 가장자리와, 원형 바탕 안쪽의 빈 자리(나무 옆)를 시작점으로 삼는다
+    inner = [(int(w * fx), int(h * fy)) for fx, fy in ((.12, .5), (.88, .5), (.2, .25), (.8, .25), (.2, .75), (.8, .75), (.5, .9))]
+    for p in pts + inner:
+        if im.getpixel(p) != (255, 0, 255):
+            ImageDraw.floodfill(im, p, (255, 0, 255), thresh=tol)
+    return im
+
+
+def largest_piece(img):
+    """불투명한 덩어리 중 가장 큰 하나만 남긴다 (여러 그루가 섞여 나온 그림을 한 그루로 줄인다)."""
+    from collections import deque
+    a = np.asarray(img.convert('RGBA')).copy()
+    mask = a[..., 3] > 16
+    h, w = mask.shape
+    seen = np.zeros_like(mask)
+    best, best_n = None, 0
+    for sy in range(0, h, 4):
+        for sx in range(0, w, 4):
+            if not mask[sy, sx] or seen[sy, sx]:
+                continue
+            comp = []
+            q = deque([(sy, sx)]); seen[sy, sx] = True
+            while q:
+                y, x = q.popleft(); comp.append((y, x))
+                for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True; q.append((ny, nx))
+            if len(comp) > best_n:
+                best_n, best = len(comp), comp
+    keep = np.zeros_like(mask)
+    if best:
+        ys, xs = zip(*best); keep[list(ys), list(xs)] = True
+    a[..., 3] = np.where(keep, a[..., 3], 0)
+    return Image.fromarray(a, 'RGBA')
+
+
+def magenta_to_alpha(img):
+    a = np.asarray(img.convert('RGB')).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    magenta = np.minimum(r, b) - g                 # 마젠타일수록 크다
+    alpha = 1 - np.clip((magenta - 60) / 60, 0, 1)
+    out = np.dstack([a, alpha * 255]).astype(np.uint8)
+    im = Image.fromarray(out, 'RGBA')
+    bb = im.getbbox()
+    return im.crop(bb) if bb else im
+
+
 def seamless(img, feather=96):
     """가장자리를 안쪽과 섞어 이음새를 지운다 (거울 대칭보다 자연스럽다)."""
     a = np.asarray(img.convert('RGB')).astype(float)
@@ -63,10 +125,19 @@ def seamless(img, feather=96):
 
 
 def main():
-    names = sys.argv[1:] or list(TILES)
+    names = sys.argv[1:] or list(TILES) + list(TREES)
     os.makedirs(OUT, exist_ok=True)
     pipe = load_pipe()
     for name in names:
+        if name in TREES:
+            t0 = time.time()
+            img = pipe(prompt=TREES[name] + ', ' + TREE_STYLE, negative_prompt=NEG + ', white background, cream background, grove, forest, multiple trees, many trees, pattern, grove, pink, circle, badge, emblem, icon, frame, border, sticker',
+                       width=1024, height=1024, num_inference_steps=28, guidance_scale=6.5).images[0]
+            out = largest_piece(magenta_to_alpha(key_background(img.resize((512, 512), Image.LANCZOS))))
+            os.makedirs(os.path.join(OUT, 'trees'), exist_ok=True)
+            out.save(os.path.join(OUT, 'trees', name + '.png'), optimize=True)
+            print(f'{name}: {time.time() - t0:.1f}s', flush=True)
+            continue
         prompt = TILES[name] + ', ' + STYLE
         t0 = time.time()
         img = pipe(prompt=prompt, negative_prompt=NEG, width=1024, height=1024,

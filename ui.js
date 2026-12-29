@@ -363,6 +363,9 @@ const PROPS = {
   rock: paint64(g => { g.fillStyle = '#9d98b4'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(50, 30); g.lineTo(52, 54); g.fill(); g.fillStyle = '#dcd8ea'; g.beginPath(); g.moveTo(14, 54); g.lineTo(22, 26); g.lineTo(38, 18); g.lineTo(30, 36); g.fill(); })
 };
 let propsCv = null, propsAt = -1e9;
+// 생성한 나무 그림 (tools/gen_map_art.py). 아직 못 읽었으면 코드로 그린 나무를 쓴다.
+const TREE_IMG = {};
+for (const n of ['conifer', 'broad', 'bush']) { const im = new Image(); im.onload = () => { TREE_IMG[n] = im; propsAt = -1e9; dirty = true; }; im.src = 'assets/map/trees/' + n + '.png?v=tree1'; }
 // 나무와 바위는 0.5초마다 한 번만 새로 배치한다(칸 순서대로 그려서 앞뒤가 자연스럽다)
 function propsLayer(w, h) {
   const now = performance.now();
@@ -384,9 +387,10 @@ function propsLayer(w, h) {
     if (e > .08 && e < .44 && r1 < .2 && spr('언덕', 1.1 + r2 * .4, .2)) continue;
     if (pd > .08 && tc > -3 && r1 < pd * .55) {
       if (spr(tc < 8 ? '침엽수' : '활엽수', 1.2 + r1 * .5, .15)) continue;
-      const k = tc < 6 && wet > .45 ? PROPS.conifer : wet > .5 ? PROPS.broad : PROPS.bush;
-      const z = cw * (2.4 + r1 * .9) * (k === PROPS.bush ? .7 : 1);
-      g.drawImage(k, px - z / 2, py - z * .8, z, z);
+      const kind = tc < 6 && wet > .45 ? 'conifer' : wet > .5 ? 'broad' : 'bush';
+      const z = cw * (2.4 + r1 * .9) * (kind === 'bush' ? .7 : 1), im = TREE_IMG[kind];
+      if (im) { const th = z * 1.2, tw = th * im.width / im.height; g.drawImage(im, px - tw / 2, py - th * .8, tw, th); }  // 생성한 나무 그림
+      else g.drawImage(PROPS[kind], px - z / 2, py - z * .8, z, z);
     }
   }
   return propsCv;
