@@ -9,6 +9,17 @@ const lerp = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => x < a ? a :
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const smooth = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+// 값 노이즈 (격자 해시를 부드럽게 보간). x는 W에서 이어지고, 같은 입력이면 항상 같은 값이다.
+function hash2(ix, iy) { let h = (ix * 374761393 + iy * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function vnoise(u, v) {
+  const x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const wx = i => ((i % W) + W) % W;
+  const a = hash2(wx(x0), y0), b = hash2(wx(x0 + 1), y0), cc = hash2(wx(x0), y0 + 1), d = hash2(wx(x0 + 1), y0 + 1);
+  return lerp(lerp(a, b, sx), lerp(cc, d, sx), sy);
+}
+// 세 겹 노이즈: 큰 얼룩, 중간 결, 잔 질감 (0~1)
+function fbm(u, v) { return vnoise(u * .09, v * .09) * .55 + vnoise(u * .23 + 7, v * .23 + 3) * .3 + vnoise(u * .57 + 11, v * .57 + 5) * .15; }
+
 // 칸 좌표(u, v)에서 값을 이어서 읽는다. x는 지구처럼 이어지고, y는 극지에서 멈춘다.
 function bil(a, u, v) {
   let x0 = Math.floor(u); const fx = u - x0; x0 = ((x0 % W) + W) % W; const x1 = (x0 + 1) % W;
@@ -65,7 +76,11 @@ function paint(sim, fast) {
         const wave = Math.sin(px * .55 + py * .33 + t * .18 + Math.sin(py * .5) * 1.6) * .5 + .5;
         c = mix(c, [210, 240, 236], wave * .09 * (1 - depth * .7));
         c = mix(c, [170, 232, 222], (1 - smooth(-.06, 0, e)) * .45);  // 해안 가까운 밝은 물
-        c = mix(c, [246, 252, 250], (1 - smooth(0, .012, Math.abs(e + .008))) * .85);  // 해안 포말 띠
+        const nz = fbm(u, v);
+        c = mix(c, [40, 118, 136], (nz - .5) * .35 * (1 - depth * .5) + .03);  // 깊이 얼룩
+        const caus = Math.abs(Math.sin((u * 1.3 + v * .7) * 3.1 + nz * 6 + t * .05));  // 얕은 물의 빛 그물
+        c = mix(c, [208, 240, 236], Math.pow(caus, 10) * .16 * (1 - depth));
+        c = mix(c, [246, 252, 250], (1 - smooth(0, .012, Math.abs(e + .008 + (nz - .5) * .02))) * .85);  // 해안 포말 띠
         c = mix(c, [226, 240, 244], cl((-6 - tc) / 4) * .9);  // 바다 얼음
         c = mix(c, [120, 166, 96], anoxic * .4);
       } else {
@@ -77,19 +92,20 @@ function paint(sim, fast) {
         base = mix(base, [138, 150, 124], wCold);
         // 큰 얼룩으로 초원 색을 살짝 흔든다
         const patch = Math.sin(u * 1.7 + v * .9) * Math.cos(v * 2.3 - u * .4) * .5 + .5;
-        base = base.map(x => x * (.93 + .1 * patch));
+        const nz = fbm(u, v), fine = vnoise(u * 2.1, v * 2.1);
+        base = base.map(x => x * (.9 + .1 * patch + .14 * (nz - .5)) * (.94 + .12 * fine));
         // 식생이 많을수록 흙색을 덮는다
         c = mix([156, 130, 96], base, cl(pl * 1.5 + .15));
         // 가파른 비탈은 바위로
-        const rock = mix([132, 122, 112], [94, 88, 88], cl(e * 1.2));
+        const rock = mix(mix([132, 122, 112], [94, 88, 88], cl(e * 1.2)), [72, 68, 72], cl((vnoise(u * 3.3, v * 3.3) - .4) * 1.6) * .5);
         c = mix(c, rock, smooth(.05, .12, slope) * smooth(.22, .42, e));
         c = mix(c, rock, smooth(.42, .7, e));
-        c = mix(c, [242, 246, 250], smooth(.7, .95, e) * cl(-tc / 8 + .6));  // 높은 산 눈
+        c = mix(c, [242, 246, 250], smooth(.7, .95, e + (nz - .5) * .08) * cl(-tc / 8 + .6));  // 높은 산 눈
         // 해변 모래와 해안선 그림자
         c = mix(c, [236, 218, 162], smooth(.035, .0, e) * .85);
         c = mix(c, [44, 74, 62], smooth(.025, 0, e) * .18);
         c = mix(c, [226, 236, 240], cl((-6 - tc) / 4) * .92);  // 얼음 대지
-        c = c.map(x => x * (.72 + .5 * shade));
+        c = c.map(x => x * (.66 + .6 * shade));  // 북서쪽 빛, 그림자는 짙게
       }
       if (sc > 0) c = mix(c, [42, 24, 20], cl(sc) * .8);
       if (dim > 0) c = mix(c, [40, 34, 32], dim);
