@@ -427,7 +427,12 @@ function drawClouds(w, h) {
 // 이펙트: 충돌은 충격파와 먼지, 화산은 연기
 const fx = [];
 const FX_LIFE = { impact: 2.6, volcano: 5.2, era: 3.2, war: 1.6, rain: 5, snow: 6, storm: 4.5, typhoon: 6, heat: 5, cold: 5 };
-function addFx(cell, kind, label) { fx.push({ x: cell % W + .5, y: (cell / W | 0) + .5, kind, label, born: performance.now() }); if (fx.length > 24) fx.shift(); }
+function addFx(cell, kind, label) {
+  const x = cell % W + .5, y = (cell / W | 0) + .5, now = performance.now();
+  // 시대 글자는 가까이 있는 것이 이미 떠 있으면 겹치지 않게 건너뛴다 (한 번에 여러 나라가 올라서면 글자가 포개진다)
+  if (kind === 'era' && fx.some(f => f.kind === 'era' && now - f.born < FX_LIFE.era * 1000 && Math.hypot(f.x - x, f.y - y) < 9)) return;
+  fx.push({ x, y, kind, label, born: now }); if (fx.length > 24) fx.shift();
+}
 function pickLand() { for (let k = 0; k < 300; k++) { const i = Math.floor(Math.random() * N); if (sim.elev[i] > 0) return i; } return 0; }
 function drawCivFx(f, p, X, Y, cw) {
   const R = cw * 6, r = k => hash01(k + f.x * 17 + f.y * 31);
