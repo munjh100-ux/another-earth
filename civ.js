@@ -588,12 +588,12 @@ class Civs {
     const S = this.sim, y = this.year;
     const near = r => this.list.filter(c => c.alive && c.cells.some(i => cellDist(i, cell) < r));
     const fx = (dT, dM, r, span) => this.fx.push({ kind, cell, r, dT, dM, until: y + span });
-    if (kind === 'rain') { fx(0, .3, 6, 30); for (const c of near(8)) c.blight = 0; S.add('civ', '비가 내렸습니다', '메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', 2, null, cell); }
-    else if (kind === 'snow') { fx(-10, .1, 6, 40); S.add('civ', '눈이 내렸습니다', '쌓인 눈에 농사가 어려워졌습니다.', 2, null, cell); }
-    else if (kind === 'storm') { let hit = 0; for (const c of near(3)) { const k = Math.floor(c.pop * .08); c.pop -= k; hit += k; } fx(0, .2, 3, 2); S.add('civ', '뇌우가 마을을 때렸습니다', `번개와 강풍에 주민 ${hit}명이 다쳤습니다.`, 3, null, cell); }
-    else if (kind === 'typhoon') { for (const c of near(7)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, 7, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
-    else if (kind === 'warmLocal') { fx(10, 0, 7, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
-    else if (kind === 'coolLocal') { fx(-10, 0, 7, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
+    if (kind === 'rain') { fx(0, .3, 3, 30); for (const c of near(4)) c.blight = 0; S.add('civ', '비가 내렸습니다', '메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', 2, null, cell); }
+    else if (kind === 'snow') { fx(-10, .1, 3, 40); S.add('civ', '눈이 내렸습니다', '쌓인 눈에 농사가 어려워졌습니다.', 2, null, cell); }
+    else if (kind === 'storm') { let hit = 0; for (const c of near(1.5)) { const k = Math.floor(c.pop * .08); c.pop -= k; hit += k; } fx(0, .2, 1.5, 2); S.add('civ', '뇌우가 마을을 때렸습니다', `번개와 강풍에 주민 ${hit}명이 다쳤습니다.`, 3, null, cell); }
+    else if (kind === 'typhoon') { for (const c of near(3.5)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, 3.5, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
+    else if (kind === 'warmLocal') { fx(10, 0, 3.5, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
+    else if (kind === 'coolLocal') { fx(-10, 0, 3.5, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
     else if (kind === 'innovate') {
       const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return false;
       host.research += 60; S.add('civ', `${host.name}에 혁신의 바람이 불었습니다`, '학자와 장인이 새 기술을 앞당겨 찾아냅니다. 연구가 크게 앞섰습니다.', 3, null, host.capital);
