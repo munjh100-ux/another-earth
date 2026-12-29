@@ -719,9 +719,12 @@ function renderCivs(p) {
 // 영웅의 일생: 이름이 나오는 연대기 기록을 모은다
 function heroLifeHtml(h) {
   const ev = sim.log.filter(e => (e.title || '').includes(h.name) || (e.text || '').includes(h.name)).slice(-30).reverse();
-  return `<div class="grp">${esc(h.name)}의 일생</div>` + (ev.length ? ev.map(e => `<div class="hist"><time>${e.year != null ? yearLabel(e.year) : ''}</time><div><b>${esc(e.title)}</b><p>${esc(e.text)}</p></div></div>`).join('') : '<p class="empty">아직 기록이 없습니다.</p>');
+  const host = sim.civ && sim.civ.list.find(c => c.id === h.nation);
+  const goto = host ? `<button class="card-btn" data-goto="${host.id}">${esc(host.name)} 문명 보기</button>` : '';
+  return goto + `<div class="grp">${esc(h.name)}의 일생</div>` + (ev.length ? ev.map(e => `<div class="hist"><time>${e.year != null ? yearLabel(e.year) : ''}</time><div><b>${esc(e.title)}</b><p>${esc(e.text)}</p></div></div>`).join('') : '<p class="empty">아직 기록이 없습니다.</p>');
 }
 $('pane').onclick = e => {
+  const gt = e.target.closest('[data-goto]'); if (gt) { nationSel = +gt.dataset.goto; tab = 'civ'; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === 'civ'); $('pane').scrollTop = 0; renderPane(); return; }
   const hc = e.target.closest('[data-hid]'); if (hc) { const id = +hc.dataset.hid; heroSel = heroSel === id ? null : id; renderPane(); return; }
   const cd = e.target.closest('[data-card]'); if (cd) { saveCard(+cd.dataset.card); return; }
   if (e.target.closest('[data-oracle]')) { logOracle = !logOracle; $('pane').scrollTop = 0; renderPane(); return; }
