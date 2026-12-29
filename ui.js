@@ -128,17 +128,21 @@ function drawCivs(w) {
   }
   mx.lineWidth = Math.max(1.6, 1.8 * dpr);  // 국경선: 다른 나라나 바다와 닿은 변만
   for (const c of L) {
-    const on = c.id === nationSel;  // 문명 탭에서 고른 나라는 국경을 굵게, 밝게 그린다
-    mx.strokeStyle = on ? `hsl(${c.hue | 0}, 90%, 62%)` : `hsl(${c.hue | 0}, 70%, 30%)`; mx.lineWidth = on ? Math.max(3, 3.2 * dpr) : Math.max(1.6, 1.8 * dpr); mx.beginPath();
-    for (const i of c.cells) {
-      const x = (i % W) * cw, y = ((i / W) | 0) * cw;
-      const up = i >= W ? i - W : -1, dn = i < N - W ? i + W : -1, lf = i % W ? i - 1 : i + W - 1, rt = i % W === W - 1 ? i - W + 1 : i + 1;
-      if (up < 0 || own[up] !== c.id) { mx.moveTo(x, y); mx.lineTo(x + cw, y); }
-      if (dn < 0 || own[dn] !== c.id) { mx.moveTo(x, y + cw); mx.lineTo(x + cw, y + cw); }
-      if (own[lf] !== c.id) { mx.moveTo(x, y); mx.lineTo(x, y + cw); }
-      if (own[rt] !== c.id) { mx.moveTo(x + cw, y); mx.lineTo(x + cw, y + cw); }
-    }
-    mx.stroke();
+    const on = c.id === nationSel;  // 문명 탭에서 고른 나라는 국경을 굵게 그린다
+    const edges = () => {  // 다른 나라나 바다와 닿은 변만 그린다
+      mx.beginPath();
+      for (const i of c.cells) {
+        const x = (i % W) * cw, y = ((i / W) | 0) * cw;
+        const up = i >= W ? i - W : -1, dn = i < N - W ? i + W : -1, lf = i % W ? i - 1 : i + W - 1, rt = i % W === W - 1 ? i - W + 1 : i + 1;
+        if (up < 0 || own[up] !== c.id) { mx.moveTo(x, y); mx.lineTo(x + cw, y); }
+        if (dn < 0 || own[dn] !== c.id) { mx.moveTo(x, y + cw); mx.lineTo(x + cw, y + cw); }
+        if (own[lf] !== c.id) { mx.moveTo(x, y); mx.lineTo(x, y + cw); }
+        if (own[rt] !== c.id) { mx.moveTo(x + cw, y); mx.lineTo(x + cw, y + cw); }
+      }
+    };
+    // 두 겹: 어두운 바탕선 위에 밝은 나라 색 선을 올려, 바다·숲·산 어디서든 잘 보인다
+    mx.strokeStyle = 'rgba(8,10,14,.92)'; mx.lineWidth = (on ? 5 : 3.8) * dpr; edges(); mx.stroke();
+    mx.strokeStyle = on ? '#ffffff' : `hsl(${c.hue | 0}, 100%, 74%)`; mx.lineWidth = (on ? 2.8 : 1.9) * dpr; edges(); mx.stroke();
   }
   mx.lineWidth = Math.max(1.6, 1.8 * dpr);
   // 교역로: 두 수도를 잇는 금색 점선 (지구가 둥글어 가장 가까운 쪽으로 잇는다)
@@ -254,13 +258,11 @@ function flatColor(i) {
 }
 function cellColor(i) {
   const e = sim.elev[i], t = sim.temp[i], sea = e < 0;
-  if (layer === 'temp') { const v = (t - 14) / 34; return v < 0 ? mix(GRAY, BLUE, cl(-v)) : mix(GRAY, RED, cl(v)); }
   let c;
   if (sea) c = mix([72, 134, 150], [22, 52, 74], cl(-e * 1.6));
   else { c = mix([146, 118, 90], [104, 92, 84], cl(e * 1.3)); const g = cl(sim.veg[i] * 1.7); c = mix(c, sim.moist[i] > .5 ? [62, 112, 62] : [128, 134, 70], g); }
   if (t < -6) c = mix(c, [226, 236, 238], cl((-6 - t) / 5) * .92);
   if (sim.scar[i] > 0) c = mix(c, [42, 24, 20], sim.scar[i] * .8);
-  if (layer === 'life') return mix([24, 34, 39], [120, 214, 200], Math.sqrt(cl(sim.veg[i] / 1.0)));  // 식생 층
   if (sim.dim > 0) c = mix(c, [40, 34, 32], cl(sim.dim * .5));
   return c;
 }
@@ -607,7 +609,7 @@ function setView(v) {
 $('views').onclick = e => { const v = e.target.dataset.v; if (v) setView(v); };
 function setLayer(l) {
   layer = l; for (const b of $('layers').children) b.classList.toggle('on', b.dataset.l === l); dirty = true;
-  $('legend').innerHTML = l === 'temp' ? '-20°C<i style="background:linear-gradient(90deg,#3987e5,#4b5052,#e66767)"></i>48°C' : l === 'life' ? '적음<i style="background:linear-gradient(90deg,#24342a,#78c46a)"></i>많음' : '';
+  $('legend').innerHTML = '';
 }
 $('again').onclick = () => start(sim.seed); $('fresh').onclick = () => start(newSeed());
 $('seed').onchange = () => start(parseInt($('seed').value, 10) || newSeed());
