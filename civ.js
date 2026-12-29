@@ -267,7 +267,12 @@ class Civs {
     if (this.year >= END_YEAR && !this.futureSeen) { this.futureSeen = true; S.add('civ', `서기 ${END_YEAR}년, 이후의 세계가 시작됩니다`, '관찰은 끝나지 않습니다. 이제부터는 아무도 결과를 모릅니다.', 4); }
   }
   // 서기 2000년 이후의 시나리오. 10년마다 확률적으로 하나씩 일어난다.
+  // 서기 2000년 이후: AI 봇들이 10년마다 행동을 골라 미래를 굴린다 (FutureBot). 시나리오가 끝나면 게임이 끝난다.
   future() {
+    if (!this.bot) this.bot = new FutureBot(this);
+    this.bot.tick();
+  }
+  legacyFuture() {
     if (this.R() > .12) return;
     const S = this.sim, L = this.list.filter(c => c.alive), pick = a => a[Math.floor(this.R() * a.length)];
     const tag = t => '[이후] ' + t, kind = pick(['colony', 'climate', 'signal', 'unify', 'boom']);
@@ -298,6 +303,108 @@ class Civs {
     return true;
   }
 }
+// ---- 미래 시뮬레이션 (AI 봇) ----
+// 다섯 정책 봇이 매 10년 행동 하나를 함께 고른다. 행동은 세계 상태(기후, 전쟁, 인공지능, 유전자, 우주, 민심)를 바꾸고,
+// 상태가 한계를 넘으면 시나리오가 끝난다. 시나리오는 발전, 진화, 멸망 중 하나로 정해진다.
+const FUTURE_ACTIONS = {
+  space: { name: '우주 개척', desc: '달과 화성에 기지를 세웁니다' },
+  green: { name: '재생에너지', desc: '화석 연료를 줄이고 기후를 안정시킵니다' },
+  ai: { name: '인공지능 연구', desc: '기계 지능을 키웁니다' },
+  arms: { name: '군비 확장', desc: '무기를 늘려 힘을 과시합니다' },
+  genome: { name: '유전자 편집', desc: '인간의 몸과 마음을 바꾸는 기술을 연구합니다' },
+  peace: { name: '국제 협약', desc: '무기를 줄이고 나라 사이의 신뢰를 쌓습니다' },
+};
+const FUTURE_BOTS = [
+  { name: '발전파', w: { space: 4, ai: 1, genome: 1, green: 0, arms: 0, peace: 0 } },
+  { name: '생태파', w: { green: 3, peace: 2, space: -1, ai: 0, genome: 0, arms: -1 } },
+  { name: '군사파', w: { arms: 4, ai: 0, space: 0, peace: -2, green: -1, genome: 0 } },
+  { name: '기술파', w: { ai: 2, genome: 2, space: 2, green: 0, arms: 0, peace: 0 } },
+  { name: '평화파', w: { peace: 3, green: 1, arms: -2, ai: -1, space: 0, genome: 0 } },
+];
+const FUTURE_END = 12000;  // 이 연도까지 끝나지 않으면 '미정'으로 관찰을 마친다
+const ENDINGS = {
+  climate: { title: '기후가 무너졌습니다', text: '바다와 대기가 되돌릴 수 없이 뜨거워져 문명이 사라졌습니다.', good: false },
+  war: { title: '대전쟁이 모든 것을 삼켰습니다', text: '무기가 땅을 덮어 문명이 스스로 사라졌습니다.', good: false },
+  decline: { title: '문명이 조용히 쇠퇴했습니다', text: '사람이 줄어 도시가 비었고, 생명은 다시 자라기 시작했습니다.', good: false },
+  ai: { title: '기계 지능이 문명을 이어받았습니다', text: '인공지능이 스스로 판단하며 인류의 역할을 넘겨받았습니다.', good: null },
+  post: { title: '인류가 새로운 종으로 진화했습니다', text: '유전자 편집이 몸과 마음을 바꾸어, 더 이상 옛 인류가 아닙니다.', good: null },
+  space: { title: '다행성 문명이 시작되었습니다', text: '달과 화성, 우주 정거장에 사람들이 살아갑니다.', good: true },
+  peace: { title: '평화로운 번영이 이어졌습니다', text: '전쟁 없이 기후를 지키며 오래 평화를 누립니다.', good: true },
+  horizon: { title: '미래는 아직 정해지지 않았습니다', text: `서기 ${FUTURE_END}년까지 지켜보았습니다. 이야기는 계속될 수 있습니다.`, good: null },
+};
+class FutureBot {
+  constructor(civ) {
+    this.civ = civ; this.S = civ.sim; this.done = false; this.ending = null; this.tally = {};
+    const L = civ.list.filter(c => c.alive), pop = L.reduce((a, c) => a + c.pop, 0);
+    const stab = L.length ? L.reduce((a, c) => a + c.stab, 0) / L.length : 50, top = Math.max(0, ...L.map(c => c.tech));
+    this.w = { pop, climate: cl((this.S.co2 || 10) * 2.5, 10, 60), war: 20, ai: 0, genome: 0, space: top >= 6 ? 15 : 0, stab };
+  }
+  tick() {
+    if (this.done) return;
+    const act = this.vote();
+    this.apply(act); this.drift();
+    this.tally[act] = (this.tally[act] || 0) + 1;
+    if (this.civ.year % 50 === 0) this.report(act);
+    this.check();
+  }
+  vote() {
+    const w = this.w, score = {}, R = () => this.civ.R();
+    for (const k of Object.keys(FUTURE_ACTIONS)) score[k] = 0;
+    for (const bot of FUTURE_BOTS) for (const k of Object.keys(FUTURE_ACTIONS)) score[k] += (bot.w[k] || 0) + (R() - .5) * 3;
+    if (w.climate > 55) score.green += 2;  // 기후가 나빠지면 생태파의 목소리가 커진다
+    if (w.war > 55) score.peace += 2;
+    if (w.stab < 35) score.peace += 1;
+    // 같은 정책이 연달아 뽑히면 사회가 질린다: 최근 네 번 안에 나온 정책은 점수가 깎인다
+    for (const k of this.recent || []) score[k] -= 1.5;
+    const pick = Object.keys(score).reduce((a, b) => score[b] > score[a] ? b : a);
+    this.recent = [...(this.recent || []), pick].slice(-4);
+    return pick;
+  }
+  apply(k) {
+    const w = this.w;
+    if (k === 'space') { w.space += 2 + this.civ.R() * 2; w.pop *= 1.01; w.climate += 1; w.stab += 1; }
+    else if (k === 'green') { w.climate -= 4; w.pop *= .995; }
+    else if (k === 'ai') { w.ai += 3; w.stab -= 1; w.war += .5; }
+    else if (k === 'arms') { w.war += 4; w.ai += 1; w.stab -= 1; }
+    else if (k === 'genome') { w.genome += 4; w.stab -= 2; }
+    else if (k === 'peace') { w.war -= 5; w.stab += 2; w.ai -= 1; }
+  }
+  drift() {
+    const w = this.w;
+    w.climate += .6 + w.pop / 20000;  // 사람이 많을수록 기후에 주는 부담이 커진다
+    w.pop *= 1.003 - Math.max(0, w.climate - 60) / 400 * .05;  // 기후가 60을 넘으면 인구가 줄기 시작한다
+    w.war += .3 + (w.stab < 40 ? .5 : 0);
+    if (w.stab > 30) w.ai += .1;
+    w.genome += .2;
+    w.stab += (60 - w.stab) * .05 - (w.climate > 70 ? 1 : 0);
+    w.climate = cl(w.climate, 0, 100); w.war = cl(w.war, 0, 100); w.ai = cl(w.ai, 0, 100); w.genome = cl(w.genome, 0, 100); w.space = cl(w.space, 0, 100); w.stab = cl(w.stab, 0, 100);
+  }
+  check() {
+    const w = this.w, y = this.civ.year;
+    let key = null;
+    if (w.climate >= 100) key = 'climate';
+    else if (w.war >= 100) key = 'war';
+    else if (w.ai >= 100) key = 'ai';
+    else if (w.genome >= 100) key = 'post';
+    else if (w.space >= 100 && w.climate < 80 && w.war <= 40) key = 'space';  // 기후가 나쁘거나 전쟁 중이면 우주 이주는 끝까지 가지 못한다
+    else if (w.pop < 2 || w.stab <= 3) key = 'decline';
+    else if (w.war <= 2 && w.stab >= 90 && w.climate < 35 && y >= 6000) key = 'peace';
+    else if (y >= FUTURE_END) key = 'horizon';
+    if (key) this.finish(key);
+  }
+  report(act) {
+    const L = this.civ.list.filter(c => c.alive), c = L[0];
+    if (!c) return;
+    this.S.add('civ', `[미래 ${this.civ.year}] ${FUTURE_ACTIONS[act].name}`, `${FUTURE_BOTS.length}개 정책 봇이 의견을 모아 "${FUTURE_ACTIONS[act].name}"을(를) 택했습니다. ${FUTURE_ACTIONS[act].desc}.`, 2, null, c.capital);
+  }
+  finish(key) {
+    this.done = true; this.ending = key;
+    const E = ENDINGS[key];
+    this.S.add('civ', `[미래] ${E.title}`, E.text, 4, null, (this.civ.list.find(c => c.alive) || { capital: 0 }).capital);
+    this.S.over = true; this.S.endReason = 'future:' + key;
+  }
+}
+Civs.FUTURE_ACTIONS = FUTURE_ACTIONS; Civs.ENDINGS = ENDINGS; Civs.FUTURE_BOTS = FUTURE_BOTS;
 Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
 Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
 if (typeof window !== 'undefined') window.Civs = Civs;

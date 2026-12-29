@@ -872,13 +872,19 @@ function achHtml() {
   const list = achievements(), n = list.filter(a => a.ok).length;
   return `<div class="ach-head">업적 ${n} / ${list.length}</div><div class="ach">${list.map(a => `<div class="${a.ok ? '' : 'off'}"><b>${a.ok ? '✓ ' : ''}${a.name}</b><small>${a.desc}</small></div>`).join('')}</div>`;
 }
+// 미래 시나리오 요약: 어떤 결말이었고, 봇들이 어떤 정책을 얼마나 골랐는지
+function futureHtml() {
+  const f = sim.civ && sim.civ.bot; if (!f || !f.ending) return '';
+  const E = Civs.ENDINGS[f.ending], rows = Object.entries(f.tally).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div><b>${Civs.FUTURE_ACTIONS[k].name}</b><small>${n}번 선택</small></div>`).join('');
+  return `<div class="ach-head">미래 시나리오 · ${esc(E.title)}</div><p style="font-size:12px;margin:4px 0 8px">${esc(E.text)} 정책 결정 ${Object.values(f.tally).reduce((a, b) => a + b, 0)}번.</p><div class="ach">${rows}</div>`;
+}
 function showEnd(kind) {
   ended = kind; const d = $('end'), s = sim.sapient, done = sim.over;
   const big = sim.log.filter(e => e.type === 'mass').length, common = `<p>${sim.all.length.toLocaleString()}종이 태어나 ${sim.extinctCount.toLocaleString()}종이 사라졌습니다. 대멸종은 ${big}번, 당신의 개입은 ${sim.interventions}번이었습니다.</p>`;
   if (kind === 'sapient') {
     const line = ancestry(s), items = line.filter(a => a.gained.length || !a.parent).map(a => ({ t: a.born, x: a.parent ? `${a.name}이(가) ${a.gained.join(', ')}을(를) 얻음` : `공통 조상 ${a.name} 탄생` })).concat(sim.log.filter(e => e.type === 'mass').map(e => ({ t: e.t, x: `${e.title}에서 살아남음 (${(e.text.match(/원인: ([^.]+)/) || [])[1]})` }))).sort((a, b) => a.t - b.t);
     d.innerHTML = `<h2>이번 지구의 주인은 ${esc(s.kind)}</h2><p>지구 나이 ${age(s.born)} 년에 태어난 <b>${esc(josa(s.name + '이(가)'))}</b> 불을 피웠습니다.</p><ol>${items.map(i => `<li>${age(i.t)} 년: ${esc(josa(i.x))}</li>`).join('')}</ol>${common}<p>문명은 다음 단계에서 이어집니다.</p><div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">계속 지켜보기</button></div>`; d.prepend(canv(s, 260));
-  } else { const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${s ? `${esc(s.name)}의 후손이 문명을 이뤘습니다.` : '이번 지구에서는 끝내 지성이 나타나지 않았습니다.'}</p>${civLine}${c ? timeline(c) : ''}${c ? wonderHtml() + achHtml() : ''}${common}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`; }
+  } else { const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${s ? `${esc(s.name)}의 후손이 문명을 이뤘습니다.` : '이번 지구에서는 끝내 지성이 나타나지 않았습니다.'}</p>${civLine}${c ? timeline(c) : ''}${c ? futureHtml() + wonderHtml() + achHtml() : ''}${common}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`; }
   d.showModal();
 }
 $('end').onclick = e => { const a = e.target.dataset.a; if (a === 'new') start(newSeed()); if (a === 'on') $('end').close(); };
