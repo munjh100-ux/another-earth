@@ -1,0 +1,5 @@
+# 큰 생성 모델과 가상환경은 저장소에 넣지 않는다 (용량이 수 GB)
+tools/.venv/
+tools/models/
+tools/__pycache__/
+.claude/

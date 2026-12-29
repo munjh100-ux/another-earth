@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>이펙트 미리보기</title>
+<style>body{margin:0;background:#1d2a2a;color:#ddd;font:14px sans-serif} canvas{display:block;margin:6px;background:#5f9d8c;image-rendering:auto} .row{display:flex;flex-wrap:wrap}</style>
+</head><body>
+<div class="row" id="row"></div>
+<script>
+// 테스트 전용: ui.js의 운석·화산 그리기 함수 원문을 그대로 꺼내 쓴다 (화면 루프 없이 시간대별 장면을 본다)
+(async () => {
+  const src = await (await fetch('../ui.js', { cache: 'no-store' })).text();
+  const a = src.indexOf('// 부드러운 연기 덩이'), b = src.indexOf('function drawFx(w)');
+  if (a < 0 || b < 0) { document.body.append('ui.js 함수 위치를 찾지 못했습니다'); return; }
+  const body = src.slice(a, b);
+  const hash01 = id => { let h = Math.imul(id | 0, 2654435761) >>> 0; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+  const make = new Function('hash01', 'mx', body + '\nreturn { drawImpact, drawVolcano };');
+  const CW = 30;  // 한 칸을 86px로 확대해 본다 (지도에서 확대했을 때에 해당)
+  const seq = (name, life, times, fn) => {
+    const row = document.getElementById('row');
+    for (const t of times) {
+      const c = document.createElement('canvas'); c.width = 9 * CW; c.height = 6 * CW; row.append(c);
+      const mx = c.getContext('2d'); mx.fillStyle = '#5f9d8c'; mx.fillRect(0, 0, c.width, c.height);
+      mx.fillStyle = 'rgba(0,0,0,.6)'; mx.font = '14px sans-serif'; mx.fillText(name + ' ' + t.toFixed(2) + 's', 6, 16);
+      const f = { x: 4.5, y: 3.5, kind: name, born: 0 };
+      const X = f.x * CW, Y = f.y * CW;
+      const fns = make(hash01, mx);
+      if (name === 'impact') fns.drawImpact(f, t, life, X, Y, CW);
+      else fns.drawVolcano(f, t, life, X, Y, CW);
+    }
+  };
+  seq('impact', 2.6, [0.25, 0.5, 0.6, 0.75, 0.95, 1.3, 1.9, 2.4], null);
+  seq('volcano', 5.2, [0.5, 1.5, 2.5, 3.5, 4.5, 5.0], null);
+})();
+</script>
+</body></html>

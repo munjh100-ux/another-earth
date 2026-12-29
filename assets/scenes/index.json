@@ -1,0 +1,42 @@
+{
+  "war": [
+    "war_a.png",
+    "war_b.png"
+  ],
+  "build": [
+    "build_a.png",
+    "build_b.png"
+  ],
+  "plague": [
+    "plague_a.png",
+    "plague_b.png"
+  ],
+  "famine": [
+    "famine_a.png",
+    "famine_b.png"
+  ],
+  "festival": [
+    "festival_a.png",
+    "festival_b.png"
+  ],
+  "storm": [
+    "storm_a.png",
+    "storm_b.png"
+  ],
+  "rain": [
+    "rain_a.png",
+    "rain_b.png"
+  ],
+  "snow": [
+    "snow_a.png",
+    "snow_b.png"
+  ],
+  "life": [
+    "life_a.png",
+    "life_b.png"
+  ],
+  "ruin": [
+    "ruin_a.png",
+    "ruin_b.png"
+  ]
+}

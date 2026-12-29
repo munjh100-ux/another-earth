@@ -1,0 +1,242 @@
+/* 문명 단계. 지성 생명체의 후손들이 땅을 나누고, 식량을 얻고, 기술을 발전시키고, 싸우고, 무너진다.
+   한 번의 틱 = 10년. 연도 year는 음수가 기원전이다. 기상·기온 개입은 power()에서 처리한다. */
+(function () {
+'use strict';
+const W = 72, H = 36, N = W * H;
+const ERAS = ['석기', '농경', '청동기', '철기', '중세', '산업', '우주'];
+// 세계 불가사의: 시대와 인구 기준을 넘긴 나라가 가끔 완성한다. 전 세계에서 한 번씩만 세워진다.
+const WONDERS = [
+  { k: 'pyramid', name: '거대한 신전', tech: 1, pop: 80, text: '수많은 일꾼이 돌을 날라 신전을 세웠습니다.' },
+  { k: 'wall', name: '긴 성벽', tech: 2, pop: 150, text: '적의 침입을 막으려고 성벽이 땅을 따라 이어집니다.' },
+  { k: 'library', name: '대도서관', tech: 3, pop: 250, text: '두루마리와 기록이 모여 지식이 쌓입니다.' },
+  { k: 'cathedral', name: '대성당', tech: 4, pop: 400, text: '높은 첨탑이 도시의 중심에 솟았습니다.' },
+  { k: 'observatory', name: '천문대', tech: 5, pop: 600, text: '별을 관측하며 하늘의 규칙을 기록합니다.' },
+  { k: 'station', name: '우주 정거장', tech: 6, pop: 800, text: '지구 궤도에 사람이 머무는 거처가 생겼습니다.' },
+];
+const THRESH = [90, 260, 620, 1400, 3400, 50000];   // 시대별 누적 연구량
+const END_YEAR = 2000;
+const SYL1 = ['아', '베', '카', '뮤', '소', '테', '라', '네', '우', '파', '케', '오', '시', '도'];
+const SYL2 = ['르', '키', '논', '멘', '스', '칸', '다', '룬', '베', '라', '텔', '모'];
+const cl = (x, a, b) => x < a ? a : x > b ? b : x;
+function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
+function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
+
+class Civs {
+  constructor(sim) {
+    this.sim = sim; sim.civ = this;
+    this.year = -6000; this.list = []; this.nextId = 1; this.fx = [];
+    this.owner = new Int16Array(N); this.names = new Set();
+    this.found();
+  }
+  R() { return this.sim.rng(); }
+  name() {
+    for (let k = 0; k < 100; k++) {
+      const n = SYL1[Math.floor(this.R() * SYL1.length)] + SYL2[Math.floor(this.R() * SYL2.length)] + (this.R() < .5 ? '국' : '족');
+      if (!this.names.has(n)) { this.names.add(n); return n; }
+    }
+    return '무명' + this.nextId;
+  }
+  // 기상·기온 효과의 합
+  dT(i) { let s = 0; for (const f of this.fx) { const d = cellDist(i, f.cell); if (d < f.r) s += f.dT * (1 - d / f.r); } return s; }
+  dM(i) { let s = 0; for (const f of this.fx) { const d = cellDist(i, f.cell); if (d < f.r) s += f.dM * (1 - d / f.r); } return s; }
+  claim(c, i) { if (this.owner[i] || this.sim.elev[i] <= 0) return false; this.owner[i] = c.id; c.cells.push(i); return true; }
+  create(cell, pop) {
+    const c = { id: this.nextId++, name: this.name(), hue: this.R() * 360, pop, stock: 0, tech: 0, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
+    this.list.push(c); this.claim(c, cell); return c;
+  }
+  // 집 근처 땅을 n칸까지 넓힌다
+  fill(c, n) {
+    for (let tries = 0; c.cells.length < n && tries < 200; tries++) {
+      const i = c.cells[Math.floor(this.R() * c.cells.length)];
+      const nb = nbs(i); this.claim(c, nb[Math.floor(this.R() * nb.length)]);
+    }
+  }
+  found() {
+    const S = this.sim, s = S.sapient, home = s.home, cands = [];
+    for (let i = 0; i < N; i++) if (S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) { const d = cellDist(i, home); if (d < 16) cands.push([d + this.R() * 3, i]); }
+    cands.sort((a, b) => a[0] - b[0]);
+    const picks = [];
+    for (const [, i] of cands) { if (picks.length >= 3) break; if (picks.every(p => cellDist(p, i) > 7)) picks.push(i); }
+    if (!picks.length) { S.over = true; S.endReason = 'civ_fall'; return; }
+    for (const p of picks) { const c = this.create(p, 24); this.fill(c, 12); }
+    S.add('civ', '문명의 시작', `${s.name}의 후손들이 ${picks.length}개의 부족을 이뤘습니다. 불과 도구가 세상을 바꾸기 시작합니다.`, 4, s, picks[0]);
+  }
+  tick() {
+    if (this.sim.over) return;
+    this.year += 10;
+    this.sim.energy = Math.min(100, this.sim.energy + .3);
+    this.fx = this.fx.filter(f => f.until > this.year);
+    for (const c of this.list) if (c.alive) this.grow(c);
+    this.diplomacy();
+    this.tradeTick();
+    for (const c of this.list) if (c.alive) this.events(c);
+    // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
+    if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); if (c.hist.length > 150) c.hist.shift(); }
+    if (this.year >= END_YEAR) this.future();
+    this.checkEnd();
+  }
+  grow(c) {
+    const S = this.sim;
+    c.cells = c.cells.filter(i => this.owner[i] === c.id && S.elev[i] > 0);
+    if (!c.cells.length) return this.collapse(c, '영토를 모두 잃었습니다');
+    if (this.owner[c.capital] !== c.id) c.capital = c.cells[0];
+    // 식량 생산: 기온·물·식생이 맞을수록, 기술이 높을수록 많이 거둔다
+    let yld = 0;
+    for (const i of c.cells) {
+      const t = S.temp[i] + this.dT(i), m = S.moist[i] + this.dM(i);
+      const climate = Math.max(0, 1 - ((t - 18) / 18) ** 2), water = cl(m * 1.4, 0, 1), plant = cl(S.bio[2][i] * 2.2 + .2, 0, 1);
+      yld += (.15 + .85 * climate) * (.25 + .75 * water) * (.4 + .6 * plant) * (1 + c.tech * .35) * (c.blight > 0 ? .5 : 1);
+    }
+    const cap = c.cells.length * 14 * (1 + c.tech * .4);
+    c.stock = Math.min(c.pop * 3, c.stock + yld * 1.2 - c.pop * .115);
+    if (c.stock < 0) { c.pop *= .93; c.stock = 0; } else c.pop *= c.pop > cap ? .95 : 1.012;
+    if (c.pop > c.peak) c.peak = c.pop;
+    if (c.pop < 3) return this.collapse(c, '인구가 줄어 사라졌습니다');
+    // 기술 연구
+    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1);
+    if (c.tech < 6 && c.research >= THRESH[c.tech]) {
+      c.research -= THRESH[c.tech]; c.tech++;
+      S.add('civ', `${c.name}이(가) ${ERAS[c.tech]} 시대에 들어섰습니다`, `${ERAS[c.tech]} 기술이 퍼지며 마을이 커집니다.`, c.tech === 6 ? 4 : 2, null, c.capital);
+    }
+    c.blight = Math.max(0, c.blight - 1); c.golden = Math.max(0, c.golden - 1);
+    // 민심: 먹을 것이 있고 평화로우면 안정되고, 굶주리면 불안해진다
+    const target = 55 + (c.stock > 0 ? 15 : -25) - (c.blight > 0 ? 10 : 0) - (c.pop > cap ? 10 : 0) + (c.golden > 0 ? 8 : 0);
+    c.stab = cl(c.stab + (target - c.stab) * .12, 0, 100);
+    c.unrest = c.stab < 25 ? c.unrest + 1 : Math.max(0, c.unrest - 2);
+    if (c.unrest > 10 && c.cells.length > 5 && this.R() < .08) this.civilWar(c);
+    if (c.stab < 15 && c.unrest > 15 && this.R() < .08) return this.collapse(c, '내분으로 무너졌습니다');
+    if (c.pop > cap * .7 && this.R() < .3) this.expand(c);
+  }
+  expand(c) {
+    const S = this.sim, opts = [];
+    for (const i of c.cells) for (const j of nbs(i)) if (!this.owner[j] && S.elev[j] > 0 && S.temp[j] > -4) opts.push(j);
+    if (opts.length) this.claim(c, opts[Math.floor(this.R() * opts.length)]);
+  }
+  civilWar(c) {
+    c.unrest = 0;
+    const half = c.cells.filter((_, k) => k % 2 === 1);
+    if (half.length < 2) return;
+    const n = this.create(half[0], c.pop * .4);
+    n.cells = []; for (const i of half) { this.owner[i] = n.id; n.cells.push(i); } n.capital = half[0];
+    c.cells = c.cells.filter(i => this.owner[i] === c.id); c.pop *= .6;
+    this.sim.add('civ', `${c.name}에서 내전`, `${c.name}이(가) 둘로 갈라졌습니다. 새 나라는 ${n.name}입니다.`, 3, null, half[0]);
+  }
+  collapse(c, why) {
+    if (!c.alive) return;
+    c.alive = false; c.died = this.year;
+    for (const i of c.cells) if (this.owner[i] === c.id) this.owner[i] = 0;
+    c.cells = [];
+    this.sim.add('civ', `${c.name} 멸망`, `${why}.`, 4, null, c.capital);
+  }
+  border(c, otherId) { const out = []; for (const i of c.cells) for (const j of nbs(i)) if (this.owner[j] === otherId) { out.push(i); break; } return out; }
+  // 교역로: 가깝고 서로 떨어져 사는 두 나라가 길을 열면 양쪽 연구가 빨라진다. 국경이 맞닿거나 나라가 무너지면 끊긴다.
+  gap(i, j) {
+    const dx = Math.abs((i % W) - (j % W)), dy = Math.abs(((i / W) | 0) - ((j / W) | 0));
+    return Math.min(dx, W - dx) + Math.min(dy, H - dy);
+  }
+  tradeTick() {
+    const S = this.sim, R = this.routes = this.routes || [], alive = id => this.list.find(c => c.id === id && c.alive);
+    for (let k = R.length - 1; k >= 0; k--) {
+      const r = R[k], A = alive(r.a), B = alive(r.b);
+      if (!A || !B || this.border(A, B.id).length) {
+        R.splice(k, 1);
+        if (A && B) S.add('civ', `${A.name}과 ${B.name}의 교역로가 끊겼습니다`, '국경이 맞닿거나 나라가 무너져 길이 막혔습니다.', 2, null, A.capital);
+        continue;
+      }
+      A.research += .8; B.research += .8; A.stock += .5; B.stock += .5;
+    }
+    for (let a = 0; a < this.list.length; a++) for (let b = a + 1; b < this.list.length; b++) {
+      const A = this.list[a], B = this.list[b];
+      if (!A.alive || !B.alive || A.stab < 40 || B.stab < 40 || A.pop < 60 || B.pop < 60 || A.tech < 1 || B.tech < 1 || this.gap(A.capital, B.capital) > 12) continue;
+      if (R.some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id))) continue;
+      if (R.filter(r => r.a === A.id || r.b === A.id).length >= 2 || R.filter(r => r.a === B.id || r.b === B.id).length >= 2) continue;
+      if (this.border(A, B.id).length || this.R() > .02) continue;
+      R.push({ a: A.id, b: B.id, year: this.year }); this.tradeFormed = (this.tradeFormed || 0) + 1;
+      S.add('civ', `${A.name}과 ${B.name} 사이에 교역로가 열렸습니다`, '사신과 상인이 오가며 두 나라의 지식이 함께 자랍니다.', 2, null, A.capital);
+    }
+  }
+  diplomacy() {
+    const L = this.list.filter(c => c.alive);
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b];
+      if (!A.alive || !B.alive || !this.border(A, B.id).length) continue;
+      // 민심이 흔들리거나 식량이 떨어지면 전쟁이 잦아진다
+      const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
+      if (this.R() < .004 * p) this.battle(A, B);
+    }
+  }
+  battle(A, B) {
+    // 나라 쌍마다 전쟁 기록을 남겨 외교 화면이 지난 충돌을 보여 줄 수 있게 한다
+    this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year;
+    const sa = A.pop * (1 + A.tech * .3) * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * (.7 + this.R() * .6);
+    const w = sa >= sb ? A : B, l = w === A ? B : A;
+    const taken = this.border(l, w.id).slice(0, 4);
+    l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
+    for (const i of taken) { this.owner[i] = w.id; w.cells.push(i); }
+    l.cells = l.cells.filter(i => this.owner[i] === l.id);
+    this.sim.add('civ', `${w.name}과 ${l.name}의 전쟁`, `${w.name}이(가) 이겨 국경 ${taken.length}곳을 차지했습니다. ${l.name}의 인구가 크게 줄었습니다.`, 3, null, taken[0] ?? w.capital);
+    this.sim.log[this.sim.log.length - 1].fx = 'war'; this.sim.log[this.sim.log.length - 1].level = 2;
+    if (!l.cells.length) this.collapse(l, '전쟁에서 져서 땅을 모두 잃었습니다');
+  }
+  // 나라가 기준을 넘기면 아직 아무도 세우지 않은 불가사의를 가끔 완성한다 (한 번에 한 개)
+  tryWonder(c) {
+    if (!this.wonderBuilt) this.wonderBuilt = {};
+    for (const w of WONDERS) {
+      if (this.wonderBuilt[w.k] || c.tech < w.tech || c.pop < w.pop || this.R() > .08) continue;
+      this.wonderBuilt[w.k] = { by: c.id, name: c.name, year: this.year };
+      c.wonders = (c.wonders || 0) + 1; c.stab = Math.min(100, c.stab + 8);
+      this.sim.add('civ', `${c.name}이(가) ${w.name}을(를) 완성했습니다`, w.text, 3, null, c.capital);
+      return;
+    }
+  }
+  events(c) {
+    const S = this.sim, r = this.R();
+    this.tryWonder(c);
+    if (c.pop > 20 && r < .01) { c.pop *= .85; S.add('civ', `${c.name}에 전염병`, '마을을 덮친 병으로 주민의 15%가 죽었습니다.', 2, null, c.capital); }
+    else if (r > .99) { c.golden = 6; S.add('civ', `${c.name}의 황금기`, '풍년과 평화가 찾아왔습니다.', 2, null, c.capital); }
+    else if (r > .975 && r <= .99) { c.blight = 4; S.add('civ', `${c.name}에 가뭄`, '비가 오지 않아 곡식이 말라 죽습니다.', 2, null, c.capital); }
+  }
+  // 끝내지 않고 알림만 한 번씩 남긴다. 게임은 모든 생명이 사라질 때만 끝난다.
+  checkEnd() {
+    const S = this.sim, L = this.list.filter(c => c.alive);
+    const space = L.find(c => c.tech >= 6);
+    if (space && !this.spaceSeen) { this.spaceSeen = true; S.add('civ', `${space.name}이(가) 우주로 나아갔습니다`, '로켓이 대기를 뚫고 올라갑니다. 이야기는 지구 밖으로 이어집니다.', 4, null, space.capital); }
+    if (!L.length && !this.fallSeen) { this.fallSeen = true; S.add('civ', '모든 문명이 무너졌습니다', '남은 것은 유적뿐입니다. 생명은 아직 남아 있습니다.', 4); }
+    if (this.year >= END_YEAR && !this.futureSeen) { this.futureSeen = true; S.add('civ', `서기 ${END_YEAR}년, 이후의 세계가 시작됩니다`, '관찰은 끝나지 않습니다. 이제부터는 아무도 결과를 모릅니다.', 4); }
+  }
+  // 서기 2000년 이후의 시나리오. 10년마다 확률적으로 하나씩 일어난다.
+  future() {
+    if (this.R() > .12) return;
+    const S = this.sim, L = this.list.filter(c => c.alive), pick = a => a[Math.floor(this.R() * a.length)];
+    const tag = t => '[이후] ' + t, kind = pick(['colony', 'climate', 'signal', 'unify', 'boom']);
+    if (kind === 'colony' && L.some(c => c.tech >= 6)) { const sp = L.find(c => c.tech >= 6); sp.stab = Math.min(100, sp.stab + 10); S.add('civ', tag(`${sp.name}이(가) 달에 기지를 세웠습니다`), '지구 밖에서 사람이 살기 시작했습니다.', 3, null, sp.capital); }
+    else if (kind === 'climate' && L.length) { for (const c of L) c.pop *= .97; S.add('civ', tag('기후가 바뀌고 있습니다'), '이산화탄소가 늘어 해안 도시가 물에 잠기기 시작했습니다.', 3, null, pick(L).capital); }
+    else if (kind === 'signal' && L.length) { const c = pick(L); c.research += 40; S.add('civ', tag('우주에서 신호가 왔습니다'), `${c.name}의 과학자들이 규칙적인 전파를 포착했습니다.`, 3, null, c.capital); }
+    else if (kind === 'unify' && L.length >= 2) {
+      const a = L[0], b = L[1 + Math.floor(this.R() * (L.length - 1))];
+      for (const i of b.cells) this.owner[i] = a.id; a.cells.push(...b.cells); a.pop += b.pop; a.tech = Math.max(a.tech, b.tech);
+      b.cells = []; b.pop = 0; b.alive = false; b.died = this.year;
+      S.add('civ', tag(`${a.name}과 ${b.name}이(가) 하나가 되었습니다`), '두 나라의 국경이 사라지고 하나의 나라가 되었습니다.', 3, null, a.capital);
+    }
+    else if (kind === 'boom' && L.length) { const c = pick(L); c.golden = 6; S.add('civ', tag(`${c.name}에 대도시가 들어섰습니다`), '사람들이 몰려들며 도시가 번성합니다.', 3, null, c.capital); }
+  }
+  // 기상·기온 개입. 성공하면 true
+  power(kind, cell) {
+    const S = this.sim, y = this.year;
+    const near = r => this.list.filter(c => c.alive && c.cells.some(i => cellDist(i, cell) < r));
+    const fx = (dT, dM, r, span) => this.fx.push({ kind, cell, r, dT, dM, until: y + span });
+    if (kind === 'rain') { fx(0, .3, 6, 30); for (const c of near(8)) c.blight = 0; S.add('civ', '비가 내렸습니다', '메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', 2, null, cell); }
+    else if (kind === 'snow') { fx(-10, .1, 6, 40); S.add('civ', '눈이 내렸습니다', '쌓인 눈에 농사가 어려워졌습니다.', 2, null, cell); }
+    else if (kind === 'storm') { let hit = 0; for (const c of near(3)) { const k = Math.floor(c.pop * .08); c.pop -= k; hit += k; } fx(0, .2, 3, 2); S.add('civ', '뇌우가 마을을 때렸습니다', `번개와 강풍에 주민 ${hit}명이 다쳤습니다.`, 3, null, cell); }
+    else if (kind === 'typhoon') { for (const c of near(7)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, 7, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
+    else if (kind === 'warmLocal') { fx(10, 0, 7, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
+    else if (kind === 'coolLocal') { fx(-10, 0, 7, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
+    else return false;
+    S.log[S.log.length - 1].fx = { rain: 'rain', snow: 'snow', storm: 'storm', typhoon: 'typhoon', warmLocal: 'heat', coolLocal: 'cold' }[kind];
+    return true;
+  }
+}
+Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
+if (typeof window !== 'undefined') window.Civs = Civs;
+if (typeof module !== 'undefined') module.exports = { Civs, ERAS, END_YEAR };
+})();

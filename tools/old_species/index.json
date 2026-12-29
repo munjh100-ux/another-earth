@@ -1,0 +1,957 @@
+{
+  "2|1||0|0|0|0|0|0|0|0": {
+    "file": "3071bf3a4e48.png",
+    "kind": "미세조류",
+    "prompt": "pixel art sprite of a single-celled protist with a visible nucleus, tiny, in the sea, photosynthetic lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|0|0|0|0|0|0|0": {
+    "file": "cd53d99f2599.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|0|0|0": {
+    "file": "042562391597.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|0|0|0": {
+    "file": "e1cd3ef88e0c.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||2|0|0|0|0|0|0|0": {
+    "file": "762cdb8c1430.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "2|3||0|0|0|0|0|0|0|0": {
+    "file": "d8e7226d6cd3.png",
+    "kind": "점균",
+    "prompt": "pixel art sprite of a single-celled protist with a visible nucleus, tiny, in the sea, decomposer lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|2|1|0|0|0|0|0": {
+    "file": "275aa0f6e5f7.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|3|0|0": {
+    "file": "d97ba32aee02.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|0|1|0|0|0|0|0": {
+    "file": "d9f8ba44b609.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|3|0|0": {
+    "file": "5300b6109223.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|6|0|0|0|0|0|0": {
+    "file": "a1928864b11e.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|3|0|1": {
+    "file": "fb8364394343.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||2|0|0|0|0|3|0|1": {
+    "file": "84fc5aaa1839.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|3|0|1": {
+    "file": "931da8d5453f.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|2|2|0|0|1|0|0": {
+    "file": "7c1d774b8f89.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, at the shore, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|2|2|0|0|2|0|0": {
+    "file": "3db02b5a6963.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, at the shore, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|1|1|0|0|2|0|0": {
+    "file": "c3746d259cad.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|6|3|6|0|0|0|0|0": {
+    "file": "8249fc570880.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||3|0|0|0|0|3|0|1": {
+    "file": "b600b3eb142e.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|5|2|0|0|0|0|0": {
+    "file": "72bd03777b78.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|5|2|0|0|0|0|0": {
+    "file": "494bbd470ddb.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|2|7|0|0|0|0|0": {
+    "file": "894b0fdc63d2.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|3|2|2|0|0|2|0|0": {
+    "file": "0eab7f4a6246.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|3|1|1": {
+    "file": "9e81814d0eb6.png",
+    "kind": "꽃풀",
+    "prompt": "pixel art sprite of a flowering plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "2|4||0|0|0|0|0|0|0|0": {
+    "file": "8ba2726e94a5.png",
+    "kind": "원생생물",
+    "prompt": "pixel art sprite of a single-celled protist with a visible nucleus, tiny, in the sea, microbe lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||2|0|0|0|0|3|1|1": {
+    "file": "4dad872b84cc.png",
+    "kind": "꽃풀",
+    "prompt": "pixel art sprite of a flowering plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||3|0|0|0|0|3|1|1": {
+    "file": "e7ee32d9e9bb.png",
+    "kind": "꽃풀",
+    "prompt": "pixel art sprite of a flowering plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|2|3|0|0|1|0|0": {
+    "file": "5e187b5ee23e.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||4|0|0|0|0|3|0|1": {
+    "file": "6f8b3d929230.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|3|4|0|0|1|0|0": {
+    "file": "b34d1441ea98.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|3|4|0|0|0|0|0": {
+    "file": "294f8f1eabdd.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|2|0|0": {
+    "file": "f966fa62d42d.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||3|0|0|0|0|0|0|0": {
+    "file": "4c7b6fb9dace.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|4|4|0|0|0|0|0": {
+    "file": "0c5a903f500c.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|2|4|0|0|1|0|0": {
+    "file": "03f0292d7e9f.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|1|6|9|0|0|0|0|0": {
+    "file": "e0be4955d291.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, hard shell or plates, large clever eyes, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|7|0|10|0|0|0|0|0": {
+    "file": "8bf77dc8e10e.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|3|2|0|0|3|0|0": {
+    "file": "c87a1561702b.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|6|2|9|0|0|0|0|0": {
+    "file": "ccf9cbf963d9.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|2|10|0|0|0|0|0": {
+    "file": "0637c5fb47e6.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||4|0|0|0|0|3|1|1": {
+    "file": "7569c18680ad.png",
+    "kind": "꽃풀",
+    "prompt": "pixel art sprite of a flowering plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|6|2|10|0|0|0|0|0": {
+    "file": "14fa5bb1201d.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|4|5|0|0|1|0|0": {
+    "file": "d18aaf103000.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|4|3|0|0|3|0|0": {
+    "file": "fe58d35a1782.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|6|1|10|0|0|0|0|0": {
+    "file": "1830bc534d84.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|3|1|1": {
+    "file": "4fa75653b31f.png",
+    "kind": "꽃풀",
+    "prompt": "pixel art sprite of a flowering plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|4|2|10|0|0|0|0|0": {
+    "file": "90936dcdc7db.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||4|0|0|0|0|0|0|0": {
+    "file": "8afa7562c853.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, medium-sized, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||2|0|0|0|0|1|0|0": {
+    "file": "b15263b411bd.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|1|0|0": {
+    "file": "c6feb20d98cf.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|2|0|0": {
+    "file": "3f6e91934dcc.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|1|0|0": {
+    "file": "0d6c88c78886.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, tiny, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||3|0|0|0|0|3|0|0": {
+    "file": "31e5067bba5f.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||0|0|0|0|0|2|0|1": {
+    "file": "76b4db43b9f5.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||5|0|0|0|0|3|0|1": {
+    "file": "3031f98955de.png",
+    "kind": "나무",
+    "prompt": "pixel art sprite of a tree-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||2|0|0|0|0|3|0|0": {
+    "file": "72aad01e4b2f.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||3|0|0|0|0|1|0|0": {
+    "file": "1fb1d116e4e2.png",
+    "kind": "해조",
+    "prompt": "pixel art sprite of a seaweed, medium-sized, in the sea, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|4|0|1|0|0|0|0|0": {
+    "file": "190c926e9ef1.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||2|0|0|0|0|2|0|1": {
+    "file": "47d226eda5fc.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||4|0|0|0|0|2|0|1": {
+    "file": "a8a06e19cc65.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|1|1|0|0|0|0|0": {
+    "file": "822066bfd1f5.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|1|1|1|0|0|0|0|0": {
+    "file": "2be4b8dc5f67.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|3|1|0|0|0|0|0|0": {
+    "file": "1183258b693c.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|0|1|0|0|0|0|0": {
+    "file": "7c7bd54c63e7.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|2|1|0|0|0|0|0": {
+    "file": "6b35746e2b61.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||6|0|0|0|0|3|0|1": {
+    "file": "33cce4001c48.png",
+    "kind": "나무",
+    "prompt": "pixel art sprite of a tree-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|2|0|0|0|0|0|0": {
+    "file": "6d08d7320477.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|0|0|0|0|3|0|0": {
+    "file": "0fa082f6d533.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|1|0|0|0|3|0|0": {
+    "file": "581abfa88b82.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|1|0|0|0|1|0|0": {
+    "file": "da7b9fda6285.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|5|3|0|0|0|0|0": {
+    "file": "554384023488.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||7|0|0|0|0|3|0|1": {
+    "file": "cb00ea7b4689.png",
+    "kind": "나무",
+    "prompt": "pixel art sprite of a tree-like plant, huge, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|1|1|0|0|2|0|0": {
+    "file": "e4206e59e6a7.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|1|1|0|0|1|0|0": {
+    "file": "7b6cf974c804.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|1|1|3|0|0|0|0|0": {
+    "file": "2caf44da6426.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|4|2|1|0|0|0|0|0": {
+    "file": "afa5b89f6880.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|0|2|0|0|1|0|0": {
+    "file": "0e0837220271.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|2|2|0|0|0|0|0": {
+    "file": "b9d54507323e.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|1|2|0|0|0|0|0": {
+    "file": "bdabe642c4c3.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|1|1|0|1|3|0|0": {
+    "file": "498aa3a9c78b.png",
+    "kind": "날벌레",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, with wings, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|0|2|1|0|1|3|0|0": {
+    "file": "4e2cafe1a407.png",
+    "kind": "날벌레",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, with wings, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|2|0|0|0|3|0|0": {
+    "file": "791f1ece0e72.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|0|0|4|0|0|0|0|0": {
+    "file": "f4635a85de3f.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|0|6|0|0|0|0|0": {
+    "file": "e00a1d28fbab.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|0|7|0|0|0|0|0": {
+    "file": "03b33c70e34c.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|3|1|0|0|3|0|0": {
+    "file": "e8267b4d466f.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|4|1|6|0|0|0|0|0": {
+    "file": "4f24cc4e58a9.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|1|0|1|0|1|3|0|0": {
+    "file": "16fdb3cbd0c1.png",
+    "kind": "날벌레",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, with wings, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|3|0|6|0|0|0|0|0": {
+    "file": "c21e1ed697c8.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||8|0|0|0|0|3|0|1": {
+    "file": "65a905d46ed6.png",
+    "kind": "나무",
+    "prompt": "pixel art sprite of a tree-like plant, huge, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|2|2|0|1|3|0|0": {
+    "file": "ad5508eaa9d7.png",
+    "kind": "날벌레",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, with wings, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|3|1|7|0|0|0|0|0": {
+    "file": "635a26ea1319.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|4|2|7|0|0|0|0|0": {
+    "file": "2937c024300d.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|1|6|0|0|0|0|0": {
+    "file": "1709df162079.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|0|7|0|0|0|0|0": {
+    "file": "e81d1a8b0875.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|3|4|8|0|0|0|0|0": {
+    "file": "9487a681e70a.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|3|0|7|0|0|0|0|0": {
+    "file": "52935fb3a297.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|2|0|8|0|0|0|0|0": {
+    "file": "df725fe3a0d5.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, tiny, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||6|0|0|0|0|2|0|1": {
+    "file": "b260adb8ca88.png",
+    "kind": "나무",
+    "prompt": "pixel art sprite of a tree-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|2|0|1|0|0|0|0|0": {
+    "file": "1eebf6020650.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|2|0|0|0|0|0|0": {
+    "file": "e6e96c2448c7.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||3|0|0|0|0|2|0|0": {
+    "file": "488c566f0bef.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||4|0|0|0|0|2|0|0": {
+    "file": "8dc0cf446392.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|1|5|0|0|0|0|0|0": {
+    "file": "f10bcf5441eb.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|1|3|1|0|0|0|0|0": {
+    "file": "243ebd3aed3c.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|4|2|0|0|0|0|0": {
+    "file": "dacbbb2a0fcc.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|7|1|0|0|0|0|0": {
+    "file": "ea10aa20252d.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|6|0|0|0|0|0|0|0": {
+    "file": "644ee3063ecd.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, medium-sized, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|2|5|0|0|0|0|0|0": {
+    "file": "622b36524e74.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, tiny, hard shell or plates, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|4|8|2|0|0|1|0|0": {
+    "file": "c4e97cda5300.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|9|0|2|0|0|0|0|0": {
+    "file": "eb2b035e49a0.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|7|2|0|0|2|0|0": {
+    "file": "9ea07d733844.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||4|0|0|0|0|3|0|0": {
+    "file": "d59323b9c69a.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||5|0|0|0|0|2|0|0": {
+    "file": "e4ad977ad526.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||5|0|0|0|0|3|0|0": {
+    "file": "e0f6d0fca67c.png",
+    "kind": "이끼",
+    "prompt": "pixel art sprite of a moss-like plant, medium-sized, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|2|6|1|0|0|3|0|0": {
+    "file": "6ca40cadf09e.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|6|2|0|0|3|0|0": {
+    "file": "4914877c9f8a.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|5|7|3|0|0|0|0|0": {
+    "file": "5f636f3a1550.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|5|9|2|0|0|2|0|0": {
+    "file": "d7823d7955e5.png",
+    "kind": "양서류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, at the shore, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|1|4|2|0|0|0|0|0": {
+    "file": "805e85388403.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|5|5|3|0|0|0|0|0": {
+    "file": "960fe419c31c.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|10|0|2|0|0|0|0|0": {
+    "file": "51d763ba58ac.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|7|7|3|0|0|2|0|0": {
+    "file": "5e97fd4dc015.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|8|1|0|1|3|0|0": {
+    "file": "73bd2d7a5738.png",
+    "kind": "익룡",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, with wings, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|6|8|3|0|0|0|0|0": {
+    "file": "3312c1de4cd4.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|1|6|3|0|0|3|0|0": {
+    "file": "42c71a542ebd.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|0|4|3|0|0|0|0|0": {
+    "file": "17780b1b0ce0.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|5|8|3|0|0|0|0|0": {
+    "file": "b53252200d0d.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|6|7|3|0|0|3|0|0": {
+    "file": "f129de3962d3.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|10|2|0|0|0|0|0|0": {
+    "file": "e87d83a463c7.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, huge, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|4|8|3|0|0|2|0|0": {
+    "file": "e09c50254aec.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|4|8|3|0|0|3|0|0": {
+    "file": "d0d2b3c075ff.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|3|9|4|0|0|3|0|0": {
+    "file": "2de4a6d4cdb6.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|5|9|3|0|0|3|0|0": {
+    "file": "4f5952fb2ee3.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|radial|1|0|0|0|0|0|0|0": {
+    "file": "d7049fdc824b.png",
+    "kind": "산호",
+    "prompt": "pixel art sprite of a radially symmetric creature, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|3|7|1|0|1|3|0|0": {
+    "file": "5d0d8095852e.png",
+    "kind": "익룡",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, with wings, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|4|9|4|0|0|0|0|0": {
+    "file": "9ef8d5b4fe7b.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|4|9|3|0|0|0|0|0": {
+    "file": "58678f766961.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|1|10|5|0|0|1|0|0": {
+    "file": "15f00d16f68e.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|4|7|4|0|0|3|0|0": {
+    "file": "b580b72add6e.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, medium-sized, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|2|8|5|0|0|0|0|0": {
+    "file": "1e49c254ddbd.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|1|10|5|0|0|0|0|0": {
+    "file": "e8a2b453ca86.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|2|8|5|0|0|3|0|0": {
+    "file": "8578cca7dcc0.png",
+    "kind": "파충류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|2|10|7|0|0|0|0|0": {
+    "file": "9c6c1541ccbc.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|3|2|0|0|0|0|0|0": {
+    "file": "a5e333e88567.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, medium-sized, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|8|0|0|0|0|1|0|0": {
+    "file": "06c1d6a90b46.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, huge, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|verte|3|10|8|0|0|1|0|0": {
+    "file": "ebfe86e957cd.png",
+    "kind": "어류",
+    "prompt": "pixel art sprite of a vertebrate animal with a backbone and limbs, tiny, hard shell or plates, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|soft|1|0|1|0|0|0|0|0": {
+    "file": "1313f80122e2.png",
+    "kind": "연체류",
+    "prompt": "pixel art sprite of a soft-bodied mollusk-like creature, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|soft|3|1|0|0|0|0|0|0": {
+    "file": "ec024b8e9eb3.png",
+    "kind": "연체류",
+    "prompt": "pixel art sprite of a soft-bodied mollusk-like creature, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|soft|0|0|1|0|0|0|0|0": {
+    "file": "d4ee111e7323.png",
+    "kind": "연체류",
+    "prompt": "pixel art sprite of a soft-bodied mollusk-like creature, tiny, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|1|0|0|0|0|0|0": {
+    "file": "81651175c5d6.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|2|0|0|0|0|0|0": {
+    "file": "d1de6c74871c.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|3|1|1|0|0|0|0|0": {
+    "file": "624783e4721f.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|5|2|1|0|0|0|0|0": {
+    "file": "ff2b2441a0fb.png",
+    "kind": "갑각류",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|2||1|0|0|0|0|2|0|1": {
+    "file": "47bfa750c223.png",
+    "kind": "고사리",
+    "prompt": "pixel art sprite of a fern-like plant, tiny, on land, plant lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|7|2|1|0|0|1|0|0": {
+    "file": "d4097b2fe362.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, medium-sized, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|8|4|3|0|0|0|0|0": {
+    "file": "57cd34dc9950.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|5|3|0|0|0|0|0|0": {
+    "file": "2b23246892b1.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, medium-sized, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|radial|0|5|0|0|0|1|0|0": {
+    "file": "54a555213b10.png",
+    "kind": "산호",
+    "prompt": "pixel art sprite of a radially symmetric creature, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|3|2|0|0|1|0|0": {
+    "file": "626c09daa413.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|5|2|0|0|2|0|0": {
+    "file": "2c038c4c917b.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|radial|3|7|0|0|0|0|0|0": {
+    "file": "ed3c0094dde1.png",
+    "kind": "산호",
+    "prompt": "pixel art sprite of a radially symmetric creature, medium-sized, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|6|4|0|0|0|0|0|0": {
+    "file": "d09898d6d525.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, medium-sized, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|3|4|0|0|0|0|0": {
+    "file": "efa1467995f1.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|radial|1|8|0|0|0|1|0|0": {
+    "file": "dda092e7e4da.png",
+    "kind": "산호",
+    "prompt": "pixel art sprite of a radially symmetric creature, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|3|5|0|0|0|0|0": {
+    "file": "8289442b3783.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|0|4|0|0|0|0|0": {
+    "file": "3b9699639df7.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|4|5|0|0|0|0|0": {
+    "file": "c901688ee8ed.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|4|2|0|0|3|0|0": {
+    "file": "5124454aa751.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|4|5|0|0|0|0|0": {
+    "file": "1663d53e23e5.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|8|3|0|0|0|0|0|0": {
+    "file": "a053c581d72a.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, huge, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|10|1|2|0|0|3|0|0": {
+    "file": "f9ebe3afbef3.png",
+    "kind": "거미",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, on land, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|1|5|0|0|0|0|0": {
+    "file": "d1352effeed6.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|7|6|0|0|0|0|0": {
+    "file": "da90208d48ef.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|5|1|0|0|3|0|0": {
+    "file": "d4508cdf3038.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|radial|10|0|0|0|0|1|0|0": {
+    "file": "2cc7e5ba7205.png",
+    "kind": "해파리",
+    "prompt": "pixel art sprite of a radially symmetric creature, huge, in the sea, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|6|2|0|0|3|0|0": {
+    "file": "442142382f09.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|2|5|0|0|0|0|0": {
+    "file": "931fef09b117.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|8|5|5|0|0|0|0|0": {
+    "file": "517a10d267f4.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|0|6|0|0|0|0|0": {
+    "file": "4b018ca1b5df.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|radial|1|10|0|0|0|0|0|0": {
+    "file": "064479dee41c.png",
+    "kind": "산호",
+    "prompt": "pixel art sprite of a radially symmetric creature, tiny, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|8|0|6|0|0|0|0|0": {
+    "file": "ff116914f099.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|7|1|0|0|3|0|0": {
+    "file": "3dc30fe3fe48.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|8|9|3|0|0|3|0|0": {
+    "file": "a560a7cb4ef1.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|7|2|0|0|3|0|0": {
+    "file": "50f4b08b5d49.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|3|5|0|0|0|0|0": {
+    "file": "73490ed410af.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|6|arthro|9|6|1|0|0|3|0|0": {
+    "file": "ced44a5f2d5c.png",
+    "kind": "거미",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, predator lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|9|7|1|0|0|3|0|0": {
+    "file": "a5a1680a4c9e.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|8|7|7|0|0|0|0|0": {
+    "file": "fda01b3bd10e.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, large clever eyes, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|10|6|6|0|0|0|0|0": {
+    "file": "ab63e1d38698.png",
+    "kind": "바다전갈",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, in the sea, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  },
+  "3|5|arthro|7|9|3|0|0|3|0|0": {
+    "file": "9d3e2e6ff9ef.png",
+    "kind": "곤충",
+    "prompt": "pixel art sprite of a jointed arthropod with segmented body and legs, huge, hard shell or plates, on land, grazing lifestyle, single creature, one subject only, side view, centered, full body, simple shading, 16-bit retro game style, solid pure white background"
+  }
+}
