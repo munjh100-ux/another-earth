@@ -829,7 +829,9 @@ function diplomacyHtml() {
     rows.push(`<div><b>${esc(A.name)} ↔ ${esc(B.name)}</b><small><span style="color:${col}">${state}</span> · 전쟁 ${wars}회${last}</small><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">${btn('trade', canTrade)}${btn('truce', canTruce)}</div></div>`);
   }
   if (!rows.length) return '';
-  return `<div class="ach-head">외교 ${rows.length}쌍</div><p style="font-size:12px;opacity:.75;margin:4px 0 8px">신탁으로 나라 관계에 손을 씁니다. 나라는 신탁의 70%만 따릅니다. 국경이 맞닿은 나라끼리 전쟁이 일어나고, 교역로가 있으면 국경이 맞닿을 수 없습니다.</p><div class="ach">${rows.join('')}</div>`;
+  const os = c.ostat || { ok: 0, no: 0, peace: 0 }, tot = os.ok + os.no;
+  const oracleLine = tot ? `<p style="font-size:12px;margin:4px 0 8px">신탁 ${tot}번: 따름 ${os.ok}번 (화해 ${os.peace}번), 무시 ${os.no}번 · 따를 확률 ${Math.round(os.ok / tot * 100)}%</p>` : '';
+  return `<div class="ach-head">외교 ${rows.length}쌍</div>${oracleLine}<p style="font-size:12px;opacity:.75;margin:4px 0 8px">신탁으로 나라 관계에 손을 씁니다. 나라는 신탁의 70%만 따릅니다. 국경이 맞닿은 나라끼리 전쟁이 일어나고, 교역로가 있으면 국경이 맞닿을 수 없습니다.</p><div class="ach">${rows.join('')}</div>`;
 }
 // 세계 불가사의 목록: 완성된 것은 누가 세웠는지와 연도를, 아직이면 필요한 조건을 보여 준다
 function wonderHtml() {
