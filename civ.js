@@ -323,6 +323,14 @@ const FUTURE_BOTS = [
 ];
 // 봇이 아끼는 지표와 좋은 방향 (1: 올라야 좋다, -1: 내려야 좋다). 봇은 이 지표가 좋아진 정책을 더 믿게 된다.
 const FUTURE_GOALS = { 발전파: ['space', 1], 생태파: ['climate', -1], 군사파: ['stab', 1], 기술파: ['ai', 1], 평화파: ['war', -1] };
+// 판 사이 기억: 판이 끝날 때 봇의 선호를 브라우저 저장소에 합쳐 두고, 다음 판 시작 때 불러온다.
+const FUTURE_MEM_KEY = 'evosim.futureMemory';
+function loadFutureMem() {
+  try { return JSON.parse(localStorage.getItem(FUTURE_MEM_KEY)) || {}; } catch (e) { return {}; }
+}
+function saveFutureMem(m) {
+  try { localStorage.setItem(FUTURE_MEM_KEY, JSON.stringify(m)); } catch (e) { /* 저장소를 쓸 수 없으면 기억 없이 진행 */ }
+}
 const FUTURE_END = 12000;  // 이 연도까지 끝나지 않으면 '미정'으로 관찰을 마친다
 const ENDINGS = {
   climate: { title: '기후가 무너졌습니다', text: '바다와 대기가 되돌릴 수 없이 뜨거워져 문명이 사라졌습니다.', good: false },
@@ -339,7 +347,8 @@ class FutureBot {
     this.civ = civ; this.S = civ.sim; this.done = false; this.ending = null; this.tally = {};
     const L = civ.list.filter(c => c.alive), pop = L.reduce((a, c) => a + c.pop, 0);
     const stab = L.length ? L.reduce((a, c) => a + c.stab, 0) / L.length : 50, top = Math.max(0, ...L.map(c => c.tech));
-    this.adj = FUTURE_BOTS.map(() => ({}));  // 봇마다 정책별로 배운 선호 (처음엔 0)
+    const mem = loadFutureMem();
+    this.adj = FUTURE_BOTS.map(b => ({ ...(mem[b.name] || {}) }));  // 봇마다 정책별로 배운 선호 (지난 판의 기억에서 시작)
     this.w = { pop, climate: cl((this.S.co2 || 10) * 2.5, 10, 60), war: 20, ai: 0, genome: 0, space: top >= 6 ? 15 : 0, stab };
   }
   tick() {
@@ -407,13 +416,25 @@ class FutureBot {
     if (!c) return;
     this.S.add('civ', `[미래 ${this.civ.year}] ${FUTURE_ACTIONS[act].name}`, `${FUTURE_BOTS.length}개 정책 봇이 의견을 모아 "${FUTURE_ACTIONS[act].name}"을(를) 택했습니다. ${FUTURE_ACTIONS[act].desc}.`, 2, null, c.capital);
   }
+  // 이번 판의 선호를 기억에 섞는다: 예전 기억 60%, 이번 판 40%. 여러 판이 쌓일수록 봇의 성격이 굳는다.
+  remember() {
+    const mem = loadFutureMem();
+    FUTURE_BOTS.forEach((bot, i) => {
+      const old = mem[bot.name] || {}, now = this.adj[i], out = {};
+      for (const k of new Set([...Object.keys(old), ...Object.keys(now)])) out[k] = cl(.6 * (old[k] || 0) + .4 * (now[k] || 0), -2, 2);
+      mem[bot.name] = out;
+    });
+    saveFutureMem(mem);
+  }
   finish(key) {
     this.done = true; this.ending = key;
+    this.remember();
     const E = ENDINGS[key];
     this.S.add('civ', `[미래] ${E.title}`, E.text, 4, null, (this.civ.list.find(c => c.alive) || { capital: 0 }).capital);
     this.S.over = true; this.S.endReason = 'future:' + key;
   }
 }
+Civs.resetFutureMemory = () => saveFutureMem({});  // 봇 기억 지우기
 Civs.FUTURE_ACTIONS = FUTURE_ACTIONS; Civs.ENDINGS = ENDINGS; Civs.FUTURE_BOTS = FUTURE_BOTS;
 Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
 Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
