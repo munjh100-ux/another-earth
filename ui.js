@@ -630,7 +630,7 @@ function renderPane() {
       const where = host ? esc(host.name) : '사라진 나라';
       const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
       const foe = h.rival != null ? HS.find(f => f.id === h.rival) : null;
-      return `<div class="hero ${h.alive ? 'alive' : 'gone'}"><div class="hd"><b>${esc(h.name)}</b> <span class="role">${esc(h.role || '')}</span></div>` +
+      return `<div class="hero ${h.alive ? 'alive' : 'gone'}"><div class="hd"><b>${esc(h.name)}</b> <span class="role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')}</span></div>` +
         `<small>${where} · ${esc(h.trait)} · ${span}</small>` +
         `<p>${esc(h.note || '')}${foe ? ` <small>맞수: ${esc(foe.name)}</small>` : ''}</p>` +
         `<small>행동 ${h.deeds}회 · 정복 ${h.conquests}회${h.empire ? ' · 제국 건설' : ''}${h.mark != null ? ` · 남긴 자취 ${h.mark}` : ''}</small></div>`;
