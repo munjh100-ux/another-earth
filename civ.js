@@ -393,6 +393,13 @@ class Civs {
     w[h.arcId] = Math.min(2.5, Math.max(.4, (w[h.arcId] ?? 1) + (mark >= 2 ? .15 : -.08)));
     h.mark = Math.round(mark * 10) / 10;
     S.add('civ', `${h.name}이(가) 세상을 떠났습니다`, epitaph, 4, null, host ? host.capital : 0);
+    // 맞수가 살아 있으면 그 나라 연대기에 맞수를 잃은 일을 남기고, 그 영웅이 새 맞수를 찾을 수 있게 링크를 푼다
+    const foe = h.rival != null ? (this.heroes || []).find(f => f.id === h.rival && f.alive && f.rival === h.id) : null;
+    if (foe) {
+      foe.rival = null;
+      const FH = this.list.find(c => c.id === foe.nation && c.alive);
+      S.add('civ', `${foe.name}이(가) 맞수를 잃었습니다`, `${h.name}이(가) 세상을 떠나, ${foe.name}은(는) 맞설 상대 없이 남았습니다.`, 3, null, FH ? FH.capital : 0);
+    }
     if (h.empire && host && host.cells.length >= 8 && this.room()) {  // 제국은 그가 죽으면 둘로 갈라진다
       const half = host.cells.filter((_, k) => k % 2 === 1), n = this.create(half[0], host.pop * .3);
       n.cells = []; for (const i of half) { this.owner[i] = n.id; n.cells.push(i); } n.capital = half[0];
@@ -581,7 +588,7 @@ class Civs {
     }
     else if (kind === 'rivalry') {
       const pair = this.rivalryTarget(cell); if (!pair) return false;
-      const [h, foe] = pair; h.rival = foe.id; foe.rival = h.id;
+      const [h, foe] = pair; h.rival = foe.id; foe.rival = h.id; h.rivalAt = foe.rivalAt = this.year;
       const A = this.list.find(c => c.id === h.nation), B = this.list.find(c => c.id === foe.nation);
       S.add('civ', `${h.name}과 ${foe.name}이 맞서게 되었습니다`, `${A ? A.name : '한 나라'}와 ${B ? B.name : '다른 나라'}의 두 영웅이 서로를 맞수로 여기기 시작했습니다.`, 4, null, A ? A.capital : cell);
       return true;
