@@ -45,8 +45,9 @@ const TILE_OF = { sea: ['deep'], shallow: ['shallow'], ice: ['ice'], snowpeak: [
 function drawCell(x, y, name, alpha) {
   const img = TEX[name], X = x * CELL, Y = y * CELL;
   if (!img) return false;
-  const q = img.width / 4, h = (x * 73 + y * 151) >>> 0;
-  const sx = (h % 4) * q, sy = ((h >> 3) % 4) * q;
+  // 원본의 큰 덩어리를 칸에 넓게 펼쳐서(한 칸이 타일의 1/2 조각) 잔무늬가 덜 튀게 한다
+  const q = img.width / 2, h = (x * 73 + y * 151) >>> 0;
+  const sx = (h % 2) * q, sy = ((h >> 3) % 2) * q;
   cx.globalAlpha = alpha === undefined ? 1 : alpha;
   cx.drawImage(img, sx, sy, q, q, X, Y, CELL, CELL);
   cx.globalAlpha = 1;
