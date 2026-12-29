@@ -80,7 +80,7 @@ function paint(sim, fast) {
       let c = mix(SEA.deep, SEA.light, smooth(-.22, -.08, e));
       c = mix(c, SEA.carib, smooth(-.09, -.02, e));
       fillCell(x, y, c);
-      drawCell(x, y, spec[0], .3);  // 무늬는 옅게
+      drawCell(x, y, spec[0], .12);  // 무늬는 아주 옅게 (바다 색이 탁해지지 않도록)
     } else {
       if (!spec || !drawCell(x, y, spec[0])) fillCell(x, y, BIOME_COLOR[kind] || BIOME_COLOR.grass);
       if (spec && spec[1]) drawCell(x, y, spec[1], spec[2]);    // 고산의 얼음 얹기
