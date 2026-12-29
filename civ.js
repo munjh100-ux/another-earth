@@ -117,7 +117,7 @@ class Civs {
   tick() {
     if (this.sim.over) return;
     this.year += 10;
-    this.sim.energy = Math.min(100, this.sim.energy + .3);
+    this.sim.energy = Math.min(100, this.sim.energy + 2);  // 개입력은 10년마다 2씩 찬다 (100년이면 20)
     this.fx = this.fx.filter(f => f.until > this.year);
     for (const c of this.list) if (c.alive) this.grow(c);
     this.diplomacy();
@@ -336,9 +336,10 @@ class Civs {
       // 할 수 없는 행동은 고르지 않는다: 정복은 이웃이 있어야 한다
       const canConquer = L.some(x => x.id !== host.id && this.border(host, x.id).length);
       const keys = Object.keys(this.heroW).filter(k => (k !== '정복' || canConquer) && true);
-      const fav = h.arc && h.arc.favor; const score = keys.map(k => this.heroW[k] * bonus[k] * (k === fav ? 1.3 : 1) * (.5 + R()));
+      const fav = h.arc && h.arc.favor; const score = keys.map(k => this.heroW[k] * bonus[k] * (k === fav ? 1.3 : 1) * (h.patron > 0 && k === fav ? 1.8 : 1) * (.5 + R()));
       const deed = keys[score.indexOf(Math.max(...score))];
       const ok = this.doDeed(deed, h, host, L);
+      if (h.patron > 0) h.patron--;
       h.deeds++;
       // 학습: 성과가 있으면 그 행동을 조금 더 고르고, 없으면 덜 고른다. 가중치는 1로 천천히 되돌아가며 한쪽으로 쏠리지 않게 한다.
       const w = this.heroW;
@@ -351,7 +352,7 @@ class Civs {
     if (deed === '정복') {
       const B = L.find(x => x.id !== host.id && x.alive && this.border(host, x.id).length && !(this.allies && this.allies[[host.id, x.id].sort().join('-')] !== undefined));
       if (!B) return false;
-      const power = 1 + h.conquests * .15 + (host.tech * .1), win = R() < .45 + Math.min(.3, power / 10) * (host.pop > B.pop ? 1 : .4);
+      const power = 1 + h.conquests * .15 + (host.tech * .1), win = R() < .45 + Math.min(.3, power / 10) * (host.pop > B.pop ? 1 : .4) + (h.patron > 0 ? .2 : 0);
       if (!win) { S.add('civ', `${h.name}의 군대가 ${B.name}에 패했습니다`, '이번 원정은 실패했지만 그의 이름은 더 널리 퍼집니다.', 3, null, host.capital); return false; }
       const taken = this.border(B, host.id).slice(0, 4);
       for (const i of taken) { this.owner[i] = host.id; host.cells.push(i); }
@@ -552,6 +553,11 @@ class Civs {
     else if (kind === 'boom' && L.length) { const c = pick(L); c.golden = 6; S.add('civ', tag(`${c.name}에 대도시가 들어섰습니다`), '사람들이 몰려들며 도시가 번성합니다.', 3, null, c.capital); }
   }
   // 기상·기온 개입. 성공하면 true
+  // 후원할 영웅: 그 땅을 가진 나라에서 살아 있는 영웅 한 명
+  patronTarget(cell) {
+    const owner = this.owner[cell], host = this.list.find(c => c.id === owner && c.alive);
+    return host ? (this.heroes || []).find(h => h.alive && h.nation === host.id) || null : null;
+  }
   power(kind, cell) {
     const S = this.sim, y = this.year;
     const near = r => this.list.filter(c => c.alive && c.cells.some(i => cellDist(i, cell) < r));
@@ -562,6 +568,12 @@ class Civs {
     else if (kind === 'typhoon') { for (const c of near(7)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, 7, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
     else if (kind === 'warmLocal') { fx(10, 0, 7, 200); S.add('civ', '국지적으로 기온이 올랐습니다', '이 지역의 기온이 200년간 높아집니다.', 2, null, cell); }
     else if (kind === 'coolLocal') { fx(-10, 0, 7, 200); S.add('civ', '국지적으로 기온이 내렸습니다', '이 지역의 기온이 200년간 낮아집니다.', 2, null, cell); }
+    else if (kind === 'patron') {
+      const h = this.patronTarget(cell); if (!h) return false;
+      h.patron = 3; const host = this.list.find(c => c.id === h.nation);
+      S.add('civ', `${h.name}에게 백성의 후원이 쏟아졌습니다`, `${host ? host.name : '그의 나라'} 사람들이 그의 뜻을 따르기로 했습니다. 다음 행동이 더 잘 이뤄질 것입니다.`, 3, null, host ? host.capital : cell);
+      return true;
+    }
     else return false;
     S.log[S.log.length - 1].fx = { rain: 'rain', snow: 'snow', storm: 'storm', typhoon: 'typhoon', warmLocal: 'heat', coolLocal: 'cold' }[kind];
     return true;

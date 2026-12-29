@@ -217,12 +217,14 @@ class Sim {
       storm: { name: '뇌우', cost: 25, desc: '번개와 강풍으로 그 주변 마을에 피해를 줍니다', target: true, civ: true },
       typhoon: { name: '태풍', cost: 40, desc: '고른 해안에 태풍을 보내 주변 마을을 덮칩니다', target: true, civ: true },
       warmLocal: { name: '국지 가열', cost: 25, desc: '고른 지역의 기온을 200년간 높입니다', target: true, civ: true },
-      coolLocal: { name: '국지 냉각', cost: 25, desc: '고른 지역의 기온을 200년간 낮춥니다', target: true, civ: true }
+      coolLocal: { name: '국지 냉각', cost: 25, desc: '고른 지역의 기온을 200년간 낮춥니다', target: true, civ: true },
+      patron: { name: '영웅 후원', cost: 25, desc: '그 나라의 영웅에게 힘을 실어 줍니다. 그의 다음 세 번의 행동이 더 잘 성공합니다', target: true, civ: true }
     };
   }
   intervene(kind, cell) {
     const p = Sim.POWERS[kind]; if (!p || this.energy < p.cost || this.over || (p.target && !(cell >= 0))) return false;
     if ((p.civ && !this.civ) || (p.evo && this.civ)) return false;  // 문명 전후에 쓸 수 있는 능력이 다르다
+    if (kind === 'patron' && (!this.civ || !this.civ.patronTarget(cell))) return false;  // 후원할 영웅이 없으면 개입력을 쓰지 않는다
     this.energy -= p.cost; this.interventions++;
     if (p.civ) return this.civ.power(kind, cell);
     if (kind === 'warm') { this.co2 = Math.min(40, this.co2 * 1.5 + .15); this.shock('당신의 온난화', 'heat'); this.add('god', '당신이 지구를 덥혔습니다', '온실가스가 늘었습니다.', 2); }
@@ -454,7 +456,6 @@ class Sim {
     }
     this.updateAir();
     this.refuges = this.refuges.filter(r => r.until > this.t); this.boosts = this.boosts.filter(r => r.until > this.t);
-    this.energy = Math.min(100, this.energy + .12);
     if (this.t % 5 === 0) this.history.push({ t: this.t, n: this.species.length, o2: this.o2, T: this.T });
     if (this.first.life && !this.species.length && this.all.length < 6) { // 첫 생명이 자리 잡지 못하면 다시 시도한다
       this.first = {}; this.originTime = this.t + 40 + this.rng() * 150; this.add('death', '첫 생명이 꺼졌습니다', '너무 연약했습니다. 바다는 다시 실험을 시작합니다.', 2);
