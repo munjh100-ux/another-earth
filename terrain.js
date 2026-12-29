@@ -24,7 +24,7 @@ function loadTex(name) {
   });
 }
 // 타일 패턴: 원본 타일을 작게 줄여 칸 위에 반복한다. 타일의 넓이를 1/10로 줄여서(한 변 약 0.63칸) 배경이 자연스럽게 이어지게 한다.
-const PAT = {}, PAT_PX = 25;
+const PAT = {}, PAT_PX = 8;  // 타일 한 변 8px (이전 25px의 1/3)
 function makePat(name) {
   const c = document.createElement('canvas'); c.width = c.height = PAT_PX;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(TEX[name], 0, 0, PAT_PX, PAT_PX);
@@ -95,6 +95,19 @@ function paint(sim, fast) {
       const lit = cl(-(dx + dy) * 9, -.45, .45);
       if (lit > 0) { cx.fillStyle = `rgba(255,250,236,${lit * .55})`; cx.fillRect(x * CELL, y * CELL, CELL, CELL); }
       else if (lit < 0) { cx.fillStyle = `rgba(20,24,44,${-lit * .6})`; cx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+    }
+    // 해안선: 바다와 맞닿은 육지 쪽 가장자리에 그림자를 드리운다 (타일 사이 경계가 드러난다)
+    if (!sea) {
+      const X = x * CELL, Y = y * CELL, D = CELL * .4, xl = (x + W - 1) % W, xr = (x + 1) % W;
+      const edge = (nx, ny, gx0, gy0, gx1, gy1) => {
+        const g = cx.createLinearGradient(gx0, gy0, gx1, gy1);
+        g.addColorStop(0, 'rgba(8,18,30,.55)'); g.addColorStop(1, 'rgba(8,18,30,0)');
+        cx.fillStyle = g; cx.fillRect(X, Y, CELL, CELL);
+      };
+      if (E[y * W + xl] < 0) edge(0, 0, X, Y, X + D, Y);
+      if (E[y * W + xr] < 0) edge(0, 0, X + CELL, Y, X + CELL - D, Y);
+      if (y > 0 && E[(y - 1) * W + x] < 0) edge(0, 0, X, Y, X, Y + D);
+      if (y < H - 1 && E[(y + 1) * W + x] < 0) edge(0, 0, X, Y + CELL, X, Y + CELL - D);
     }
     // 칸 경계의 얇은 선: 격자로 배치된 느낌을 준다
     if (!sea) { cx.strokeStyle = 'rgba(30,40,50,.08)'; cx.lineWidth = 1; cx.strokeRect(x * CELL + .5, y * CELL + .5, CELL - 1, CELL - 1); }
