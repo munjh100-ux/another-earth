@@ -529,7 +529,7 @@ map.addEventListener('pointermove', ev => {
   const own = sim.civ && sim.civ.owner[c] ? sim.civ.list.find(q => q.id === sim.civ.owner[c] && q.alive) : null;  // 나라 땅 위에서는 나라 이름, 인구, 시대, 민심을 함께 보여 준다
   const road = !aim ? routeAt(c) : null;  // 교역로 위에서는 두 나라 이름을 보여 준다 (길은 나라 땅 위로도 지나간다)
   const land = `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C`;
-  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)${aimNations(c, Sim.POWERS[aim].range || 1)}`
+  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)${aimNations(c, Sim.POWERS[aim].range || 1)}\n비용 ${Sim.POWERS[aim].cost} · 개입력 ${Math.floor(sim.energy)}${sim.energy < Sim.POWERS[aim].cost ? ' (부족)' : ''}`
     : road ? `${land}\n교역로: ${road.a.name} ↔ ${road.b.name}`
     : own ? `${land}\n${own.name} · 인구 ${Math.round(own.pop)}명\n${Civs.ERAS[own.tech]} 시대 · 민심 ${Math.round(own.stab)}점`
     : land;
