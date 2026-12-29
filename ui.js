@@ -58,6 +58,17 @@ function drawDiplomacy(L, cw, dpr) {
     mx.moveTo(ax * cw, ay * cw); mx.lineTo((ax + dx) * cw, (ay + dy) * cw); anyWar = true;
   }
   if (anyWar) mx.stroke();
+  // 동맹: 초록 점선으로 잇는다 (연합은 세 나라가 서로 이어진 것으로 보인다)
+  mx.strokeStyle = 'rgba(120,230,140,.85)'; mx.lineWidth = Math.max(1.2, 1.2 * dpr); mx.setLineDash([cw * .25, cw * .3]); mx.beginPath();
+  let anyAlly = false;
+  for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+    const A = L[a], B = L[b];
+    if (!c0.allies || c0.allies[key(A.id, B.id)] === undefined) continue;
+    const ax = A.capital % W + .5, ay = (A.capital / W | 0) + .5, bx = B.capital % W + .5, by = (B.capital / W | 0) + .5;
+    const HH = N / W, dx = ((bx - ax + W + W / 2) % W) - W / 2, dy = ((by - ay + HH + HH / 2) % HH) - HH / 2;
+    mx.moveTo(ax * cw, ay * cw); mx.lineTo((ax + dx) * cw, (ay + dy) * cw); anyAlly = true;
+  }
+  if (anyAlly) mx.stroke();
   mx.setLineDash([]);
   // 고른 나라와의 관계만 강조: 고른 나라 수도에서 관계가 있는 나라 수도까지 굵은 선을 긋고 그 수도에 고리를 단다
   const S = L.find(x => x.id === nationSel);

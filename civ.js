@@ -137,7 +137,7 @@ class Civs {
     const r = this.R();
     if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
     // 식민은 드물고, 살아 있는 나라가 여덟 개를 넘지 않을 때만 일어난다
-    if (c.pop > 300 && c.stock > c.pop * .3 && r > .997 && this.list.filter(x => x.alive).length < 8) return this.colonize(c);
+    if (c.pop > 300 && c.stock > c.pop * .3 && r > .99 && this.list.filter(x => x.alive).length < 8) return this.colonize(c);
     if (c.stab > 55 && this.R() < .01) {
       const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
       if (B) this.absorb(c, B);
@@ -303,10 +303,10 @@ class Civs {
       if (c.parent == null) continue;
       const P = L.find(x => x.id === c.parent);
       if (!P) { c.parent = null; continue; }
-      if (c.stab < 40 && R() < .01) { c.parent = null; S.add('civ', `${c.name}이(가) ${P.name}에서 독립했습니다`, '식민지가 본국의 명령을 거부하고 자기 나라를 선언했습니다.', 4, null, c.capital); }
+      if (c.stab < 55 && R() < .02) { c.parent = null; S.add('civ', `${c.name}이(가) ${P.name}에서 독립했습니다`, '식민지가 본국의 명령을 거부하고 자기 나라를 선언했습니다.', 4, null, c.capital); }
     }
     // 4) 국제 제재: 민심이 무너진 나라가 싸움을 벌인 상대가 있으면 이웃들이 교역과 무기 수출을 막는다
-    for (const A of L) if (A.stab < 30 && R() < .01 && L.some(C => C !== A && hot(A, C))) {
+    for (const A of L) if (A.stab < 40 && R() < .03 && L.some(C => C !== A && hot(A, C))) {
       A.research *= .9; A.stab = Math.max(0, A.stab - 4);
       S.add('civ', `${A.name}에 국제 제재가 내려졌습니다`, '이웃 나라들이 교역을 끊고 무기 수출을 막았습니다.', 3, null, A.capital);
     }
