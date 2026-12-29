@@ -630,15 +630,19 @@ function renderPane() {
       const where = host ? esc(host.name) : '사라진 나라';
       const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
       const foe = h.rival != null ? HS.find(f => f.id === h.rival) : null;
-      return `<div class="hero ${h.alive ? 'alive' : 'gone'}"><div class="hd"><b>${esc(h.name)}</b> <span class="role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')}</span></div>` +
+      return `<div class="hero ${h.alive ? 'alive' : 'gone'}${h.id === heroSel ? ' on' : ''}" data-hid="${h.id}"><div class="hd"><b>${esc(h.name)}</b> <span class="role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')}</span></div>` +
         `<small>${where} · ${esc(h.trait)} · ${span}</small>` +
         `<p>${esc(h.note || '')}${foe ? ` <small>맞수: ${esc(foe.name)}</small>` : ''}</p>` +
         `<small>행동 ${h.deeds}회 · 정복 ${h.conquests}회${h.empire ? ' · 제국 건설' : ''}${h.mark != null ? ` · 남긴 자취 ${h.mark}` : ''}</small></div>`;
     }).join('');
+    // 고른 영웅의 일생: 연대기에서 그 이름이 나오는 기록을 최근 순으로 모은다
+    const hs = HS.find(h => h.id === heroSel);
+    if (hs) p.insertAdjacentHTML('afterbegin', heroLifeHtml(hs));
   } else renderCivs(p);
   p.scrollTop = top;
 }
 // 문명 탭: 나라 목록. 지도에서 수도를 누르거나 목록을 누르면 그 나라가 골라진다.
+let heroSel = null;  // 영웅 탭에서 고른 영웅 (일생 기록을 보여 준다)
 let nationSel = 0, compareId = null;  // compareId: Shift+클릭으로 고른 비교 대상 나라
 // 기록 카드: 나라 한 장 요약을 캔버스에 그려 PNG로 저장한다
 function recordCard(n) {
@@ -712,7 +716,13 @@ function renderCivs(p) {
     if (sel.alive) p.querySelector(`[data-nid="${sel.id}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 }
+// 영웅의 일생: 이름이 나오는 연대기 기록을 모은다
+function heroLifeHtml(h) {
+  const ev = sim.log.filter(e => (e.title || '').includes(h.name) || (e.text || '').includes(h.name)).slice(-30).reverse();
+  return `<div class="grp">${esc(h.name)}의 일생</div>` + (ev.length ? ev.map(e => `<div class="hist"><time>${e.year != null ? yearLabel(e.year) : ''}</time><div><b>${esc(e.title)}</b><p>${esc(e.text)}</p></div></div>`).join('') : '<p class="empty">아직 기록이 없습니다.</p>');
+}
 $('pane').onclick = e => {
+  const hc = e.target.closest('[data-hid]'); if (hc) { const id = +hc.dataset.hid; heroSel = heroSel === id ? null : id; renderPane(); return; }
   const cd = e.target.closest('[data-card]'); if (cd) { saveCard(+cd.dataset.card); return; }
   if (e.target.closest('[data-oracle]')) { logOracle = !logOracle; $('pane').scrollTop = 0; renderPane(); return; }
   const dp = e.target.closest('[data-dip]'); if (dp) { sim.civ.oracle(dp.dataset.dip, +dp.dataset.a, +dp.dataset.b); pumpLog(); renderPane(); return; }
