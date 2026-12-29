@@ -128,6 +128,8 @@ class Civs {
     this.heroTick();
     // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
     if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); if (c.hist.length > 150) c.hist.shift(); }
+    // 지각이 움직이면 바다에 잠긴 땅은 나라에서 떨어진다. 나라 전체가 잠기면 멸망한다.
+    if (this.year % 100 === 0) this.shiftLand();
     // 문명 전체 추이 (맨 위 그래프들): 100년마다 총인구, 살아 있는 나라 수, 평균 기술을 남긴다
     if (this.year % 100 === 0) {
       const A = this.list.filter(x => x.alive);
@@ -219,6 +221,17 @@ class Civs {
     c.pop += B.pop * .7; B.cells = [];
     this.collapse(B, `${c.name}에 병합되었습니다`);
     this.sim.add('civ', `${c.name}이(가) ${B.name}을(를) 병합했습니다`, '약한 이웃의 땅과 백성을 받아들였습니다.', 3, null, c.capital);
+  }
+  shiftLand() {
+    const E = this.sim.elev;
+    for (const c of this.list) {
+      if (!c.alive) continue;
+      const kept = c.cells.filter(i => E[i] > 0);
+      for (const i of c.cells) if (E[i] <= 0 && this.owner[i] === c.id) this.owner[i] = 0;
+      c.cells = kept;
+      if (!kept.length) this.collapse(c, '땅이 바다에 잠겼습니다');
+      else if (E[c.capital] <= 0) c.capital = kept[0];
+    }
   }
   collapse(c, why) {
     if (!c.alive) return;
