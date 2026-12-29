@@ -112,7 +112,7 @@ class Civs {
     this.sub = (this.sub || 0) + 1;
     if (this.sub < 10) { this.year += 1; return; }
     this.sub = 0; this.year -= 9; this.tick();
-    if (this.year % 100 === 0) this.sim.lifeStep();
+    if (this.year % 100 === 0) this.sim.climateStep();
   }
   tick() {
     if (this.sim.over) return;
@@ -146,7 +146,7 @@ class Civs {
     let yld = 0;
     for (const i of c.cells) {
       const t = S.temp[i] + this.dT(i), m = S.moist[i] + this.dM(i);
-      const climate = Math.max(0, 1 - ((t - 18) / 18) ** 2), water = cl(m * 1.4, 0, 1), plant = cl(S.bio[2][i] * 2.2 + .2, 0, 1);
+      const climate = Math.max(0, 1 - ((t - 18) / 18) ** 2), water = cl(m * 1.4, 0, 1), plant = cl(S.veg[i] * 2.2 + .2, 0, 1);
       yld += (.15 + .85 * climate) * (.25 + .75 * water) * (.4 + .6 * plant) * (1 + c.tech * .35) * (c.blight > 0 ? .5 : 1);
     }
     const cap = c.cells.length * 14 * (1 + c.tech * .4);

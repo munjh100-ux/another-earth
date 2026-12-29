@@ -56,8 +56,8 @@ function paint(sim, fast) {
   // 빨리 돌릴 때는 지형을 더 드물게 다시 그린다 (한 번에 수십 ms가 걸려 화면이 끊기는 것을 막는다)
   if (sim === lastSim && now - lastAt < (fast ? 1200 : 300)) return cv;
   lastSim = sim; lastAt = now;
-  const d = im.data, E = sim.elev, T = sim.temp, M = sim.moist, P = sim.bio[2], C = sim.scar, t = sim.t;
-  const anoxic = sim.o2 < .6 ? 1 - sim.o2 / .6 : 0, dim = cl(sim.dim * .5);
+  const d = im.data, E = sim.elev, T = sim.temp, M = sim.moist, P = sim.veg, C = sim.scar, t = sim.t;
+  const dim = cl(sim.dim * .5);
   const stp = fast ? 2 : 1;  // 빠르게 돌릴 때는 2x2 칸을 한 번만 계산해 그린다 (비용 약 1/4)
   for (let py = 0; py < HS; py += stp) {
     const v = (py + .5) / S - .5;

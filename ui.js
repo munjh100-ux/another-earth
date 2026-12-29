@@ -1,18 +1,15 @@
 (function () {
 'use strict';
-const { Sim, W, H, N, START, END, SLOT, SLOT_NAMES, fmtYears, cellDist, josa } = window.EvoSim;
+const { Sim, W, H, N, cellDist, josa } = window.EvoSim;
 const $ = id => document.getElementById(id);
 // 외부 그림 자산을 쓰지 않는다. 모든 그림은 코드로 그리고, 자산 요청은 '그림 없음'을 돌려준다.
-const Assets = { load() {}, onload: null, terrainImg: () => null, sceneFrames: () => null, speciesFrames: () => null, creatureFor: () => null };
+const Assets = { load() {}, onload: null, terrainImg: () => null, sceneFrames: () => null };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
 const YEAR_SPEEDS = [1, 5, 10];  // 연도 속도: 문명 단계에서 초당 1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
-let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'art', tab = 'log', selected = 0, aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
-let byId = new Map(), byIdN = 0;
-const sp = id => { for (; byIdN < sim.all.length; byIdN++) byId.set(sim.all[byIdN].id, sim.all[byIdN]); return byId.get(id); };
+let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'art', tab = 'log', aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 
-const age = t => { const e = t / 100; return e.toFixed(1) + '억'; };
 // 문명 단계는 기원전·서기 연도로 표시한다
 const yearLabel = y => y < 0 ? `기원전 ${-y}년` : `서기 ${y}년`;
 // 문명 단계 지도: 영토, 국경선, 집과 수도, 이름표
@@ -236,12 +233,11 @@ function drawScene(c, cw, dpr) {
   mx.restore();
 }
 // 실제 지구의 같은 나이(지구 나이 45.4억 년 기준)
-function realEra(t) { const a = 4540 - t; return a < 0 ? '실제 지구로는 미래' : '실제 지구로는 ' + (a > 4000 ? '명왕누대' : a > 2500 ? '시생누대' : a > 539 ? '원생누대' : a > 252 ? '고생대' : a > 66 ? '중생대' : '신생대'); }
 
 /* ---------- 시작 ---------- */
 function start(seed) {
-  sim = new Sim(seed); $('seed').value = sim.seed; selected = 0; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; byId = new Map(); byIdN = 0; dirty = true; sprites.clear();
-  if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); showDetail(); renderControls();
+  sim = new Sim(seed); $('seed').value = sim.seed; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; dirty = true;
+  if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); renderControls();
 }
 const newSeed = () => 1 + Math.floor(Math.random() * 999999);
 
@@ -256,77 +252,31 @@ function flatColor(i) {
   if (e < 0) return mix([110, 178, 222], [24, 64, 120], cl(-e * 1.4));  // 바다는 깊이에 따라 짙어진다
   return Terrain.BIOME_COLOR[Terrain.biome(e, sim.temp[i], sim.moist[i])];
 }
-function cellColor(i, s) {
+function cellColor(i) {
   const e = sim.elev[i], t = sim.temp[i], sea = e < 0;
   if (layer === 'temp') { const v = (t - 14) / 34; return v < 0 ? mix(GRAY, BLUE, cl(-v)) : mix(GRAY, RED, cl(v)); }
   let c;
-  if (sea) { c = mix([72, 134, 150], [22, 52, 74], cl(-e * 1.6)); if (sim.o2 < .6) c = mix(c, [62, 98, 74], .4 * Math.max(0, 1 - sim.o2 / .6)); }
-  else { c = mix([146, 118, 90], [104, 92, 84], cl(e * 1.3)); const g = cl(sim.bio[2][i] * 1.7); c = mix(c, sim.moist[i] > .5 ? [62, 112, 62] : [128, 134, 70], g); }
+  if (sea) c = mix([72, 134, 150], [22, 52, 74], cl(-e * 1.6));
+  else { c = mix([146, 118, 90], [104, 92, 84], cl(e * 1.3)); const g = cl(sim.veg[i] * 1.7); c = mix(c, sim.moist[i] > .5 ? [62, 112, 62] : [128, 134, 70], g); }
   if (t < -6) c = mix(c, [226, 236, 238], cl((-6 - t) / 5) * .92);
   if (sim.scar[i] > 0) c = mix(c, [42, 24, 20], sim.scar[i] * .8);
-  if (layer === 'life') { let b = 0; for (let k = 0; k < 7; k++) b += sim.bio[k][i]; return mix([24, 34, 39], [120, 214, 200], Math.sqrt(cl(b / 1.8))); }
-  if (layer === 'sp' && s) { const d = [c[0] * .4, c[1] * .4, c[2] * .4]; return s.pop && s.pop[i] > 0 ? mix(d, [240, 185, 90], .35 + .65 * cl(s.pop[i] * 5)) : d; }
+  if (layer === 'life') return mix([24, 34, 39], [120, 214, 200], Math.sqrt(cl(sim.veg[i] / 1.0)));  // 식생 층
   if (sim.dim > 0) c = mix(c, [40, 34, 32], cl(sim.dim * .5));
   return c;
 }
-const sprites = new Map();
-const SP = 160, PAD = 10;
-function sprite(s) {
-  let c = sprites.get(s.id);
-  if (!c) {
-    if (sprites.size > 300) sprites.clear();
-    const fr = Assets.speciesFrames(s);  // 종에 맞는 그림이 있으면 우선 쓴다
-    if (fr) { c = document.createElement('canvas'); c.width = c.height = SP + PAD * 2; const gg = c.getContext('2d'); gg.imageSmoothingEnabled = true; gg.drawImage(fr[0], PAD, PAD, SP, SP); sprites.set(s.id, c); return c; }
-    const tile = s.level === 3 ? Assets.creatureFor(s.kind, s.id) : null;
-    if (tile) { c = document.createElement('canvas'); c.width = c.height = SP + PAD * 2; const tg = c.getContext('2d'); tg.imageSmoothingEnabled = false; tg.drawImage(tile, PAD, PAD, SP, SP); sprites.set(s.id, c); return c; }
-    const raw = document.createElement('canvas'); raw.width = raw.height = SP; drawCreature(raw.getContext('2d'), s, SP);
-    c = outlined(raw, PAD, 'rgba(8,12,14,.9)');
-    const g = c.getContext('2d'); g.save(); g.globalCompositeOperation = 'source-atop';
-    const gr = g.createLinearGradient(PAD, PAD, PAD + SP * .3, PAD + SP); gr.addColorStop(0, 'rgba(255,250,235,.28)'); gr.addColorStop(.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)');
-    g.fillStyle = gr; g.fillRect(PAD, PAD, SP, SP); g.restore();
-    sprites.set(s.id, c);
-  }
-  return c;
-}
 let shown = [];
-// 식물처럼 흔들리는 종과, 동물처럼 몸을 들썩이는 종
-const PLANT_KINDS = new Set(['고사리', '나무', '이끼', '해조', '꽃풀', '꽃나무', '미세조류', '산호', '점균', '균류', '버섯']);
-// 두 장을 번갈아 보이고, 종류에 맞게 흔들거나 들썩여서 살아 있는 것처럼 그린다
-function drawAlive(fr, q, x, y, S) {
-  const t = performance.now() / 1000, ph = q.id * 1.37, k = Math.floor((t + ph * .3) / .85) % 2;
-  mx.save(); mx.translate(x, y);
-  if (PLANT_KINDS.has(q.kind)) mx.rotate(Math.sin(t * 1.3 + ph) * .07);
-  else { const b = Math.sin(t * 2.6 + ph); mx.translate(0, -Math.max(0, b) * S * .06); mx.scale(1 - .03 * b, 1 + .03 * b); }
-  mx.drawImage(fr[k], -S / 2, -S / 2, S, S); mx.restore();
-}
 function drawMap() {
   const r = map.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.width / 2 * dpr);
   if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }
-  const s = selected ? sp(selected) : null, d = img.data;
+  const d = img.data;
   clampView(); updateScale(); mx.setTransform(vz, 0, 0, vz, vox, voy);  // 이후 모든 그림은 칸 좌표를 따라 확대된다
   if (layer === 'land' && view === 'art') { mx.imageSmoothingEnabled = true; mx.drawImage(Terrain.paint(sim, speed > 0 && !sim.over), 0, 0, w, h); drawWaves(w, h); drawClouds(w, h); mx.drawImage(propsLayer(w, h), 0, 0); if (sim.civ) drawCivs(w); }
   else if (layer === 'land') { for (let i = 0; i < N; i++) { const c = flatColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); if (sim.civ) drawCivs(w); }
-  else { for (let i = 0; i < N; i++) { const c = cellColor(i, s); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); }
+  else { for (let i = 0; i < N; i++) { const c = cellColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); }
   const cw = w / W, mark = (cell, rad, col) => { mx.strokeStyle = col; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc((cell % W + .5) * cw, ((cell / W | 0) + .5) * cw, rad * cw, 0, 7); mx.stroke(); };
-  for (const q of sim.refuges) mark(q.cell, 5.5, '#9fe0d4'); for (const q of sim.boosts) mark(q.cell, 9, '#e0a8e8');
   shown = [];
-  if (layer !== 'temp') {
-    const list = sim.species.slice().sort((a, b) => (b.id === selected) - (a.id === selected) || b.level - a.level || b.total * (1 + b.size + b.brain * 2) - a.total * (1 + a.size + a.brain * 2));
-    for (const q of list) {
-      if (shown.length >= 26) break; if (layer === 'sp' && q.id !== selected) continue;
-      // 겹치지 않는 자리 중 밀도가 높은 곳에 초상을 놓는다
-      let at = -1, best = 0; if (q.spot >= 0 && q.pop[q.spot] > 0 && free(q.spot)) at = q.spot; else for (let i = (q.id * 7) % 5; i < N; i += 5) if (q.pop[i] > best && free(i)) { best = q.pop[i]; at = i; }
-      if (at < 0) continue; q.spot = at; shown.push({ id: q.id, cell: at });
-      const z = (q.level === 3 ? 1.9 + q.size * .8 : 1.6) * cw, x = (at % W + .5) * cw, y = ((at / W | 0) + .5) * cw;
-      if (q.id === selected) mark(at, 2.6, '#f0b95a');
-      mx.fillStyle = 'rgba(8,12,14,.32)'; mx.beginPath(); mx.ellipse(x, y + z * .34, z * .33, z * .11, 0, 0, 7); mx.fill();
-      const fr = Assets.speciesFrames(q); mx.imageSmoothingEnabled = true;
-      if (fr) drawAlive(fr, q, x, y, z * 1.125);
-      else { const f = sprite(q), zw = z * f.width / SP; mx.drawImage(f, x - zw / 2, y - zw / 2, zw, zw); }
-    }
-  }
   drawFx(w);
-  if (aim && hoverCell >= 0) mark(hoverCell, aim === 'refuge' ? 5.5 : aim === 'mutate' ? 9 : 5, '#fff');
+  if (aim && hoverCell >= 0) mark(hoverCell, 5, '#fff');
   mx.setTransform(1, 0, 0, 1, 0, 0);
 }
 /* ---------- 연출: 나무·바위, 구름 그림자, 이펙트 ---------- */
@@ -377,7 +327,7 @@ function propsLayer(w, h) {
     const i = y * W + x, e = sim.elev[i], tc = sim.temp[i];
     if (e <= 0) continue;
     const r1 = hash(x, y), r2 = hash(x + 91, y + 17), r3 = hash(x * 3 + 5, y * 7 + 2);
-    const px = (x + .5 + (r2 - .5) * .8) * cw, py = (y + .5 + (r3 - .5) * .8) * cw, pd = Math.min(1, sim.bio[2][i] * 2.4), wet = sim.moist[i];
+    const px = (x + .5 + (r2 - .5) * .8) * cw, py = (y + .5 + (r3 - .5) * .8) * cw, pd = Math.min(1, sim.veg[i] * 2.4), wet = sim.moist[i];
     const h1 = hash(x + 3, y + 9);
     // 생성한 지형 그림을 그린다 (없으면 false를 돌려 기본 그림으로 넘어간다)
     const spr = (kind, k, dy) => { const im = Assets.terrainImg(kind, h1); if (!im) return false; const w = cw * k, h = w * im.height / im.width; g.drawImage(im, px - w / 2, py + cw * dy - h, w, h); return true; };
@@ -627,11 +577,9 @@ function cellAt(ev) {
   const x = Math.floor(wx / cw), y = Math.floor(wy / cw);
   return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
 }
-function near(c) { let b = null, bd = 2.6; for (const q of shown) { const d = cellDist(q.cell, c); if (d < bd) { bd = d; b = q; } } return b; }
 map.addEventListener('pointermove', ev => {
-  const c = hoverCell = cellAt(ev); if (c < 0) return; const tip = $('tip'), r = map.getBoundingClientRect(), n = near(c), e = sim.elev[c];
-  const here = sim.species.filter(s => s.pop[c] > 0).sort((a, b) => b.pop[c] - a.pop[c]);
-  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)` : (n ? sp(n.id).name + '\n' : '') + `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C` + '';
+  const c = hoverCell = cellAt(ev); if (c < 0) return; const tip = $('tip'), r = map.getBoundingClientRect(), e = sim.elev[c];
+  tip.textContent = aim ? `${Sim.POWERS[aim].name}: 클릭해서 위치 선택 (Esc 취소)` : `${e < 0 ? (e < -.5 ? '깊은 바다' : '얕은 바다') : sim.moist[c] < .3 ? '메마른 땅' : '습한 땅'}, ${sim.temp[c].toFixed(0)}°C` + '';
   tip.hidden = false; const x = ev.clientX - r.left, y = ev.clientY - r.top; tip.style.left = (x > r.width - 200 ? x - tip.offsetWidth - 12 : x + 14) + 'px'; tip.style.top = Math.min(y + 14, r.height - tip.offsetHeight) + 'px'; dirty = true;
 });
 map.addEventListener('pointerleave', () => { $('tip').hidden = true; hoverCell = -1; dirty = true; });
@@ -641,8 +589,6 @@ map.addEventListener('click', ev => {
   if (aim) { sim.intervene(aim, c); aim = null; dirty = true; renderControls(); pumpLog(); return; }
   const cap = sim.civ && sim.civ.list.find(x => x.alive && cellDist(x.capital, c) < 1.2);  // 수도를 누르면 그 나라를 연다
   if (cap) { nationSel = cap.id; tab = 'civ'; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === 'civ'); $('pane').scrollTop = 0; renderPane(); return; }
-  const n = near(c); if (n) return select(n.id);
-  const here = sim.species.filter(s => s.pop[c] > 0).sort((a, b) => b.level - a.level || b.pop[c] - a.pop[c]); if (here[0]) select(here[0].id);
 });
 
 /* ---------- 조작 ---------- */
@@ -670,7 +616,7 @@ function setView(v) {
 $('views').onclick = e => { const v = e.target.dataset.v; if (v) setView(v); };
 function setLayer(l) {
   layer = l; for (const b of $('layers').children) b.classList.toggle('on', b.dataset.l === l); dirty = true;
-  $('legend').innerHTML = l === 'temp' ? '-20°C<i style="background:linear-gradient(90deg,#3987e5,#4b5052,#e66767)"></i>48°C' : l === 'life' ? '적음<i style="background:linear-gradient(90deg,#182227,#78d6c8)"></i>많음' : l === 'sp' && !selected ? '생물을 먼저 고르세요' : '';
+  $('legend').innerHTML = l === 'temp' ? '-20°C<i style="background:linear-gradient(90deg,#3987e5,#4b5052,#e66767)"></i>48°C' : l === 'life' ? '적음<i style="background:linear-gradient(90deg,#24342a,#78c46a)"></i>많음' : '';
 }
 $('again').onclick = () => start(sim.seed); $('fresh').onclick = () => start(newSeed());
 $('seed').onchange = () => start(parseInt($('seed').value, 10) || newSeed());
@@ -689,7 +635,6 @@ function pumpLog() {
   $('toast').innerHTML = `<b>${esc(top.title)}</b>${esc(top.text)}`; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), top.level > 2 ? 4500 : 2600);
   if ($('auto').checked && top.level >= 4) slowUntil = performance.now() + 3500;
 }
-const canv = (s, z) => { const c = document.createElement('canvas'); c.width = c.height = z; drawCreature(c.getContext('2d'), s, z); return c; };
 let logOracle = false;  // 연대기 탭에서 신탁 기록만 보기
 function renderPane() {
   const p = $('pane'), top = p.scrollTop;
@@ -697,15 +642,8 @@ function renderPane() {
   $('tab-hero').hidden = !(sim.civ && (sim.civ.heroes || []).length);  // 영웅이 한 명이라도 태어나면 영웅 탭이 열린다
   if (tab === 'log') {
     const LG = logOracle ? sim.log.filter(e => e.title && e.title.includes('신탁')) : sim.log;
-    p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}" data-id="${e.sp}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
-  } else if (tab === 'species') {
-    p.innerHTML = ''; if (!sim.species.length) p.innerHTML = '<p class="empty">아직 살아 있는 생물이 없습니다.</p>';
-    for (const k of [6, 5, 2, 3, 4, 1, 0]) {
-      const l = sim.species.filter(s => s.slot === k).sort((a, b) => b.total - a.total); if (!l.length) continue;
-      const h = document.createElement('div'); h.className = 'grp'; h.textContent = `${SLOT_NAMES[k]} ${l.length}종`; p.append(h);
-      for (const s of l) { const b = document.createElement('button'); b.className = 'sp' + (s.id === selected ? ' on' : ''); b.dataset.id = s.id; const c = document.createElement('canvas'); c.width = c.height = 76; c.getContext('2d').drawImage(sprite(s), 0, 0, 76, 76); b.append(c); const t = document.createElement('span'); t.textContent = s.name; const m = document.createElement('small'); m.textContent = `분포 ${Math.max(1, Math.round(s.range / N * 100))}%`; b.append(t, m); p.append(b); }
-    }
-  } else if (tab === 'news') {
+    p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
+  } else if (tab === 'news') {  } else if (tab === 'news') {
     // 국제뉴스: 나라 사이의 일을 한 줄씩 최신순으로 보여 준다
     const NEWS = /동맹|연합|진영|독립|빈 땅|제재|평화회의|교역|전쟁|식민지|병합|건국|세워졌|탄생|멸망|내전|분열|갈라|우주|시대|신탁|\[미래|태어났습니다|정복|세상을 떠났|개혁|가르침|시장을 열|제국/;
     const list = sim.log.filter(e => e.type === 'civ' && e.year != null && NEWS.test(e.title) && !/^\[미래 \d+\]/.test(e.title));  // 미래 정책 한 줄은 연대기에만 남긴다
@@ -724,8 +662,7 @@ function renderPane() {
         `<p>${esc(h.note || '')}${foe ? ` <small>맞수: ${esc(foe.name)}</small>` : ''}</p>` +
         `<small>행동 ${h.deeds}회 · 정복 ${h.conquests}회${h.empire ? ' · 제국 건설' : ''}${h.mark != null ? ` · 남긴 자취 ${h.mark}` : ''}</small></div>`;
     }).join('');
-  } else if (tab === 'civ') renderCivs(p);
-  else renderTree(p);
+  } else renderCivs(p);
   p.scrollTop = top;
 }
 // 문명 탭: 나라 목록. 지도에서 수도를 누르거나 목록을 누르면 그 나라가 골라진다.
@@ -794,47 +731,8 @@ $('pane').onclick = e => {
   if (e.target.closest('[data-oracle]')) { logOracle = !logOracle; $('pane').scrollTop = 0; renderPane(); return; }
   const dp = e.target.closest('[data-dip]'); if (dp) { sim.civ.oracle(dp.dataset.dip, +dp.dataset.a, +dp.dataset.b); pumpLog(); renderPane(); return; }
   const nb = e.target.closest('[data-nid]'); if (nb) { nationSel = +nb.dataset.nid; renderPane(); return; }
-  if (e.target.id === 'tree') { const r = e.target.getBoundingClientRect(), y = e.clientY - r.top; let b = null, bd = 9; for (const q of treeHits) { const d = Math.abs(q.y - y); if (d < bd && e.clientX - r.left >= q.x - 6) { bd = d; b = q; } } if (b) select(b.id); return; }
-  const b = e.target.closest('[data-id]'); if (b && +b.dataset.id) select(+b.dataset.id);
 };
 $('tabs').onclick = e => { const t = e.target.dataset.t; if (!t) return; tab = t; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t); $('pane').scrollTop = 0; renderPane(); };
-
-/* ---------- 계통수: 살아 있는 종, 크게 번성했던 종과 그 조상만 ---------- */
-function renderTree(p) {
-  if (!sim.all.length) { p.innerHTML = '<p class="empty">첫 생명이 나타나면 여기에서 가지가 뻗기 시작합니다.</p>'; return; }
-  const keep = new Set(), tips = sim.species.slice().sort((a, b) => b.level - a.level || b.total - a.total).slice(0, 60).concat(sim.all.filter(s => s.died && s.level === 3).sort((a, b) => b.peak - a.peak).slice(0, 25));
-  if (selected) tips.push(sp(selected));
-  for (let s of tips) while (s && !keep.has(s.id)) { keep.add(s.id); s = s.parent ? sp(s.parent) : null; }
-  const kids = new Map(); let roots = []; for (const s of sim.all) if (keep.has(s.id)) { if (s.parent) { if (!kids.has(s.parent)) kids.set(s.parent, []); kids.get(s.parent).push(s); } else roots.push(s); }
-  const line = new Set(); for (let s = selected ? sp(selected) : null; s; s = s.parent ? sp(s.parent) : null) line.add(s.id);
-  // 한 줄에 "혈통" 하나: 부모가 끝난 뒤 이어진 자식은 새 줄을 쓰지 않는다
-  const rows = [], y = new Map(); let free = [];
-  const place = (s, want) => { let r = -1; for (let i = want; i < rows.length && i < want + 40; i++) if (rows[i] <= s.born) { r = i; break; } if (r < 0) { r = rows.length; rows.push(0); } rows[r] = (s.died || sim.t) + 25; y.set(s.id, r); };
-  const order = sim.all.filter(s => keep.has(s.id)); for (const s of order) place(s, s.parent && y.has(s.parent) ? y.get(s.parent) : 0);
-  const RH = 13, w = $('pane').clientWidth, h = rows.length * RH + 34, dpr = devicePixelRatio || 1;
-  p.innerHTML = '<p class="treenote">가로는 시간, 왼쪽이 과거입니다. 밝은 선은 현존하는 종, 주황색은 고른 종의 조상입니다. 선을 클릭하면 자세히 볼 수 있습니다.</p>';
-  const c = document.createElement('canvas'); c.id = 'tree'; c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px'; p.append(c);
-  const g = c.getContext('2d'); g.scale(dpr, dpr); const t0 = roots[0].born - 20, X = t => 10 + Math.pow((t - t0) / (sim.t - t0 + 1), 1.6) * (w - 24), Y = s => 26 + y.get(s.id) * RH; treeHits = [];
-  g.font = '11px "Malgun Gothic", sans-serif'; g.fillStyle = '#9db0ae'; for (let q = Math.ceil(t0 / 1000) * 1000; q < sim.t; q += 1000) { g.fillText(age(q), X(q) + 3, 12); g.fillStyle = '#2b3940'; g.fillRect(X(q), 0, 1, h); g.fillStyle = '#9db0ae'; }
-  for (const pass of [0, 1]) for (const s of order) { const on = line.has(s.id); if (on !== !!pass) continue; const yy = Y(s), x1 = X(s.born), x2 = X(s.died || sim.t);
-    g.strokeStyle = on ? '#f0b95a' : s.died ? '#52666b' : '#a9d8cf'; g.lineWidth = on ? 3 : 2; g.beginPath(); if (s.parent) g.moveTo(x1, Y(sp(s.parent))); else g.moveTo(x1, yy); g.lineTo(x1, yy); g.lineTo(Math.max(x2, x1 + 2), yy); g.stroke(); treeHits.push({ id: s.id, x: x1, y: yy }); }
-}
-
-/* ---------- 생물 상세 ---------- */
-function ancestry(s) { const a = []; for (; s; s = s.parent ? sp(s.parent) : null) a.push(s); return a.reverse(); }
-function select(id) { selected = id; dirty = true; showDetail(); setLayer(layer); renderPane(); }
-function showDetail() {
-  const d = $('detail'), s = selected ? sp(selected) : null; d.hidden = !s; if (!s) return;
-  const line = ancestry(s), key = line.filter(a => a.gained.length || !a.parent);
-  const food = SLOT_NAMES[s.slot], hab = s.hab > .66 ? '육지' : s.hab > .33 ? '물가' : '바다';
-  d.innerHTML = `<div class="top"><div><h2>${esc(s.name)}</h2><p>${food}, ${hab}</p><p id="life"></p></div><button class="x" aria-label="닫기">닫기</button></div>
-    ${s.level === 3 ? `<div class="bars">${[['크기', s.size], s.slot >= 5 && ['방어', s.armor], s.slot >= 5 && ['지능', s.brain]].filter(Boolean).map(([n, v]) => `<span>${n}</span><i style="width:${Math.min(100, v * 100)}%"></i>`).join('')}</div>` : ''}
-    <p>살기 좋은 기온 ${(s.tOpt - s.tol).toFixed(0)}~${(s.tOpt + s.tol).toFixed(0)}°C, ${line.length}번째 세대의 종, 갈라져 나간 종 ${s.kids}</p>
-    <ul class="path">${key.map(a => `<li>${age(a.born)} <button data-id="${a.id}">${esc(a.name)}</button><small>${esc(a.gained.join(', ') || '공통 조상')}</small></li>`).join('')}</ul>`;
-  d.querySelector('.top').prepend(canv(s, 184)); updateLife();
-}
-function updateLife() { const s = selected ? sp(selected) : null, e = $('life'); if (s && e) e.textContent = s.died ? `${fmtYears(s.died - s.born)} 동안 살다 멸종. 원인: ${s.why}` : `${fmtYears(sim.t - s.born)}째 생존, 지구의 ${Math.max(1, Math.round(s.range / N * 100))}%에 분포`; }
-$('detail').onclick = e => { if (e.target.closest('.x')) { selected = 0; dirty = true; showDetail(); setLayer(layer); renderPane(); } else { const b = e.target.closest('[data-id]'); if (b) select(+b.dataset.id); } };
 
 /* ---------- 추이 그래프 ---------- */
 const CH = [['pop', '총인구', v => v.toLocaleString() + '명'], ['nations', '나라 수', v => v + '개'], ['tech', '평균 기술', v => v.toFixed(1)], ['stab', '큰 나라 민심', v => Math.round(v) + '점']];  // 문명 추이 그래프 (civ.series)
@@ -937,12 +835,8 @@ function heroHtml() {
   return `<div class="ach-head">영웅 기록 · 살아 있는 영웅 ${HS.filter(h => h.alive).length}명, 떠난 영웅 ${HS.filter(h => !h.alive).length}명</div>` + (rows.length ? `<div class="ach">${rows.join('')}</div>` : '<p style="font-size:12px;margin:4px 0 8px">아직 기록할 만한 영웅 활동이 없었습니다.</p>');
 }
 function showEnd(kind) {
-  ended = kind; const d = $('end'), s = sim.sapient, done = sim.over;
-  const big = sim.log.filter(e => e.type === 'mass').length, common = `<p>${sim.all.length.toLocaleString()}종이 태어나 ${sim.extinctCount.toLocaleString()}종이 사라졌습니다. 대멸종은 ${big}번, 당신의 개입은 ${sim.interventions}번이었습니다.</p>`;
-  if (kind === 'sapient') {
-    const line = ancestry(s), items = line.filter(a => a.gained.length || !a.parent).map(a => ({ t: a.born, x: a.parent ? `${a.name}이(가) ${a.gained.join(', ')}을(를) 얻음` : `공통 조상 ${a.name} 탄생` })).concat(sim.log.filter(e => e.type === 'mass').map(e => ({ t: e.t, x: `${e.title}에서 살아남음 (${(e.text.match(/원인: ([^.]+)/) || [])[1]})` }))).sort((a, b) => a.t - b.t);
-    d.innerHTML = `<h2>이번 지구의 주인은 ${esc(s.kind)}</h2><p>지구 나이 ${age(s.born)} 년에 태어난 <b>${esc(josa(s.name + '이(가)'))}</b> 불을 피웠습니다.</p><ol>${items.map(i => `<li>${age(i.t)} 년: ${esc(josa(i.x))}</li>`).join('')}</ol>${common}<p>문명은 다음 단계에서 이어집니다.</p><div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">계속 지켜보기</button></div>`; d.prepend(canv(s, 260));
-  } else { const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${s ? `${esc(s.name)}의 후손이 문명을 이뤘습니다.` : '이번 지구에서는 끝내 지성이 나타나지 않았습니다.'}</p>${civLine}${c ? timeline(c) : ''}${c ? futureHtml() + heroHtml() + wonderHtml() + achHtml() : ''}${common}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`; }
+  ended = kind; const d = $('end');
+  const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${esc(sim.sapient.name)}의 후손이 문명을 이뤘습니다.</p>${civLine}${c ? timeline(c) : ''}${c ? futureHtml() + heroHtml() + wonderHtml() + achHtml() : ''}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`;
   d.showModal();
 }
 $('end').onclick = e => {
@@ -959,9 +853,6 @@ function renderStats() {
     const v = [['인구', pop.toLocaleString()], ['나라', L.length], ['최고 시대', Civs.ERAS[top]], ['개입력', Math.floor(sim.energy)]];
     $('stats').innerHTML = v.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); return;
   }
-  $('age').textContent = `지구 나이 ${age(sim.t)} 년`; $('era').textContent = realEra(sim.t);
-  const v = [['산소', sim.o2.toFixed(1) + '%'], ['평균 기온', sim.T.toFixed(0) + '°C'], ['얼음', Math.round(sim.ice * 100) + '%'], ['대멸종', (sim.massCount || 0) + '회']];
-  $('stats').innerHTML = v.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 }
 let animAt = 0;
 function frame(now) {
@@ -978,7 +869,7 @@ function frame(now) {
   if (fx.length || layer === 'land') dirty = true;
   if (dirty) { try { drawMap(); } catch (e) { console.error(e); } renderStats(); drawCharts(); renderControls(); dirty = false; }
   else if (now - animAt > 60) { animAt = now; try { drawMap(); } catch (e) { console.error(e); } }  // 생명체·장면을 움직이려고 지도만 계속 다시 그린다
-  if (now - paneAt > (tab === 'log' ? 900 : 2200) && (speed || !paneAt) && !sim.over || !paneAt) { paneAt = now; if (!$('pane').matches(':active')) renderPane(); updateLife(); }
+  if (now - paneAt > (tab === 'log' ? 900 : 2200) && (speed || !paneAt) && !sim.over || !paneAt) { paneAt = now; if (!$('pane').matches(':active')) renderPane(); }
   requestAnimationFrame(frame);
 }
 addEventListener('resize', () => dirty = true);
