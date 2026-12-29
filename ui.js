@@ -723,7 +723,7 @@ function renderPane() {
     // 영웅 목록: 살아 있는 인물과 떠난 인물을 나라, 원형, 업적과 함께 보여 준다
     const HS = (sim.civ && sim.civ.heroes) || [];
     if (!HS.length) { p.innerHTML = '<p class="empty">아직 역사적 인물이 태어나지 않았습니다.</p>'; }
-    else p.innerHTML = [...HS].reverse().map(h => {
+    else p.innerHTML = `<p class="hsum"><small>살아 있는 영웅 ${HS.filter(h => h.alive).length}명 · 맞수가 있는 영웅 ${HS.filter(h => h.alive && h.rival != null).length}명 · 후원 중 ${HS.filter(h => h.alive && h.patron > 0).length}명</small></p>` + [...HS].reverse().map(h => {
       const host = sim.civ.list.find(c => c.id === h.nation);
       const where = host ? esc(host.name) : '사라진 나라';
       const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
