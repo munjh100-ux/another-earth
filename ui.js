@@ -59,7 +59,7 @@ function drawDiplomacy(L, cw, dpr) {
   }
   if (anyWar) mx.stroke();
   // 동맹: 초록 점선으로 잇는다 (연합은 세 나라가 서로 이어진 것으로 보인다)
-  mx.strokeStyle = 'rgba(120,230,140,.85)'; mx.lineWidth = Math.max(1.2, 1.2 * dpr); mx.setLineDash([cw * .25, cw * .3]); mx.beginPath();
+  mx.strokeStyle = 'rgba(120,230,140,.95)'; mx.lineWidth = Math.max(2.2, 2.2 * dpr); mx.setLineDash([cw * .5, cw * .4]); mx.beginPath();
   let anyAlly = false;
   for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
     const A = L[a], B = L[b];
