@@ -29,16 +29,19 @@ function bil(a, u, v) {
 
 // 지형 텍스처(assets/terrain, 생성 이미지). 모두 읽히기 전에는 기존 색으로 그린다.
 const TEX = { ready: false, t: {} }, TILE_CELLS = 6;   // 텍스처 한 장이 덮는 칸 수 (W, H는 3의 배수라서 이음새가 없다)
+// 지형 종류 → 타일 파일 (assets/map, tools/gen_map_art.py가 만든다)
+const TEX_FILES = { deep: 'sea', shallow: 'shallow', grass: 'grass', forest: 'forest', desert: 'sand', mountain: 'mountain', ice: 'ice', tropical: 'tropical', savanna: 'savanna', tundra: 'tundra' };
+const HAS = n => !!TEX.t[n];
 function loadTex(name) {
   return new Promise(res => {
     const i = new Image();
     i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); TEX.t[name] = { w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }; } catch (e) { /* 파일로 열면 읽을 수 없다: 기존 색으로 그린다 */ } res(); };
     i.onerror = () => res();
-    i.src = 'assets/terrain/tex/' + name + '.png?v=pastel1';
+    i.src = 'assets/map/' + TEX_FILES[name] + '.png?v=map1';
   });
 }
 const TEX_ENABLED = true;  // 바탕 텍스처 (tools/gen_terrain_tex.py, 타일이 이어지도록 가장자리를 섞어 만든 것)
-if (TEX_ENABLED) Promise.all(['deep', 'shallow', 'grass', 'forest', 'desert'].map(loadTex)).then(() => { TEX.ready = Object.keys(TEX.t).length === 5; lastSim = null; });
+if (TEX_ENABLED) Promise.all(Object.keys(TEX_FILES).map(loadTex)).then(() => { TEX.ready = HAS('grass') && HAS('deep'); lastSim = null; });
 // 칸 좌표에서 텍스처 색을 읽는다 (가로·세로로 반복된다)
 function texC(name, u, v) {
   const T = TEX.t[name], fx = (((u % TILE_CELLS) + TILE_CELLS) % TILE_CELLS) / TILE_CELLS, fy = (((v % TILE_CELLS) + TILE_CELLS) % TILE_CELLS) / TILE_CELLS;
@@ -85,11 +88,16 @@ function paint(sim, fast) {
         c = mix(c, [120, 166, 96], anoxic * .4);
       } else {
         // 기후에 따른 바이옴
-        const wForest = cl((m - .55) * 4) * cl((tc - 4) / 6), wDesert = cl((.33 - m) * 5) * cl((tc - 6) / 6), wCold = cl((2 - tc) / 5);
-        let base = TEX.ready ? texC('grass', u, v) : [112, 152, 76];
-        base = TEX.ready ? mix(base, texC('forest', u, v), wForest) : mix(base, [46, 102, 56], wForest);
-        base = TEX.ready ? mix(base, texC('desert', u, v), wDesert) : mix(base, [204, 178, 122], wDesert);
-        base = mix(base, [138, 150, 124], wCold);
+        const wTrop = cl((tc - 18) / 4) * cl((m - .5) * 5);
+        const wSav = cl((tc - 12) / 4) * cl((.52 - m) * 6) * cl((m - .28) * 6) * (1 - wTrop);
+        const wForest = cl((m - .55) * 4) * cl((tc - 4) / 6) * (1 - wTrop), wDesert = cl((.33 - m) * 5) * cl((tc - 6) / 6), wCold = cl((2 - tc) / 5);
+        const tx = (n, fb) => HAS(n) ? texC(n, u, v) : fb;  // 타일이 없으면 색으로 그린다
+        let base = tx('grass', [112, 152, 76]);
+        base = mix(base, tx('forest', [46, 102, 56]), wForest);
+        base = mix(base, tx('tropical', [60, 130, 80]), wTrop);
+        base = mix(base, tx('savanna', [196, 184, 110]), wSav);
+        base = mix(base, tx('desert', [204, 178, 122]), wDesert);
+        base = mix(base, tx('tundra', [138, 150, 124]), wCold);
         // 큰 얼룩으로 초원 색을 살짝 흔든다
         const patch = Math.sin(u * 1.7 + v * .9) * Math.cos(v * 2.3 - u * .4) * .5 + .5;
         const nz = fbm(u, v), fine = vnoise(u * 2.1, v * 2.1);
@@ -97,7 +105,8 @@ function paint(sim, fast) {
         // 식생이 많을수록 흙색을 덮는다
         c = mix([156, 130, 96], base, cl(pl * 1.5 + .15));
         // 가파른 비탈은 바위로
-        const rock = mix(mix([132, 122, 112], [94, 88, 88], cl(e * 1.2)), [72, 68, 72], cl((vnoise(u * 3.3, v * 3.3) - .4) * 1.6) * .5);
+        const rockC = mix(mix([132, 122, 112], [94, 88, 88], cl(e * 1.2)), [72, 68, 72], cl((vnoise(u * 3.3, v * 3.3) - .4) * 1.6) * .5);
+        const rock = HAS('mountain') ? mix(texC('mountain', u, v), rockC, .3) : rockC;
         c = mix(c, rock, smooth(.05, .12, slope) * smooth(.22, .42, e));
         c = mix(c, rock, smooth(.42, .7, e));
         c = mix(c, [242, 246, 250], smooth(.7, .95, e + (nz - .5) * .08) * cl(-tc / 8 + .6));  // 높은 산 눈
@@ -116,5 +125,21 @@ function paint(sim, fast) {
   cx.putImageData(im, 0, 0);
   return cv;
 }
-window.Terrain = { paint, size: { w: WS, h: HS } };
+// 지형 종류 분류: 바다는 따로 다루고, 육지는 고도와 기후(기온 °C, 습도 0~1)로 나눈다
+function biomeAt(e, tc, m) {
+  if (e < 0) return 'sea';
+  if (tc < -8 || (e > .8 && tc < 0)) return 'ice';
+  if (e > .8) return 'snowpeak';
+  if (e > .6) return 'highland';
+  if (e > .45) return 'mountain';
+  if (tc < 0) return 'tundra';
+  if (tc >= 18 && m >= .5) return 'tropical';
+  if (tc >= 12 && m >= .28 && m < .52) return 'savanna';
+  if (m < .33 && tc >= 6) return 'desert';
+  if (m >= .55 && tc >= 4) return 'forest';
+  return 'grass';
+}
+// 간략 지도 색 (지형 종류별)
+const BIOME_COLOR = { sea: [120, 186, 200], ice: [236, 242, 246], snowpeak: [246, 246, 250], highland: [196, 192, 206], mountain: [176, 170, 190], tundra: [208, 218, 210], tropical: [96, 176, 116], savanna: [214, 206, 130], forest: [132, 190, 140], grass: [184, 222, 156], desert: [236, 220, 170] };
+window.Terrain = { paint, size: { w: WS, h: HS }, biome: biomeAt, BIOME_COLOR };
 })();

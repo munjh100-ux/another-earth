@@ -252,14 +252,9 @@ const cl = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const BLUE = [57, 135, 229], GRAY = [75, 80, 82], RED = [230, 103, 103];
 // 간략 지도: 텍스처 없이 칸마다 한 가지 색 (바다 깊이, 얼음, 산, 숲, 풀, 사막)
 function flatColor(i) {
-  const e = sim.elev[i], tc = sim.temp[i], m = sim.moist[i];
-  if (e < 0) return mix([150, 214, 210], [88, 152, 186], cl(-e * 1.4));
-  if (tc < -6) return [236, 242, 246];
-  if (e > .6) return [196, 192, 206];
-  if (tc < 2) return [206, 216, 206];
-  if (m > .55 && tc > 4) return [132, 190, 140];
-  if (m < .33 && tc > 6) return [236, 220, 170];
-  return [184, 222, 156];
+  const e = sim.elev[i];
+  if (e < 0) return mix([150, 214, 210], [88, 152, 186], cl(-e * 1.4));  // 바다는 깊이에 따라 짙어진다
+  return Terrain.BIOME_COLOR[Terrain.biome(e, sim.temp[i], sim.moist[i])];
 }
 function cellColor(i, s) {
   const e = sim.elev[i], t = sim.temp[i], sea = e < 0;
