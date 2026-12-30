@@ -93,6 +93,14 @@ function pickType(r) {
 }
 const warMul = c => c.type === 'war' ? 3 : c.type === 'conquest' ? 1.5 : c.type === 'empire' ? 1.2 : 1;  // 유형별 싸움 빈도
 const milMul = c => c.type === 'war' ? 1.3 : c.type === 'conquest' ? 1.15 : 1;  // 유형별 싸움 힘
+// 노선(stance): 50년마다 나라가 상황을 보고 고른다. 노선은 싸움·교역·확장·건설의 확률을 조금씩 바꾼다.
+const STANCE = {
+  war: { label: '전쟁', text: '주변의 적과 맞설 준비를 마쳤습니다.' },
+  peace: { label: '평화', text: '싸움을 멈추고 백성을 돌보기로 했습니다.' },
+  trade: { label: '교역', text: '길과 시장을 넓혀 이웃과 손잡기로 했습니다.' },
+  expand: { label: '확장', text: '더 넓은 땅을 찾아 나섰습니다.' },
+  build: { label: '건설', text: '도시와 학문에 힘을 쏟기로 했습니다.' },
+};
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
@@ -134,7 +142,7 @@ class Civs {
     const cult = cultureAt(cell);
     // 세워질 때의 시대는 그때 살아 있는 나라들의 평균 시대를 따른다 (동시대 기술). 연구 점수는 0에서 시작한다.
     const live = this.list.filter(x => x.alive), era = live.length ? Math.floor(live.reduce((a, x) => a + x.tech, 0) / live.length) : 0;
-    const c = { id: this.nextId++, name: this.name(cult), culture: cult, type: pickType(this.R()), hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
+    const c = { id: this.nextId++, name: this.name(cult), culture: cult, type: pickType(this.R()), stance: 'build', hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
     this.list.push(c); this.claim(c, cell); if (founder) this.founderHero(c); return c;
   }
   // 집 근처 땅을 n칸까지 넓힌다
@@ -169,6 +177,9 @@ class Civs {
     this.year += 10;
     this.sim.energy = Math.min(100, this.sim.energy + 3);  // 개입력은 10년마다 3씩 찬다 (100년이면 30, 약 330년이면 가득)
     this.fx = this.fx.filter(f => f.until > this.year);
+    this.stanceTick();
+    // 나라 사이의 기억(관계)은 서서히 잊힌다 (약 230년에 절반)
+    if (this.rel) for (const k of Object.keys(this.rel)) { this.rel[k] *= .97; if (Math.abs(this.rel[k]) < .5) delete this.rel[k]; }
     for (const c of this.list) if (c.alive) this.grow(c);
     this.diplomacy();
     this.tradeTick();
@@ -186,6 +197,33 @@ class Civs {
     }
     if (this.year >= END_YEAR) this.future();
     this.checkEnd();
+  }
+  // 관계 기억: 두 나라 사이의 신뢰(+)와 원한(-). -100~100.
+  relOf(A, B) { return (this.rel || {})[[A.id, B.id].sort().join('-')] || 0; }
+  adjustRel(A, B, d) { this.rel = this.rel || {}; const k = [A.id, B.id].sort().join('-'); this.rel[k] = Math.max(-100, Math.min(100, (this.rel[k] || 0) + d)); }
+  // 노선 고르기: 나라 상황(이웃과의 원한, 동맹 수, 식량, 민심, 유형)에 점수를 매겨 가장 높은 노선을 택한다
+  stanceTick() {
+    if (this.year % 50 !== 0) return;
+    const S = this.sim, L = this.list.filter(c => c.alive), R = () => this.R();
+    const routed = c => (this.routes || []).some(r => r.a === c.id || r.b === c.id);
+    for (const c of L) {
+      const hostile = L.filter(o => o !== c && this.relOf(c, o) < -20 && this.border(c, o.id).length).length;
+      const allies = Object.keys(this.allies || {}).filter(k => k.split('-').map(Number).includes(c.id)).length;
+      const cap = c.cells.length * 14 * (1 + c.tech * .4);
+      const sc = {
+        war: (c.type === 'war' ? 2 : 0) + (c.type === 'conquest' ? 1.5 : 0) + hostile * .5 + (c.stock < c.pop * .1 ? 1 : 0),
+        peace: (c.stab < 40 ? 1.5 : 0) + Math.min(2, allies) * 1.5 + (c.type === 'war' ? -1.5 : 0) + (hostile === 0 ? 1 : 0),
+        trade: (c.type === 'trade' ? 2 : 0) + (c.type === 'scholar' ? .5 : 0) + (routed(c) ? 1 : 0),
+        expand: (c.pop > cap * .7 ? 1.5 : 0) + (c.type === 'empire' ? 2 : 0) + (c.type === 'agrarian' ? 1 : 0),
+        build: (c.type === 'scholar' ? 2 : 0) + (c.type === 'agrarian' ? 1 : 0) + (c.stab > 60 ? 1 : 0),
+      };
+      let best = c.stance || 'build', bv = -Infinity;
+      for (const k of Object.keys(sc)) { const v = sc[k] + R() * .4; if (v > bv) { bv = v; best = k; } }
+      if (best !== c.stance) {
+        const old = c.stance; c.stance = best;
+        if (old && c.pop >= 80) S.add('civ', `${c.name}이(가) ${STANCE[best].label} 노선을 택했습니다`, STANCE[best].text, 2, null, c.capital);
+      }
+    }
   }
   grow(c) {
     const S = this.sim;
@@ -205,7 +243,7 @@ class Civs {
     if (c.pop > c.peak) c.peak = c.pop;
     if (c.pop < 3) return this.collapse(c, '인구가 줄어 사라졌습니다');
     // 기술 연구
-    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1) * (c.type === 'scholar' ? 1.25 : 1);
+    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1) * (c.type === 'scholar' ? 1.25 : 1) * (c.stance === 'build' ? 1.15 : 1);
     if (c.tech < 6 && c.research >= THRESH[c.tech]) {
       c.research -= THRESH[c.tech]; c.tech++;
       S.add('civ', `${c.name}이(가) ${ERAS[c.tech]} 시대에 들어섰습니다`, `${ERAS[c.tech]} 기술이 퍼지며 마을이 커집니다.`, c.tech === 6 ? 4 : 2, null, c.capital);
@@ -217,7 +255,7 @@ class Civs {
     c.unrest = c.stab < 25 ? c.unrest + 1 : Math.max(0, c.unrest - 2);
     if (c.unrest > 10 && c.cells.length > 5 && this.R() < .08) this.civilWar(c);
     if (c.stab < 15 && c.unrest > 15 && this.R() < .08) return this.collapse(c, '내분으로 무너졌습니다');
-    if (c.pop > cap * .7 && this.R() < (c.type === 'empire' ? .6 : .3)) this.expand(c);
+    if (c.pop > cap * .7 && this.R() < (c.type === 'empire' ? .6 : .3) * (c.stance === 'expand' ? 1.5 : 1)) this.expand(c);
   }
   expand(c) {
     const S = this.sim, opts = [];
@@ -302,8 +340,9 @@ class Civs {
       if (!A.alive || !B.alive || A.stab < 40 || B.stab < 40 || A.pop < 60 || B.pop < 60 || A.tech < 1 || B.tech < 1 || this.gap(A.capital, B.capital) > (trd ? 16 : 12)) continue;
       if (R.some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id))) continue;
       if (R.filter(r => r.a === A.id || r.b === A.id).length >= 2 || R.filter(r => r.a === B.id || r.b === B.id).length >= 2) continue;
-      if (this.border(A, B.id).length || this.R() > .02 * (trd ? 3 : 1)) continue;
+      if (this.border(A, B.id).length || this.relOf(A, B) < -30 || this.R() > .02 * (trd ? 3 : 1) * ((A.stance === 'trade' || B.stance === 'trade') ? 1.5 : 1)) continue;
       R.push({ a: A.id, b: B.id, year: this.year }); this.tradeFormed = (this.tradeFormed || 0) + 1;
+      this.adjustRel(A, B, 10);
       S.add('civ', `${A.name}과 ${B.name} 사이에 교역로가 열렸습니다`, '사신과 상인이 오가며 두 나라의 지식이 함께 자랍니다.', 2, null, A.capital);
     }
   }
@@ -340,12 +379,14 @@ class Civs {
       if (this.allies && this.allies[[A.id, B.id].sort().join('-')] !== undefined) continue;  // 동맹끼리는 싸우지 않는다
       // 민심이 흔들리거나 식량이 떨어지면 전쟁이 잦아진다
       const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
-      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B))) this.battle(A, B);
+      const stanceW = (A.stance === 'peace' && B.stance === 'peace') ? .5 : 1;  // 둘 다 평화 노선이면 싸움이 줄고, 전쟁 노선은 싸움의 빈도가 아니라 배신·동맹 쪽에 영향을 준다
+      const grudge = this.relOf(A, B) < -60 ? 1.3 : 1;  // 원한이 깊은 이웃과는 싸움이 잦다
+      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge) this.battle(A, B);
     }
   }
   battle(A, B) {
     // 나라 쌍마다 전쟁 기록을 남겨 외교 화면이 지난 충돌을 보여 줄 수 있게 한다
-    this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year;
+    this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year; this.adjustRel(A, B, -15);
     const sa = A.pop * (1 + A.tech * .3) * milMul(A) * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (.7 + this.R() * .6);
     const w = sa >= sb ? A : B, l = w === A ? B : A;
     const taken = this.border(l, w.id).slice(0, w.type === 'war' || w.type === 'conquest' ? 6 : 4);
@@ -492,12 +533,13 @@ class Civs {
         if (fight || (!fresh && R() < .001 * warMood)) {
           delete this.allies[k];
           S.add('civ', `${A.name}과 ${B.name}의 동맹이 깨졌습니다`, fight ? '전쟁이 동맹을 끊었습니다.' : '서로의 이익이 어긋나 동맹을 거두었습니다.', 3, null, A.capital);
-        } else if (this.border(A, B.id).length && R() < .012) {
+        } else if (this.border(A, B.id).length && R() < .012 * ((A.stance === 'war' || B.stance === 'war') ? 2 : 1)) {
           // 배신: 전쟁국가나 정복국가가 힘이 훨씬 세지면 동맹을 깨고 이웃의 국경을 넘는다
           const sides = [[A, B], [B, A]].filter(([X, Y]) => (X.type === 'war' || X.type === 'conquest') && X.pop > Y.pop * 1.2);
           if (sides.length) {
             const [X, Y] = sides[0];
             delete this.allies[k];
+            this.adjustRel(X, Y, -60);  // 배신당한 나라는 오래 기억한다
             S.add('civ', `${X.name}이(가) 동맹 ${Y.name}을(를) 배신했습니다`, '믿었던 이웃이 약해진 틈을 타 국경을 넘었습니다.', 4, null, X.capital);
             this.battle(X, Y);
           }
@@ -507,7 +549,7 @@ class Civs {
       if (A.stab < 50 || B.stab < 50 || R() > .03) continue;
       const enemy = L.some(C => C !== A && C !== B && hot(A, C) && hot(B, C));
       if (!enemy && !linked(A, B)) continue;
-      if (R() < (A.type === 'war' || B.type === 'war' ? .25 : .5)) { this.allies[k] = this.year; S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
+      if (this.relOf(A, B) > -20 && R() < (A.type === 'war' || B.type === 'war' ? .25 : .5) * ((A.stance === 'peace' && B.stance === 'peace') ? 1.5 : 1)) { this.allies[k] = this.year; this.adjustRel(A, B, 15); S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
     }
     // 2) 연합(블록): 서로 모두 동맹인 세 나라가 모이면 연합이 된다. 한 쌍이라도 깨지면 연합도 해체된다.
     const tri = [];
