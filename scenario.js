@@ -46,6 +46,7 @@
     startYear: -300,
     judgeYear: -221,
     warRate: 40,
+    coalition: false,  // 합종·연횡 옵션 (시험 결과 역전을 크게 늘리지 못해 기본은 끔)
     captureCells: 10,
     history: { outcome: 'qin', text: '진이 한·조·위·초·연·제를 차례로 무너뜨리고 기원전 221년 통일했습니다' },
     landBox: [20, 46, 96, 126],

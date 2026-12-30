@@ -276,6 +276,7 @@ class Civs {
     for (const c of this.list) if (c.alive) this.grow(c);
     this.diplomacy();
     this.truceTick();
+    if (this.sim.scenario && this.sim.scenario.coalition) this.coalitionTick();
     this.tradeTick();
     for (const c of this.list) if (c.alive) this.events(c);
     for (const c of this.list) if (c.alive) this.history(c);
@@ -625,6 +626,43 @@ class Civs {
       if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge * rate * opp) this.battle(A, B);
     }
   }
+  // 동맹을 맺은 살아 있는 나라들의 인구 합
+  allyPop(X) {
+    let s = 0;
+    for (const k in this.allies || {}) {
+      const [i, j] = k.split('-').map(Number);
+      if (i !== X.id && j !== X.id) continue;
+      const Y = this.list.find(z => z.id === (i === X.id ? j : i));
+      if (Y && Y.alive) s += Y.pop;
+    }
+    return s;
+  }
+  // 합종·연횡 (시나리오 옵션 coalition): 한 나라가 땅과 인구의 40%를 넘으면, 나머지 나라들이 서로 동맹을 맺어 맞선다.
+  // 강한 나라는 과감성에 따라 연횡으로 동맹 하나를 깨뜨린다. 10년마다 본다.
+  coalitionTick() {
+    if (this.year % 10 !== 0) return;
+    const S = this.sim, L = this.list.filter(c => c.alive && c.scenarioKey);
+    if (L.length < 3) return;
+    const total = L.reduce((s, x) => s + x.pop, 0), lead = L.reduce((m, x) => x.pop > m.pop ? x : m, L[0]);
+    if (lead.pop / total < (this.sim.scenario.coalitionAt || .4)) return;
+    const others = L.filter(x => x !== lead);
+    for (let a = 0; a < others.length; a++) for (let b = a + 1; b < others.length; b++) {
+      const X = others[a], Y = others[b];
+      if (this.allies && this.allies[pairKey(X, Y)] !== undefined) continue;
+      allyWith(this, X, Y);
+      S.add('civ', `${X.name}과 ${Y.name}이 합종했습니다`, `${lead.name}의 세력이 커지자 두 나라가 손을 잡았습니다. 함께 맞서면 힘이 더해집니다.`, 4, null, X.capital);
+    }
+    // 합종한 나라들은 가장 강한 나라의 국경을 함께 친다 (땅이 맞닿은 나라만)
+    for (const X of others) if (X.alive && lead.alive && this.border(X, lead.id).length && this.R() < .3) this.battle(X, lead);
+    if (lead.bold > 0 && this.R() < lead.bold * .3) {
+      const pairs = others.flatMap((X, a) => others.slice(a + 1).map(Y => [X, Y])).filter(([X, Y]) => this.allies && this.allies[pairKey(X, Y)] !== undefined);
+      if (pairs.length) {
+        const [X, Y] = pairs[Math.floor(this.R() * pairs.length)];
+        delete this.allies[pairKey(X, Y)];
+        S.add('civ', `${lead.name}의 연횡으로 ${X.name}과 ${Y.name}이 갈라섰습니다`, '이간이 먹혔습니다. 함께 맞서던 동맹이 깨졌습니다.', 4, null, lead.capital);
+      }
+    }
+  }
   busy(X, Y) {
     for (const k in this.pairs || {}) {
       const p = this.pairs[k]; if (p.year == null || this.year - p.year > 20) continue;
@@ -636,12 +674,18 @@ class Civs {
   battle(A, B, bonus = 1) {  // bonus: 공격자 A의 힘에 곱하는 값 (뒷통수 같은 기습에 쓴다)
     // 나라 쌍마다 전쟁 기록을 남겨 외교 화면이 지난 충돌을 보여 줄 수 있게 한다
     this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year; this.adjustRel(A, B, -15);
-    const sa = A.pop * (1 + A.tech * .3) * milMul(A) * (A.mil || 1) * bonus * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (B.mil || 1) * (.7 + this.R() * .6);  // mil: 시나리오 나라의 군사 계수
+    // 동맹국의 인구는 힘에 더해진다 (합종). 시나리오 옵션이 없으면 0이라 값이 그대로다.
+    const co = this.sim.scenario && this.sim.scenario.coalition ? .35 : 0;
+    const sa = (A.pop + co * this.allyPop(A)) * (1 + A.tech * .3) * milMul(A) * (A.mil || 1) * bonus * (.7 + this.R() * .6), sb = (B.pop + co * this.allyPop(B)) * (1 + B.tech * .3) * milMul(B) * (B.mil || 1) * (.7 + this.R() * .6);  // mil: 시나리오 나라의 군사 계수
     let w = sa >= sb ? A : B;
     const bold = Math.max(A.bold || 0, B.bold || 0);
     if (bold > 0 && this.R() < bold * UPSET) w = (A.bold || 0) >= (B.bold || 0) ? A : B;  // 전기: 과감한 쪽이 전력을 뒤집는다
     const l = w === A ? B : A;
-    const base = w.type === 'war' || w.type === 'conquest' ? 6 : 4, taken = this.frontier(l, w, this.sim.scenario && this.sim.scenario.captureCells ? Math.max(base, this.sim.scenario.captureCells) : base);  // 시나리오는 한 싸움에서 빼앗는 칸 수를 따로 정할 수 있다
+    const base = w.type === 'war' || w.type === 'conquest' ? 6 : 4;
+    let want = this.sim.scenario && this.sim.scenario.captureCells ? Math.max(base, this.sim.scenario.captureCells) : base;
+    // 합종 옵션: 패자는 땅의 절반까지만 잃는다. 작은 나라가 첫 싸움에서 통째로 사라지지 않게 한다
+    if (this.sim.scenario && this.sim.scenario.coalition && this.sim.scenario.rump) want = Math.min(want, Math.max(1, Math.ceil(l.cells.length * this.sim.scenario.rump)));
+    const taken = this.frontier(l, w, want);  // 시나리오는 한 싸움에서 빼앗는 칸 수를 따로 정할 수 있다
     l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
     for (const i of taken) { this.owner[i] = w.id; w.cells.push(i); }
     l.cells = l.cells.filter(i => this.owner[i] === l.id);
