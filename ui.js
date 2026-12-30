@@ -2384,11 +2384,14 @@ function renderPane() {
       const s = (e.title || '') + (e.text || '');
       if (e.type === 'impact') return iconImg('impact', 'ev-ic');
       if (e.type === 'volcano') return iconImg('volcano', 'ev-ic');
-      if (/전염병|역병/.test(s)) return iconImg('plague', 'ev-ic');
-      if (/가뭄|기근|흉년/.test(s)) return iconImg('famine', 'ev-ic');
-      if (/불가사의|신전|성벽|도서관|대성당|천문대|우주 정거장/.test(s)) return iconImg('wonders', 'ev-ic');
-      if (/황금기|번성/.test(s)) return iconImg('golden', 'ev-ic');
-      if (/전쟁|정복|내전|전투/.test(s)) return iconImg('mil', 'ev-ic');
+      // 큰 사건은 장면 아이콘(events/)을 쓰고, 나머지는 기존 배지를 쓴다
+      const evImg = n => `<img class="ev-ic" src="${Sprites.eventUrl(n)}" alt="" aria-hidden="true" draggable="false">`;
+      if (e.type === 'death' || /세상을 떠났습니다/.test(e.title || '')) return evImg('event_hero_fallen');
+      if (/전염병|역병/.test(s)) return evImg('event_plague');
+      if (/가뭄|기근|흉년/.test(s)) return evImg('event_famine');
+      if (/불가사의|신전|성벽|도서관|대성당|천문대|우주 정거장/.test(s)) return evImg('event_wonder');
+      if (/황금기|번성/.test(s)) return evImg('event_golden');
+      if (/전쟁|정복|내전|전투/.test(s)) return evImg('event_war');
       if (/맞수/.test(s)) return iconImg('rivalry', 'ev-ic');
       if (/영웅|후원|가르침/.test(s)) return iconImg('patron', 'ev-ic');
       if (/혁신|발견|발명|연구|과학/.test(s)) return iconImg('sci', 'ev-ic');

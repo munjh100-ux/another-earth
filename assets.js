@@ -64,6 +64,9 @@ const ICONS = [
 for (const n of ICONS) {
   load('icon_' + n, `icons/${n}.png`);
 }
+// 연대기 큰 사건 장면 아이콘 6종 (전쟁·역병·기근·황금기·불가사의·영웅의 죽음)
+const EVENTS = ['event_war', 'event_plague', 'event_famine', 'event_golden', 'event_wonder', 'event_hero_fallen'];
+for (const n of EVENTS) load(n, `events/${n}.png`);
 // 나라 문장 10종. 나라 번호를 10으로 나눈 나머지로 고른다
 const CREST_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 for (const i of CREST_IDS) load('crest_' + i, `crests/crest_${i}.png`);
@@ -88,6 +91,7 @@ window.Sprites = {
   wonder: n => cache['wonder_' + n] || null,
   icon: n => cache['icon_' + n] || null,
   iconUrl: n => resolveUrl(`icons/${n}.png`),
+  eventUrl: n => resolveUrl(`events/${n}.png`),
   crest: id => cache['crest_' + CREST_IDS[Math.abs(id | 0) % CREST_IDS.length]] || null,
   crestUrl: id => resolveUrl(`crests/crest_${CREST_IDS[Math.abs(id | 0) % CREST_IDS.length]}.png`),
   portraitUrl: arcId => PORTRAITS[arcId] ? resolveUrl(`heroes/hero_${PORTRAITS[arcId]}.png`) : null,
