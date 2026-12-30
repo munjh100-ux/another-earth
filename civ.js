@@ -57,6 +57,32 @@ function cultureAt(cell) {
   if (y < .2 || y > .8) return '바이킹';
   return ['유럽', '아랍', '아프리카', '동양', '유럽'][Math.floor(x * 5) % 5];
 }
+// 나라 이름: 실제 지명·왕조 명명 방식을 본떠 지역마다 어근(stem)과 접미 형식(form)을 따로 둔다.
+// 어근은 같은 문화권 안에서 실제로 쓰일 법한 음절로 짓고, 형식도 그 문화에서 쓰는 것만 고른다.
+// (유럽: -란트·-마르크·-부르크 / 아랍: 알-…국·바니-…족 / 아프리카: …왕국·…연맹 / 북유럽: …비·…달·…군도 / 동아시아: …국·…부·…성)
+const NATION_NAMES = {
+  유럽: {
+    stems: ['할스', '벨더', '기젤', '타른', '오르베', '레이넨', '셸더', '마르펠', '브렌', '릴델', '크로이', '발데', '엘데', '프릴', '졸펜', '뒤르', '카스테', '빌르', '몽테', '라발', '아르넬', '베르트', '젤란', '키르벤', '노르덴', '에스텔', '하르칸', '로덴', '바이슬', '프레덴'],
+    forms: [s => s + '란트', s => s + '마르크', s => s + '부르크', s => s + '공국', s => s + '왕국'],
+  },
+  아랍: {
+    stems: ['카이르', '나시르', '자바르', '라티프', '하미드', '쿠스', '바흐라', '밀카', '자흐라', '사르', '아즈란', '무라드', '타리크', '샤히르', '누르', '하르단', '살림', '와리스', '파티크', '마흐디', '자밀', '다리', '카와드', '라시드', '바시르', '시라즈', '함단', '무잠', '아흐산', '카시르'],
+    forms: [s => '알' + s + '국', s => s + '술탄국', s => s + '에미르국', s => '바니' + s + '족'],
+  },
+  아프리카: {
+    stems: ['은고', '카방가', '톰바', '은자라', '칸도', '아방가', '모시', '음부투', '소코', '다가', '와칸', '카투', '은가마', '루부', '음벨레', '키투', '키가', '카라', '바무', '응구', '타베', '쿠바', '칸노', '음바', '치라', '우무', '니안자', '불라', '고모', '은두'],
+    forms: [s => s + '왕국', s => s + '연맹', s => s + '족', s => s + '국'],
+  },
+  바이킹: {
+    stems: ['욀스', '스케', '보르', '하르', '에스트', '틴', '로가', '브랜', '옌스', '룬', '프레이', '스벤', '엘비', '하트', '고트', '롤드', '베스트', '할레', '두르', '레이', '순', '욀바', '흘리', '스토르', '아르', '보센', '헬가', '틸레', '욘스'],
+    forms: [s => s + '비', s => s + '비크', s => s + '달', s => s + '군도'],
+  },
+  동양: {
+    stems: ['청하', '백산', '서릉', '남강', '옥산', '장락', '천곡', '원양', '금릉', '하평', '고정', '운하', '석계', '설양', '봉래', '문산', '상원', '죽령', '능수', '호양', '목수', '순양', '연하', '선주', '강서'],
+    forms: [s => s + '국', s => s + '제국', s => s + '부', s => s + '성', s => s + '왕국'],
+  },
+};
+const NATION_PREFIX = ['신', '북', '남', '동', '서'];  // 같은 이름이 모두 쓰였을 때 붙이는 방향·새 접두
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
@@ -70,12 +96,15 @@ class Civs {
   }
   R() { return this.sim.rng(); }
   name(cult) {
-    const C = CULTURES[cult] || CULTURES['유럽'];
-    for (let k = 0; k < 100; k++) {
-      const n = C.pre[Math.floor(this.R() * C.pre.length)] + (this.R() < .6 || C.pre[0].length < 2 ? C.mid[Math.floor(this.R() * C.mid.length)] : '') + C.suf[Math.floor(this.R() * C.suf.length)];
-      if (!this.names.has(n)) { this.names.add(n); return n; }
-    }
-    return '무명' + this.nextId;
+    const P = NATION_NAMES[cult] || NATION_NAMES['유럽'];
+    const pick = () => P.forms[Math.floor(this.R() * P.forms.length)](P.stems[Math.floor(this.R() * P.stems.length)]);
+    const take = n => { this.names.add(n); return n; };
+    for (let k = 0; k < 200; k++) { const n = pick(); if (!this.names.has(n)) return take(n); }
+    // 무작위로 여러 번 겹치면 남은 조합을 차례로 살핀다
+    for (const s of P.stems) for (const f of P.forms) { const n = f(s); if (!this.names.has(n)) return take(n); }
+    // 그래도 모두 쓰였으면 방향·새 접두를 붙인다 (예: 북할스란트)
+    for (const p of NATION_PREFIX) for (let k = 0; k < 50; k++) { const n = p + pick(); if (!this.names.has(n)) return take(n); }
+    return take(pick() + ' ' + this.nextId);
   }
   // 기상·기온 효과의 합
   dT(i) { let s = 0; for (const f of this.fx) { const d = cellDist(i, f.cell); if (d < f.r) s += f.dT * (1 - d / f.r); } return s; }
