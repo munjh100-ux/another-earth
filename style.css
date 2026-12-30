@@ -437,7 +437,7 @@ main.panel-off aside { display: none; }
 .mapwrap.map-big #toast { bottom: 14px; }
 
 /* 지도 위에 올라앉는 알림과 안내: 지도 아래 빈 줄을 차지하지 않는다 */
-.mapwrap #toast {
+.mapwrap #toast, .mapwrap #toast.milestone {
   position: absolute; left: 50%; bottom: 10px; width: max-content; max-width: 92%;
   min-height: 0; margin: 0; z-index: 5;
   transform: translate(-50%, 4px);
