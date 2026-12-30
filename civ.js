@@ -177,6 +177,7 @@ const STANCE = {
 const pickOf = (arr, n) => arr[Math.abs(n | 0) % arr.length];
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
+const UPSET = .25;  // 과감성 1인 나라가 싸움 한 번에 전세를 뒤집을 확률
 const WAR_RANGE = 14;  // 수도 사이 거리가 이 안이면 국경이 맞닿지 않아도 전쟁을 할 수 있다
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
 
@@ -234,12 +235,12 @@ class Civs {
     const made = sc.nations.map((nd, k) => {
       const home = SC.cellOf(nd.capital[0], nd.capital[1]);
       const c = this.create(home, nd.pop, true);
-      c.name = nd.name; c.tech = nd.tech; c.scenarioKey = nd.key; c.mil = nd.mil || 1;
+      c.name = nd.name; c.tech = nd.tech; c.scenarioKey = nd.key; c.mil = nd.mil || 1; c.bold = nd.bold || 0;
       for (let i = 0; i < N; i++) if (g.nat[i] === k && i !== home) this.claim(c, i);
       return c;
     });
     const cap = SC.cellOf(sc.nations[0].capital[0], sc.nations[0].capital[1]);
-    S.add('civ', `${sc.startYear}년 말, 삼국이 맞섰습니다`, `${made.map(n => n.name).join(', ')}. 촉은 익주와 형주 북부, 동오는 강동, 위는 중원과 관중을 쥐고 있습니다.`, 4, S.sapient, cap);
+    S.add('civ', sc.introTitle, `${made.map(n => n.name).join(', ')}. ${sc.intro}`, 4, S.sapient, cap);
     return made;
   }
   found() {
@@ -619,14 +620,27 @@ class Civs {
       const stanceW = (A.stance === 'peace' && B.stance === 'peace') ? .5 : 1;  // 둘 다 평화 노선이면 싸움이 줄고, 전쟁 노선은 싸움의 빈도가 아니라 배신·동맹 쪽에 영향을 준다
       const grudge = this.relOf(A, B) < -60 ? 1.3 : 1;  // 원한이 깊은 이웃과는 싸움이 잦다
       const rate = this.sim.scenario && this.sim.scenario.warRate ? this.sim.scenario.warRate : 1;  // 시나리오마다 싸움 빈도를 조절한다
-      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge * rate) this.battle(A, B);
+      // 기회: 두 나라 중 하나가 다른 싸움에 묶여 있으면, 과감한 나라는 그 틈을 노린다 (과감성이 없는 판에서는 1배)
+      const opp = (A.bold || B.bold) && (this.busy(A, B) || this.busy(B, A)) ? 1 + Math.max(A.bold || 0, B.bold || 0) * 3 : 1;
+      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge * rate * opp) this.battle(A, B);
     }
+  }
+  busy(X, Y) {
+    for (const k in this.pairs || {}) {
+      const p = this.pairs[k]; if (p.year == null || this.year - p.year > 20) continue;
+      const [i, j] = k.split('-').map(Number);
+      if ((i === X.id || j === X.id) && i !== Y.id && j !== Y.id) return true;
+    }
+    return false;
   }
   battle(A, B, bonus = 1) {  // bonus: 공격자 A의 힘에 곱하는 값 (뒷통수 같은 기습에 쓴다)
     // 나라 쌍마다 전쟁 기록을 남겨 외교 화면이 지난 충돌을 보여 줄 수 있게 한다
     this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year; this.adjustRel(A, B, -15);
     const sa = A.pop * (1 + A.tech * .3) * milMul(A) * (A.mil || 1) * bonus * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (B.mil || 1) * (.7 + this.R() * .6);  // mil: 시나리오 나라의 군사 계수
-    const w = sa >= sb ? A : B, l = w === A ? B : A;
+    let w = sa >= sb ? A : B;
+    const bold = Math.max(A.bold || 0, B.bold || 0);
+    if (bold > 0 && this.R() < bold * UPSET) w = (A.bold || 0) >= (B.bold || 0) ? A : B;  // 전기: 과감한 쪽이 전력을 뒤집는다
+    const l = w === A ? B : A;
     const base = w.type === 'war' || w.type === 'conquest' ? 6 : 4, taken = this.frontier(l, w, this.sim.scenario && this.sim.scenario.captureCells ? Math.max(base, this.sim.scenario.captureCells) : base);  // 시나리오는 한 싸움에서 빼앗는 칸 수를 따로 정할 수 있다
     l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
     for (const i of taken) { this.owner[i] = w.id; w.cells.push(i); }

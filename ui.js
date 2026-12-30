@@ -2890,26 +2890,27 @@ function checkScenarioEnd() {
 function startScenario(id) {
   const sc = window.Scenarios.byId(id); if (!sc) return;
   start(sc.seed, id);
-  flash(`${sc.title} · ${sc.startYear}년 말에서 시작합니다. ${sc.judgeYear}년에 판정합니다`);
+  flash(`${sc.title} · ${yearLabel(sc.startYear)}에서 시작합니다. ${yearLabel(sc.judgeYear)}에 판정합니다`);
 }
 // 판정: 남은 나라가 하나면 통일, 둘 이상이면 분열. 개입 횟수로 등급을 매긴다
 function scenarioHtml() {
-  if (!sim || !sim.scenario || !sim.civ || !sim.geo) return "";
-  const c = sim.civ, keys = new Set(), cnt = { shu: 0, wu: 0, wei: 0, other: 0 };
-  for (const i of sim.geo.region) { const id = c.owner[i]; if (!id) continue; const n = c.list.find(x => x.id === id); const k = n && n.scenarioKey ? n.scenarioKey : "other"; keys.add(k); cnt[k]++; }
-  const names = { shu: "촉한", wu: "동오", wei: "위", other: "새 나라" };
+  if (!sim || !sim.scenario || !sim.civ || !sim.geo) return '';
+  const sc = sim.scenario, c = sim.civ, keys = new Set(), cnt = { other: 0 };
+  const names = Object.fromEntries(sc.nations.map(n => [n.key, n.name])), label = Object.fromEntries(sc.nations.map(n => [n.key, 0]));
+  for (const i of sim.geo.region) { const id = c.owner[i]; if (!id) continue; const n = c.list.find(x => x.id === id); const k = n && n.scenarioKey ? n.scenarioKey : 'other'; keys.add(k); label[k] = (label[k] || 0) + 1; }
+  names.other = '새 나라';
   let verdict;
-  if (keys.size === 1) { const k = [...keys][0]; verdict = k === "wei" ? "위(뒤의 진)가 천하를 통일했습니다." : k === "other" ? "새로 일어난 나라가 천하를 차지했습니다." : `${names[k]}이(가) 천하를 통일했습니다.`; }
-  else verdict = "삼국이 나뉜 채 278년을 맞았습니다.";
-  const hist = sim.scenario.history;
+  if (keys.size === 1) { const k = [...keys][0]; verdict = k === 'other' ? '새로 일어난 나라가 천하를 차지했습니다.' : `${names[k]}이(가) 천하를 통일했습니다.`; }
+  else verdict = `여러 나라가 나뉜 채 ${yearLabel(sc.judgeYear)}을 맞았습니다.`;
+  const hist = sc.history;
   const same = !!hist && keys.size === 1 && [...keys][0] === hist.outcome;
-  const n = sim.record.length, grade = n <= 1 ? "최소 개입" : n <= 4 ? "적당한 개입" : "많은 개입";
-  const land = ["shu", "wu", "wei", "other"].filter(k => cnt[k]).map(k => `${names[k]} ${cnt[k]}칸`).join(" · ") || "땅 없음";
-  const cell = "padding:6px 8px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top";
-  return `<p><b>${esc(sim.scenario.title)}</b> · ${same ? "역사와 일치" : "역사와 다름"} · 개입 ${n}회 (${grade})</p>` +
+  const n = sim.record.length, grade = n <= 1 ? '최소 개입' : n <= 4 ? '적당한 개입' : '많은 개입';
+  const land = Object.keys(label).filter(k => label[k]).map(k => `${names[k]} ${label[k]}칸`).join(' · ') || '땅 없음';
+  const cell = 'padding:6px 8px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top';
+  return `<p><b>${esc(sc.title)}</b> · ${same ? '역사와 일치' : '역사와 다름'} · 개입 ${n}회 (${grade})</p>` +
     `<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="${cell};text-align:left;width:22%"></th><th style="${cell};text-align:left">역사</th><th style="${cell};text-align:left">내 판</th></tr>` +
-    `<tr><td style="${cell}">결말</td><td style="${cell}">${esc(hist ? hist.text : "")}</td><td style="${cell}">${esc(verdict)}</td></tr>` +
-    `<tr><td style="${cell}">278년 땅</td><td style="${cell}">위 통일 (대략)</td><td style="${cell}">${esc(land)}</td></tr></table>`;
+    `<tr><td style="${cell}">결말</td><td style="${cell}">${esc(hist ? hist.text : '')}</td><td style="${cell}">${esc(verdict)}</td></tr>` +
+    `<tr><td style="${cell}">${yearLabel(sc.judgeYear)} 땅</td><td style="${cell}">—</td><td style="${cell}">${esc(land)}</td></tr></table>`;
 }
 function saveFile() {
   const r = runRecord(), blob = new Blob([JSON.stringify(r)], { type: 'application/json' }), a = document.createElement('a');
@@ -3080,7 +3081,10 @@ window.__game = { get sim() { return sim; }, setSpeed, drawMap, drawCharts, rend
       setTimeout(() => { sp.hidden = true; }, 380);
     };
     const scn = $('splash-scn');
-    if (scn) scn.onclick = () => { startScenario('sanguo218'); sp.classList.add('hide'); setTimeout(() => { sp.hidden = true; }, 380); };
+    for (const [bid, sid] of [['splash-scn', 'sanguo218'], ['splash-scn2', 'warring300']]) {
+      const b = $(bid);
+      if (b) b.onclick = () => { startScenario(sid); sp.classList.add('hide'); setTimeout(() => { sp.hidden = true; }, 380); };
+    }
   }
 
   // 2) 첫 실행 3단계 미니 컨트롤 가이드
