@@ -423,7 +423,11 @@ class Civs {
   // 항전: 병합을 거부한 작은 나라는 싸운다. 땅이 한 칸까지 줄어도 버티다 무너지면 '끝까지 항전'으로 남는다.
   resist(c, B) {
     this.sim.add('civ', `${B.name}이(가) 병합을 거부하고 항전합니다`, `${c.name}의 요구를 거절하고 싸움을 택했습니다.`, 3, null, B.capital);
-    this.battle(c, B, 1.2);
+    // 항전은 땅이 한 칸이 남을 때까지 최대 세 번 맞붙는다. 한 번 질 때마다 땅을 잃지만, 버티는 동안은 살아 있다.
+    for (let i = 0; i < 3 && B.alive && c.alive; i++) {
+      this.battle(c, B, 1.2);
+      if (!B.alive || B.cells.length <= 1) break;
+    }
     if (!B.alive) return;
     if (B.cells.length <= 1) return this.collapse(B, `마지막 한 칸의 땅에서도 ${c.name}에 맞서 싸우다 무너졌습니다`);
     if (B.pop < 8) this.collapse(B, `백성이 줄어 ${c.name}의 군대를 더는 막지 못하고 무너졌습니다`);
@@ -680,13 +684,15 @@ class Civs {
   // 그 뒤 배신자와 손잡은 나라가 합세하기도 한다), 명분 전쟁(원한이 깊은 강국이 선전포고하고, 상대의 동맹이 참전한다).
   plotTick() {
     const S = this.sim, R = () => this.R(), L = this.list.filter(c => c.alive);
+    // 미래 봇(FutureBot)의 세계 긴장도(war)와 인공지능 지수(ai)로 계략의 빈도를 조절한다. 봇은 2000년부터 생기므로 그 전에는 중립값을 쓴다.
+    const bw = this.bot ? this.bot.w : { war: 20, ai: 0 }, mood = 1 + bw.war / 50, ai = 1 + bw.ai / 100;
     const byId = id => L.find(c => c.id === id);
     const isAlly = (X, Y) => (this.allies || {})[pairKey(X, Y)] !== undefined;
     const warRecent = (X, Y, yrs) => { const p = this.pairs && this.pairs[pairKey(X, Y)]; return !!p && p.year != null && this.year - p.year < yrs; };
     const pairsOf = Object.keys(this.allies || {}).map(k => k.split('-').map(Number)).map(([x, y]) => [byId(x), byId(y)]).filter(([A, B]) => A && B);
     // 1) 협공: 동맹 두 나라가 국경이 닿은 적을 함께 친다
     for (const [A, B] of pairsOf) {
-      if (!A.alive || !B.alive || !isAlly(A, B) || R() > .06) continue;
+      if (!A.alive || !B.alive || !isAlly(A, B) || R() > .06 * mood) continue;
       const C = L.find(x => x !== A && x !== B && x.alive && !isAlly(A, x) && !this.truced(A, x) && this.border(A, x.id).length && (warRecent(A, x, 60) || this.relOf(A, x) < -40));
       if (!C) continue;
       this.battle(A, C);
@@ -695,7 +701,8 @@ class Civs {
     }
     // 2) 뒷통수: 다른 나라와 싸우는 동맹을, 더 강한 동맹이 등 뒤에서 친다. 배신자가 적과 손잡고 있으면 그 적도 합세한다.
     for (const [A, B] of pairsOf) {
-      if (!A.alive || !B.alive || !isAlly(A, B) || A.stab < 40 || A.pop < B.pop * 1.0 || R() > .12) continue;
+      const tm = A.type === 'war' || A.type === 'conquest' ? 1.5 : 1;  // 전쟁·정복 국가는 등 뒤에서 치기를 더 자주 한다
+      if (!A.alive || !B.alive || !isAlly(A, B) || A.stab < 40 || A.pop < B.pop * 1.0 || R() > .12 * mood * ai * tm) continue;
       const E = L.find(x => x !== A && x !== B && x.alive && warRecent(B, x, 60) && !isAlly(B, x));
       if (!E) continue;
       delete this.allies[pairKey(A, B)];
@@ -710,7 +717,7 @@ class Civs {
     // 3) 명분 전쟁: 원한이 깊고 힘이 훨씬 센 나라가 선전포고하면, 상대의 동맹이 참전한다
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];
-      if (!A.alive || !B.alive || isAlly(A, B) || this.truced(A, B) || this.relOf(A, B) > -40 || !this.border(A, B.id).length || R() > .2) continue;
+      if (!A.alive || !B.alive || isAlly(A, B) || this.truced(A, B) || this.relOf(A, B) > -40 || !this.border(A, B.id).length || R() > .2 * mood) continue;
       const big = A.pop > B.pop * 1.15 ? A : B.pop > A.pop * 1.15 ? B : null;
       if (!big) continue;
       const [X, Y] = big === A ? [A, B] : [B, A];
