@@ -402,7 +402,8 @@ main {
   max-width: none;
   min-height: 54px;
   margin: 0 auto;
-  background: linear-gradient(90deg, #1c2739 0%, #0f1622 100%);  /* 불투명: 지도가 비치지 않게 */
+  background-color: #161f2e;  /* 불투명 단색: 지도가 비치지 않게 */
+  background-image: linear-gradient(90deg, #1c2739 0%, #0f1622 100%);
   border: 1px solid rgba(212, 175, 95, 0.55);
   border-left: 4px solid var(--gold);
   border-radius: 4px;
@@ -913,7 +914,8 @@ dialog .go {
 }
 #toast.milestone {
   border-color: #f2cf72;
-  background: linear-gradient(90deg, #2a3044 0%, #121a28 100%);  /* 불투명 */
+  background-color: #1c2334;  /* 불투명 단색 */
+  background-image: linear-gradient(90deg, #2a3044 0%, #121a28 100%);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(242, 207, 114, 0.22), inset 0 1px 0 rgba(255, 245, 210, 0.22);
 }
 .toast-ic {
