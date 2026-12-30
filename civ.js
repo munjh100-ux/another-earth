@@ -271,7 +271,7 @@ class Civs {
       (this.series = this.series || []).push({ y: this.year, pop: Math.round(A.reduce((a, x) => a + x.pop, 0)), nations: A.length, tech: A.length ? A.reduce((a, x) => a + x.tech, 0) / A.length : 0, stab: big ? big.stab : 0 });
     }
     if (this.year % 100 === 0) this.centuryNote();
-    if (this.year >= END_YEAR) this.future();
+    this.future();
     this.checkEnd();
   }
   // 백년 연감: 100년이 지날 때마다 그 시기를 한 줄로 정리해 연대기에 남긴다 (가장 큰 나라, 전쟁 수, 새로 난 영웅)
@@ -890,9 +890,11 @@ class Civs {
     if (this.year >= END_YEAR && !this.futureSeen) { this.futureSeen = true; S.add('civ', `서기 ${END_YEAR}년, 이후의 세계가 시작됩니다`, '관찰은 끝나지 않습니다. 이제부터는 아무도 결과를 모릅니다.', 4); }
   }
   // 서기 2000년 이후의 시나리오. 10년마다 확률적으로 하나씩 일어난다.
-  // 서기 2000년 이후: AI 봇들이 10년마다 행동을 골라 미래를 굴린다 (FutureBot). 시나리오가 끝나면 게임이 끝난다.
+  // AI 봇들은 처음부터 10년마다 행동을 골라 세계의 긴장과 민심을 흔든다 (FutureBot).
+  // 서기 2000년 이전에는 긴장·민심만 움직이고, 2000년 이후에만 연대기 기록과 결말 판정을 한다.
   future() {
     if (!this.bot) this.bot = new FutureBot(this);
+    if (this.year < END_YEAR) return this.bot.early();
     this.bot.tick();
   }
   legacyFuture() {
@@ -1015,8 +1017,23 @@ class FutureBot {
     this.adj = FUTURE_BOTS.map(() => ({}));  // 이번 판의 선호만 쓴다. 지난 판의 기억은 미래 진화 방향에 반영하지 않는다
     this.w = { pop, climate: cl((this.S.co2 || 10) * 2.5, 10, 60), war: 20, ai: 0, genome: 0, space: top >= 6 ? 15 : 0, stab };
   }
+  // 서기 2000년 이전: 세계 긴장과 민심만 움직인다. 기록·결말 판정은 하지 않는다.
+  early() {
+    if (this.done) return;
+    const before = { ...this.w }, act = this.vote();
+    this.apply(act); this.drift(); this.learn(before, act);
+    this.tally[act] = (this.tally[act] || 0) + 1;
+  }
+  // 서기 2000년: 미래 시나리오가 열린다. 인구·기후·우주·유전자 지표는 이때부터 새로 센다 (긴장·민심·인공지능은 이어진다).
+  open() {
+    const L = this.civ.list.filter(c => c.alive), pop = L.reduce((a, c) => a + c.pop, 0), top = Math.max(0, ...L.map(c => c.tech));
+    this.opened = true; this.tally = {}; this.recent = []; this.hi = {}; this.lo = {};
+    // 전쟁·인공지능 긴장은 이어지되, 옛 시대에 쌓인 만큼 바로 결말에 닿지 않도록 중간 수준으로 낮춘다.
+    Object.assign(this.w, { pop, climate: cl((this.S.co2 || 10) * 2.5, 10, 60), genome: 0, space: top >= 6 ? 15 : 0, war: Math.min(this.w.war, 50), ai: Math.min(this.w.ai, 40) });
+  }
   tick() {
     if (this.done) return;
+    if (!this.opened) this.open();
     const before = { ...this.w }, act = this.vote();
     this.apply(act); this.drift(); this.learn(before, act);
     this.hi = this.hi || {}; for (const k of ['climate', 'war', 'ai', 'genome', 'space', 'stab']) this.hi[k] = Math.max(this.hi[k] || 0, this.w[k]);  // 판 동안 가장 높았던 압력 (결말 진단용)

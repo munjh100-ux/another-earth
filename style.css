@@ -1508,3 +1508,14 @@ dialog.history-card, .splash-card { border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .hport-hidden, #hpop img.hp-hidden, .hport-hidden::after { animation: none; }
 }
+
+/* 저장 · 불러오기 · 멀티버스 */
+.save-run { margin-top: 4px; }
+.replay-tag { font-size: 12px; color: #e8c772; margin-left: 6px; align-self: center; }
+.mv-card { width: min(560px, 92vw); border: 1px solid #b8923f; border-radius: 10px; background: #101a2c; color: #f4ead0; padding: 16px 18px; }
+.mv-card h2 { margin: 0 0 6px; font-family: 'Noto Serif KR', serif; color: #e8c772; }
+.mv-note { font-size: 13px; color: #c9bfa3; margin: 0 0 10px; }
+.mv-list { list-style: none; padding: 0; margin: 0; max-height: 50vh; overflow: auto; }
+.mv-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(232, 199, 114, .25); }
+.mv-list small { display: block; color: #a9a08a; font-size: 12px; }
+.mv-card .btns { margin-top: 12px; text-align: right; }

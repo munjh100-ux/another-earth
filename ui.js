@@ -1293,6 +1293,7 @@ function sceneOf(c) {
 /* ---------- 시작 ---------- */
 function start(seed) {
   sim = new Sim(seed); $('seed').value = sim.seed; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; dirty = true;
+  replay = null; if ($('replayTag')) $('replayTag').hidden = true;  // 새로 시작하면 다시 보기는 끝난다
   if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); renderControls();
 }
 const newSeed = () => 1 + Math.floor(Math.random() * 999999);
@@ -2329,7 +2330,7 @@ const POWER_ICONS = {
   volcano: iconImg('volcano', 'pic')
 };
 $('powers').innerHTML = `<div class="energy"><small id="en"></small><div><i id="enbar"></i></div></div>` + Object.entries(Sim.POWERS).map(([k, p]) => `<button data-p="${k}" title="${esc(p.desc)}">${POWER_ICONS[k] || ''}${p.name} <small>${p.cost}</small></button>`).join('');
-$('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; if (Sim.POWERS[k].target) aim = aim === k ? null : k; else { sim.intervene(k); if (['patron', 'innov', 'rivalry'].includes(k)) { const c0 = sim.civ && sim.civ.list.find(x => x.alive); addFx(c0 ? c0.capital : pickLand(), k); } pumpLog(); } dirty = true; renderControls(); };
+$('powers').onclick = e => { if (replay) return; const b = e.target.closest('[data-p]'); if (!b) return; const k = b.dataset.p; if (Sim.POWERS[k].target) aim = aim === k ? null : k; else { sim.intervene(k); if (['patron', 'innov', 'rivalry'].includes(k)) { const c0 = sim.civ && sim.civ.list.find(x => x.alive); addFx(c0 ? c0.capital : pickLand(), k); } pumpLog(); } dirty = true; renderControls(); };
 function renderControls() {
   for (const b of $('speed').children) b.classList.toggle('on', +b.dataset.v === speed);
   const C = sim.civ, alive = C ? (C.heroes || []).filter(h => h.alive && C.list.some(c => c.id === h.nation && c.alive)) : [];
@@ -2779,6 +2780,76 @@ function renderStats() {
     return;
   }
 }
+/* ---------- 저장 · 불러오기 · 멀티버스 ----------
+   판은 시드와 플레이어 개입 기록(연도, 종류, 칸)만 담는다. 같은 시드에 같은 개입을 같은 연도에 주면 똑같이 되살아나므로
+   지도 스냅샷 없이 수 KB면 충분하다. 다시 보기는 항상 1년 단위로 진행해 속도를 바꿔도 어긋나지 않는다. */
+let replay = null;  // { a: 개입 기록, i: 다음 기록 위치, end: 저장 당시 연도 }
+const MV_KEY = 'sejigi.multiverse.v1';
+function runRecord(title) {
+  const c = sim.civ, A = c.list.filter(x => x.alive), big = A.length ? A.reduce((m, x) => x.pop > m.pop ? x : m, A[0]) : null;
+  return { v: 1, seed: sim.seed, year: c.year, actions: sim.record.slice(), savedAt: new Date().toISOString(),
+    title: title || `${yearLabel(c.year)} · ${big ? big.name : '무너진 세계'} (${A.length}개 나라)` };
+}
+function validRecord(d) {
+  return !!d && typeof d === 'object' && Number.isFinite(d.seed) && Number.isFinite(d.year) && Array.isArray(d.actions) &&
+    d.actions.every(a => Array.isArray(a) && a.length === 3 && Number.isFinite(a[0]) && typeof a[1] === 'string' &&
+      Object.prototype.hasOwnProperty.call(Sim.POWERS, a[1]) && (a[2] === null || Number.isFinite(a[2])));
+}
+function setReplayTag(text) { const t = $('replayTag'); if (!t) return; t.textContent = text || ''; t.hidden = !text; }
+function startReplay(d, label) {
+  start(d.seed);
+  replay = { a: d.actions.slice(), i: 0, end: d.year };
+  if (!speed) speed = lastSpeed;
+  setReplayTag(`다시 보기 · ${label || ''}`); renderControls(); dirty = true;
+}
+// 다시 보기 한 걸음: 저장된 연도가 되면 그 연도의 개입을 넣고 1년을 진행한다. 저장 시점을 지나면 다시 보기가 끝나고 이어서 플레이한다.
+function replayStep() {
+  const c = sim.civ, a = replay.a;
+  while (replay.i < a.length && a[replay.i][0] < c.year) replay.i++;
+  while (replay.i < a.length && a[replay.i][0] === c.year) { const r = a[replay.i++]; sim.intervene(r[1], r[2] === null ? undefined : r[2]); }
+  c.stepYear();
+  if (sim.over || c.year > replay.end) { replay = null; setReplayTag(''); }
+}
+function advance() {
+  if (replay) return replayStep();
+  if (yearMode && sim.civ) sim.civ.stepYear(); else sim.step();
+}
+function saveFile() {
+  const r = runRecord(), blob = new Blob([JSON.stringify(r)], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `세기-시드${r.seed}-${r.year < 0 ? '기원전' + -r.year : r.year}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function mvList() { try { const v = JSON.parse(localStorage.getItem(MV_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function mvStore(list) { try { localStorage.setItem(MV_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+function mvAdd() {
+  const r = runRecord(); r.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (!mvStore([r, ...mvList()].slice(0, 60))) alert('브라우저 저장 공간이 부족합니다. 남긴 판을 몇 개 지운 뒤 다시 해 보세요.');
+}
+function mvOpen() {
+  const d = $('multi'), list = mvList();
+  d.innerHTML = `<h2>멀티버스</h2><p class="mv-note">남긴 판은 시드와 개입 기록만 담아 수 KB입니다. "다시 보기"는 같은 시드에 같은 개입을 같은 연도에 되풀이합니다.</p>` +
+    (list.length ? `<ul class="mv-list">${list.map(r => `<li><div><b>${esc(r.title)}</b><small>시드 ${esc(r.seed)} · 개입 ${r.actions.length}회 · ${esc(new Date(r.savedAt).toLocaleString('ko-KR'))}</small></div><span><button data-mv="play" data-id="${esc(r.id)}" class="go">다시 보기</button> <button data-mv="del" data-id="${esc(r.id)}">삭제</button></span></li>`).join('')}</ul>` : '<p>아직 남긴 판이 없습니다. "멀티버스 남기기"로 지금 판을 남겨 보세요.</p>') +
+    `<div class="btns"><button data-mv="close" class="btn-gold">닫기</button></div>`;
+  if (!d.open) d.showModal();
+}
+$('multi').onclick = e => {
+  const b = e.target.closest('[data-mv]'); if (!b) return; const k = b.dataset.mv, d = $('multi');
+  if (k === 'close') return d.close();
+  const list = mvList(), r = list.find(x => x.id === b.dataset.id); if (!r) return;
+  if (k === 'play') { d.close(); if (validRecord(r)) startReplay(r, r.title); }
+  if (k === 'del' && confirm(`"${r.title}"을(를) 멀티버스에서 지울까요?`)) { mvStore(list.filter(x => x.id !== r.id)); mvOpen(); }
+};
+$('save').onclick = saveFile;
+$('load').onclick = () => $('loadfile').click();
+$('loadfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d = null; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
+  if (!validRecord(d)) return alert('세기 저장 파일이 아니거나 내용이 맞지 않습니다.');
+  startReplay(d, f.name.replace(/\.json$/i, ''));
+};
+$('mvsave').onclick = () => { mvAdd(); mvOpen(); };
+$('mv').onclick = mvOpen;
+
 let animAt = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
@@ -2789,7 +2860,7 @@ function frame(now) {
     if (!(yearMode && sim.civ)) v = Math.max(v, 1);
     acc = Math.min(acc + v * dt, slow ? 2 : 400); const t0 = performance.now();
     while (acc >= 1 && performance.now() - t0 < 26) {
-      if (yearMode && sim.civ) sim.civ.stepYear(); else sim.step();
+      advance();
       acc--; dirty = true; pumpLog();
       if (sim.over) { showEnd('end'); break; }
       if (!slow && slowUntil > now) { acc = 0; break; }

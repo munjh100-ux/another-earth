@@ -48,6 +48,7 @@ class Sim {
     this.seed = seed >>> 0;
     const rng = this.rng = makeRng(this.seed);
     this.t = START;                       // 기후 시계 (100년마다 한 칸)
+    this.record = [];                     // 플레이어 개입 기록: [연도, 종류, 칸 또는 null]
     this.log = []; this.fields = [noiseField(rng), noiseField(rng), noiseField(rng), noiseField(rng)];
     this.driftPhase = rng() * 6;
     this.elev = new Float32Array(N); this.temp = new Float32Array(N); this.moist = new Float32Array(N);
@@ -166,6 +167,8 @@ class Sim {
     if (kind === 'prophecy' && (!this.civ || this.civ.owner[cell] === 0)) return false;
     if (kind === 'caravan' && (!this.civ || !this.civ.caravanTarget(cell))) return false;  // 길을 낼 이웃이 없으면 쓰지 않는다
     this.energy -= p.cost; this.interventions++;
+    // 다시 보기(재생)를 위해 개입을 연도와 함께 기록한다. 기록만으로 같은 시드의 판을 똑같이 되살린다.
+    this.record.push([this.civ.year, kind, cell === undefined ? null : cell]);
     return this.civ.power(kind, cell);
   }
 
