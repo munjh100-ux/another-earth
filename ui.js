@@ -2555,7 +2555,13 @@ function renderCivs(p) {
     if (n.blight > 0) ts.push(['famine', '가뭄']);
     return ts.length ? `<span class="nat-titles">${ts.map(([ic, t]) => `<em class="tbadge">${iconImg(ic, 'tb-ic')}${t}</em>`).join('')}</span>` : '';
   };
-  p.innerHTML = `<p class="civsum">${yearLabel(c.year)} · 살아 있는 나라 ${alive}개 · 가장 앞선 시대 ${Civs.ERAS[top]} · Shift+클릭으로 두 나라 비교</p>` + cmpBlock + (L.length ? L.map(n => `<button class="nat${n.id === nationSel ? ' on' : ''}${n.alive ? '' : ' dead'}" data-nid="${n.id}"><i style="background:hsl(${n.hue | 0},70%,55%)"></i><div><b>${esc(n.name)}</b>${titlesOf(n)}<small>${n.alive ? `${Civs.ERAS[n.tech]} 시대${n.tech < 6 ? ` · 다음 시대까지 ${Math.min(99, Math.floor(n.research / window.CivTHRESH[n.tech] * 100))}%` : ''} · 인구 ${Math.round(n.pop).toLocaleString()} · 안정 ${Math.round(n.stab)} · 전쟁 ${n.wars}회` : `${yearLabel(n.born)}에 건국, ${n.died != null ? yearLabel(n.died) + "에 " : ""}멸망`}</small></div></button>`).join('') : '<p class="empty">아직 나라가 없습니다.</p>');
+  // 인구 추세: 100년마다 기록한 인구의 지난 기록과 비교해 ▲/▼ 를 붙인다
+  const trendOf = n => {
+    const h = n.hist || []; if (h.length < 2 || !h[h.length - 2]) return '';
+    const d = Math.round((h[h.length - 1] - h[h.length - 2]) / h[h.length - 2] * 100);
+    return d === 0 ? ' · 보합' : ` <span style="color:${d > 0 ? '#8fd38a' : '#f09a8a'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}%</span>`;
+  };
+  p.innerHTML = `<p class="civsum">${yearLabel(c.year)} · 살아 있는 나라 ${alive}개 · 가장 앞선 시대 ${Civs.ERAS[top]} · Shift+클릭으로 두 나라 비교</p>` + cmpBlock + (L.length ? L.map(n => `<button class="nat${n.id === nationSel ? ' on' : ''}${n.alive ? '' : ' dead'}" data-nid="${n.id}"><i style="background:hsl(${n.hue | 0},70%,55%)"></i><div><b>${esc(n.name)}</b>${titlesOf(n)}<small>${n.alive ? `${Civs.ERAS[n.tech]} 시대${n.tech < 6 ? ` · 다음 시대까지 ${Math.min(99, Math.floor(n.research / window.CivTHRESH[n.tech] * 100))}%` : ''} · 인구 ${Math.round(n.pop).toLocaleString()}${trendOf(n)} · 안정 ${Math.round(n.stab)} · 전쟁 ${n.wars}회` : `${yearLabel(n.born)}에 건국, ${n.died != null ? yearLabel(n.died) + "에 " : ""}멸망`}</small></div></button>`).join('') : '<p class="empty">아직 나라가 없습니다.</p>');
   p.insertAdjacentHTML('beforeend', wonderHtml() + tradeHtml() + diplomacyHtml());
   const sel = L.find(x => x.id === nationSel);
   if (sel) {  // 고른 나라의 역사: 건국, 시대 변화, 전쟁, 멸망 기록을 최근 순으로 보여 준다
