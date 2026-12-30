@@ -44,8 +44,10 @@ function noiseField(rng) {
 }
 
 class Sim {
-  constructor(seed) {
+  constructor(seed, scenario) {
     this.seed = seed >>> 0;
+    this.scenario = scenario || null;   // 시나리오 모드면 정해진 땅과 나라를 쓴다
+    this.geo = this.scenario && typeof window !== 'undefined' && window.Scenarios ? window.Scenarios.geometry(this.scenario) : null;
     const rng = this.rng = makeRng(this.seed);
     this.t = START;                       // 기후 시계 (100년마다 한 칸)
     this.record = [];                     // 플레이어 개입 기록: [연도, 종류, 칸 또는 null]
@@ -93,6 +95,7 @@ class Sim {
     const landFrac = .6;
     const s = Float32Array.from(e).sort(), sea = s[Math.floor(N * (1 - landFrac))], span = (s[N - 1] - sea) || 1, dep = (sea - s[0]) || 1;
     for (let i = 0; i < N; i++) e[i] = e[i] > sea ? Math.max(.001, (e[i] - sea) / span) : Math.min(-.001, (e[i] - sea) / dep);
+    if (this.geo) for (let i = 0; i < N; i++) if (!Number.isNaN(this.geo.elev[i])) e[i] = this.geo.elev[i];   // 시나리오 구역의 땅과 바다는 정해진 모양을 따른다
     // 바다까지의 거리(내륙일수록 건조)
     const q = []; const dist = new Int16Array(N).fill(-1);
     for (let i = 0; i < N; i++) if (e[i] < 0) { dist[i] = 0; q.push(i); }

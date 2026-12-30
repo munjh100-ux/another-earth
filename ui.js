@@ -1346,8 +1346,8 @@ function sceneOf(c) {
 // 실제 지구의 같은 나이(지구 나이 45.4억 년 기준)
 
 /* ---------- 시작 ---------- */
-function start(seed) {
-  sim = new Sim(seed); $('seed').value = sim.seed; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; dirty = true;
+function start(seed, scId) {
+  sim = new Sim(seed, scId && window.Scenarios ? window.Scenarios.byId(scId) : null); $('seed').value = sim.seed; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; dirty = true;
   replay = null; setReplayTag('');  // 새로 시작하면 다시 보기는 끝난다
   if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); renderControls();
 }
@@ -2442,7 +2442,7 @@ function setLayer(l) {
   layer = l; dirty = true;
   $('legend').innerHTML = '';
 }
-$('again').onclick = () => start(sim.seed); $('fresh').onclick = () => start(newSeed());
+$('again').onclick = () => start(sim.seed, sim.scenario ? sim.scenario.id : undefined); $('fresh').onclick = () => start(newSeed());
 $('seed').onchange = () => start(parseInt($('seed').value, 10) || newSeed());
 addEventListener('keydown', e => {
   const tag = e.target && e.target.tagName;
@@ -2814,7 +2814,7 @@ function heroHtml() {
 }
 function showEnd(kind) {
   ended = kind; const d = $('end');
-  const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${esc(sim.sapient.name)}의 후손이 문명을 이뤘습니다.</p>${civLine}${c ? timeline(c) : ''}${c ? futureHtml() + heroHtml() + wonderHtml() + achHtml() : ''}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`;
+  const c = sim.civ, top = c ? Math.max(0, ...c.list.map(x => x.tech)) : 0; const best = c && c.list.length ? c.list.slice().sort((a, b) => b.peak - a.peak)[0] : null, future = sim.log.filter(e => e.title && e.title.startsWith('[이후]')).length; const civLine = c ? `<p>${yearLabel(c.year)}까지 ${c.list.length}개 문명이 태어났고, 가장 높은 시대는 ${Civs.ERAS[top]}입니다.</p>` + (best ? `<p>가장 번성한 나라는 ${esc(best.name)}(최대 인구 ${Math.round(best.peak).toLocaleString()}명)입니다.</p>` : '') + (future ? `<p>서기 2000년 이후에도 ${future}개의 사건이 이어졌습니다.</p>` : '') : ''; d.innerHTML = `<h2>${esc(sim.log[sim.log.length - 1].title)}</h2><p>${esc(sim.sapient.name)}의 후손이 문명을 이뤘습니다.</p>${civLine}${scenarioHtml()}${c ? timeline(c) : ''}${c ? futureHtml() + heroHtml() + wonderHtml() + achHtml() : ''}<div class="btns"><button class="go" data-a="new">새 지구 시작</button><button data-a="on">기록 둘러보기</button></div>`;
   d.showModal();
 }
 $('end').onclick = e => {
@@ -2854,18 +2854,18 @@ let replay = null;  // { a: 개입 기록, i: 다음 기록 위치, end: 저장 
 const MV_KEY = 'sejigi.multiverse.v1';
 function runRecord(title) {
   const c = sim.civ, A = c.list.filter(x => x.alive), big = A.length ? A.reduce((m, x) => x.pop > m.pop ? x : m, A[0]) : null;
-  return { v: 1, seed: sim.seed, year: c.year, actions: sim.record.slice(), savedAt: new Date().toISOString(),
+  return { v: 1, seed: sim.seed, scenario: sim.scenario ? sim.scenario.id : undefined, year: c.year, actions: sim.record.slice(), savedAt: new Date().toISOString(),
     title: title || `${yearLabel(c.year)} · ${big ? big.name : '무너진 세계'} (${A.length}개 나라)` };
 }
 function validRecord(d) {
-  return !!d && typeof d === 'object' && Number.isFinite(d.seed) && Number.isFinite(d.year) && Array.isArray(d.actions) &&
+  return !!d && typeof d === 'object' && Number.isFinite(d.seed) && Number.isFinite(d.year) && Array.isArray(d.actions) && (d.scenario === undefined || typeof d.scenario === 'string') &&
     d.actions.every(a => Array.isArray(a) && a.length === 3 && Number.isFinite(a[0]) && typeof a[1] === 'string' &&
       Object.prototype.hasOwnProperty.call(Sim.POWERS, a[1]) && (a[2] === null || Number.isFinite(a[2])));
 }
 // 다시 보기 중에는 버튼이 '재생 중'으로 바뀐다 (헤더에 줄을 더하지 않으려고 따로 표시하지 않는다)
 function setReplayTag(text) { const b = $('memory'); if (!b) return; b.textContent = text ? '재생 중…' : '기억 다시보기'; b.classList.toggle('on', !!text); b.title = text || '남긴 기억을 다시 보고, 지금 판을 기억으로 남깁니다'; }
 function startReplay(d, label) {
-  start(d.seed);
+  start(d.seed, d.scenario);
   replay = { a: d.actions.slice(), i: 0, end: d.year };
   if (!speed) speed = lastSpeed;
   setReplayTag(`다시 보기 · ${label || ''}`); renderControls(); dirty = true;
@@ -2879,8 +2879,30 @@ function replayStep() {
   if (sim.over || c.year > replay.end) { replay = null; setReplayTag(''); }
 }
 function advance() {
-  if (replay) return replayStep();
+  if (replay) { replayStep(); return checkScenarioEnd(); }
   if (yearMode && sim.civ) sim.civ.stepYear(); else sim.step();
+  checkScenarioEnd();
+}
+// 시나리오는 판정 연도에 끝난다
+function checkScenarioEnd() {
+  if (sim.scenario && sim.civ && !sim.over && sim.civ.year >= sim.scenario.judgeYear) { sim.over = true; sim.endReason = 'scenario'; }
+}
+function startScenario(id) {
+  const sc = window.Scenarios.byId(id); if (!sc) return;
+  start(sc.seed, id);
+  flash(`${sc.title} · ${sc.startYear}년 말에서 시작합니다. ${sc.judgeYear}년에 판정합니다`);
+}
+// 판정: 남은 나라가 하나면 통일, 둘 이상이면 분열. 개입 횟수로 등급을 매긴다
+function scenarioHtml() {
+  if (!sim || !sim.scenario || !sim.civ || !sim.geo) return '';
+  const c = sim.civ, keys = new Set();
+  for (const i of sim.geo.region) { const id = c.owner[i]; if (!id) continue; const n = c.list.find(x => x.id === id); keys.add(n && n.scenarioKey ? n.scenarioKey : 'other'); }
+  const names = { shu: '촉한', wu: '동오', wei: '위' };
+  let verdict;
+  if (keys.size === 1) { const k = [...keys][0]; verdict = k === 'wei' ? '위(뒤의 진)가 천하를 통일했습니다. 역사와 같습니다.' : k === 'other' ? '새로 일어난 나라가 천하를 차지했습니다. 역사와 달라졌습니다.' : `${names[k]}이(가) 천하를 통일했습니다. 역사가 바뀌었습니다.`; }
+  else verdict = '삼국이 나뉜 채 278년을 맞았습니다. 역사와 달라졌습니다.';
+  const n = sim.record.length, grade = n <= 1 ? '최소 개입' : n <= 4 ? '적당한 개입' : '많은 개입';
+  return `<p><b>${esc(sim.scenario.title)}</b> · ${verdict}</p><p>개입 ${n}회 (${grade})</p>`;
 }
 function saveFile() {
   const r = runRecord(), blob = new Blob([JSON.stringify(r)], { type: 'application/json' }), a = document.createElement('a');
@@ -2935,7 +2957,7 @@ function slotsGet() {
 function slotsPut(arr) { try { localStorage.setItem(SLOT_KEY, JSON.stringify(arr)); return true; } catch (e) { return false; } }
 // 저장 시점까지 조용히 되감아 같은 상태를 만든 뒤, 거기서부터 이어서 진행한다
 function resumeRecord(rec, label) {
-  start(rec.seed);
+  start(rec.seed, rec.scenario);
   const c = sim.civ, a = rec.actions.slice().sort((p, q) => p[0] - q[0]);
   let i = 0;
   const applyAt = y => {
@@ -3050,6 +3072,8 @@ window.__game = { get sim() { return sim; }, setSpeed, drawMap, drawCharts, rend
       sp.classList.add('hide');
       setTimeout(() => { sp.hidden = true; }, 380);
     };
+    const scn = $('splash-scn');
+    if (scn) scn.onclick = () => { startScenario('sanguo218'); sp.classList.add('hide'); setTimeout(() => { sp.hidden = true; }, 380); };
   }
 
   // 2) 첫 실행 3단계 미니 컨트롤 가이드
