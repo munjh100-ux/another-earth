@@ -2924,16 +2924,64 @@ async function loadShared(text) {
   if (!res.sameBuild) flash('게임 버전이 달라 결과가 다를 수 있습니다');
   startReplay(res.record, '공유된 판');
 }
+// 저장 슬롯 (5칸): 저장하면 덮어쓰고, 불러오면 저장 시점에서 멈추지 않고 이어서 진행한다. 다시 보기와 달리 재생하지 않는다.
+const SLOT_KEY = 'sejigi.slots.v1', SLOT_N = 5;
+function slotsGet() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SLOT_KEY) || '[]'); const a = Array.isArray(v) ? v : [];
+    return Array.from({ length: SLOT_N }, (_, i) => (a[i] && validRecord(a[i]) ? a[i] : null));
+  } catch (e) { return Array(SLOT_N).fill(null); }
+}
+function slotsPut(arr) { try { localStorage.setItem(SLOT_KEY, JSON.stringify(arr)); return true; } catch (e) { return false; } }
+// 저장 시점까지 조용히 되감아 같은 상태를 만든 뒤, 거기서부터 이어서 진행한다
+function resumeRecord(rec, label) {
+  start(rec.seed);
+  const c = sim.civ, a = rec.actions.slice().sort((p, q) => p[0] - q[0]);
+  let i = 0;
+  const applyAt = y => {
+    while (i < a.length && a[i][0] < y) i++;
+    while (i < a.length && a[i][0] === y) { const r = a[i++]; sim.intervene(r[1], r[2] === null ? undefined : r[2]); }
+  };
+  while (c.year < rec.year && !sim.over) { applyAt(c.year); c.stepYear(); }
+  applyAt(rec.year);
+  replay = null; setReplayTag('');
+  if (!speed) speed = lastSpeed || 1;
+  renderControls(); pumpLog(); dirty = true;
+  flash(`${label}을(를) 불러왔습니다. ${yearLabel(c.year)}부터 이어서 진행합니다`);
+}
+function saveSlot(i) {
+  if (replay) return flash('다시 보기 중에는 저장할 수 없습니다');
+  const slots = slotsGet();
+  if (slots[i] && !confirm(`슬롯 ${i + 1}의 저장 내용을 덮어쓸까요?`)) return;
+  slots[i] = runRecord();
+  if (slotsPut(slots)) flash(`슬롯 ${i + 1}에 저장했습니다`);
+  else alert('브라우저 저장 공간이 부족합니다. 다른 슬롯이나 멀티버스 기록을 지운 뒤 다시 해 보세요.');
+  mvOpen();
+}
+function loadSlot(i) {
+  const r = slotsGet()[i]; if (!r) return;
+  if (!confirm(`슬롯 ${i + 1}(${r.title})에서 이어서 할까요? 지금 판을 저장하지 않았다면 사라집니다.`)) return;
+  $('multi').close();
+  resumeRecord(r, `슬롯 ${i + 1}`);
+}
+function deleteSlot(i) {
+  const slots = slotsGet(); if (!slots[i]) return;
+  if (!confirm(`슬롯 ${i + 1}의 저장을 지울까요?`)) return;
+  slots[i] = null; slotsPut(slots); mvOpen();
+}
 function mvOpen() {
   const d = $('multi'), list = mvList();
   d.innerHTML = `<h2>멀티버스</h2><p class="mv-note">남긴 판은 시드와 개입 기록만 담아 수 KB입니다. "다시 보기"는 같은 시드에 같은 개입을 같은 연도에 되풀이합니다.</p>` +
     (list.length ? `<ul class="mv-list">${list.map(r => `<li><div><b>${esc(r.title)}</b><small>시드 ${esc(r.seed)} · 개입 ${r.actions.length}회 · ${esc(new Date(r.savedAt).toLocaleString('ko-KR'))}</small></div><span><button data-mv="play" data-id="${esc(r.id)}" class="go">다시 보기</button> <button data-mv="code" data-id="${esc(r.id)}">코드 복사</button> <button data-mv="del" data-id="${esc(r.id)}">삭제</button></span></li>`).join('')}</ul>` : '<p>아직 남긴 판이 없습니다. "멀티버스 남기기"로 지금 판을 남겨 보세요.</p>') +
+    `<h3 class="slot-title">저장 슬롯</h3><ul class="mv-list slot-list">${slotsGet().map((r, i) => `<li><div><b>슬롯 ${i + 1}</b><small>${r ? `${esc(r.title)} · 개입 ${r.actions.length}회` : '비어 있음'}</small></div><span><button data-slot="save" data-i="${i}">저장</button> <button data-slot="load" data-i="${i}" class="go"${r ? '' : ' disabled'}>불러오기</button> <button data-slot="del" data-i="${i}"${r ? '' : ' disabled'}>삭제</button></span></li>`).join('')}</ul>` +
     `<div class="mv-tools"><button data-mv="addmem">역사로 남기기</button><button data-mv="savefile">현재까지 진행 저장</button><button data-mv="openfile">저장 불러오기</button></div>` +
     `<div class="mv-tools mv-share"><input id="sharecode" type="text" placeholder="세기:로 시작하는 공유 코드" autocomplete="off" spellcheck="false"><button data-mv="pastecode">코드로 불러오기</button></div>` +
     `<div class="btns"><button data-mv="close" class="btn-gold">닫기</button></div>`;
   if (!d.open) d.showModal();
 }
 $('multi').onclick = e => {
+  const sb = e.target.closest('[data-slot]');
+  if (sb) { const i = +sb.dataset.i, k = sb.dataset.slot; if (k === 'save') saveSlot(i); else if (k === 'load') loadSlot(i); else if (k === 'del') deleteSlot(i); return; }
   const b = e.target.closest('[data-mv]'); if (!b) return; const k = b.dataset.mv, d = $('multi');
   if (k === 'close') return d.close();
   if (k === 'addmem') { mvAdd(); return mvOpen(); }
@@ -2951,7 +2999,7 @@ $('loadfile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let d = null; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
   if (!validRecord(d)) return alert('세기 저장 파일이 아니거나 내용이 맞지 않습니다.');
-  startReplay(d, f.name.replace(/\.json$/i, ''));
+  resumeRecord(d, f.name.replace(/\.json$/i, ''));
 };
 
 let animAt = 0;
