@@ -2884,11 +2884,25 @@ function mvAdd() {
 // 공유 코드: 판을 코드로 바꿔 복사하거나, 받은 코드로 바로 다시 본다 (#r= 링크도 같은 방식으로 연다)
 let flashTimer;
 function flash(text) { const t = $('toast'); if (!t) return; t.textContent = text; t.classList.add('show'); clearTimeout(flashTimer); flashTimer = setTimeout(() => t.classList.remove('show'), 2800); }
+// 코드는 클립보드에 복사하고, 창 안에도 보여 준다. 클립보드가 막혀도 칸을 눌러 직접 복사할 수 있다.
 async function copyShareCode(r) {
   let code = '';
   try { code = await Share.encode(r); } catch (e) { return alert('공유 코드를 만들지 못했습니다.'); }
-  try { await navigator.clipboard.writeText(code); flash('공유 코드를 복사했습니다'); }
-  catch (e) { prompt('아래 코드를 복사해 주세요', code); }
+  let copied = false;
+  try { await navigator.clipboard.writeText(code); copied = true; } catch (e) { copied = false; }
+  showShareCode(code, copied);
+}
+function showShareCode(code, copied) {
+  const d = $('multi'); if (!d) return;
+  let box = d.querySelector('.mv-code-out');
+  if (!box) {
+    box = document.createElement('div'); box.className = 'mv-tools mv-code-out';
+    const share = d.querySelector('.mv-share'); if (share) share.before(box); else d.querySelector('.btns').before(box);
+  }
+  box.innerHTML = '<input id="sharecodeout" type="text" readonly spellcheck="false"><button type="button" data-mv="selectcode">칸 선택</button>';
+  box.querySelector('input').value = code;
+  flash(copied ? '공유 코드를 복사했습니다' : '공유 코드를 아래 칸에 표시했습니다. 칸을 눌러 직접 복사하세요');
+  if (!d.open) d.showModal();
 }
 async function loadShared(text) {
   let res;
@@ -2914,6 +2928,7 @@ $('multi').onclick = e => {
   if (k === 'savefile') return saveFile();
   if (k === 'openfile') return $('loadfile').click();
   if (k === 'pastecode') return loadShared(($('sharecode') || {}).value || '');
+  if (k === 'selectcode') { const i = $('sharecodeout'); if (i) { i.focus(); i.select(); } return; }
   const list = mvList(), r = list.find(x => x.id === b.dataset.id); if (!r) return;
   if (k === 'code') return copyShareCode(r);
   if (k === 'play') { d.close(); if (validRecord(r)) startReplay(r, r.title); }
