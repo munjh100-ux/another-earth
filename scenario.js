@@ -46,6 +46,7 @@
     startYear: -300,
     judgeYear: -221,
     warRate: 40,
+    rebellion: 3,      // 내란·분열 확률 배율 (숫자 3). 땅 8칸 이상, 본국에서 먼 땅이 있을 때 10년마다 확인
     coalition: false,  // 합종·연횡 옵션 (시험 결과 역전을 크게 늘리지 못해 기본은 끔)
     captureCells: 10,
     history: { outcome: 'qin', text: '진이 한·조·위·초·연·제를 차례로 무너뜨리고 기원전 221년 통일했습니다' },

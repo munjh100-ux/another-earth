@@ -277,6 +277,7 @@ class Civs {
     this.diplomacy();
     this.truceTick();
     if (this.sim.scenario && this.sim.scenario.coalition) this.coalitionTick();
+    if (this.sim.scenario && this.sim.scenario.rebellion) this.rebellionTick();
     this.tradeTick();
     for (const c of this.list) if (c.alive) this.events(c);
     for (const c of this.list) if (c.alive) this.history(c);
@@ -636,6 +637,32 @@ class Civs {
       if (Y && Y.alive) s += Y.pop;
     }
     return s;
+  }
+  // 내란·분열 (시나리오 옵션 rebellion): 땅이 넓어진 큰 나라는 본국에서 먼 땅부터 떨어져 나갈 수 있다.
+  // 같은 나라에 영웅이 가까운 시기에 둘 이상 태어나면 그 나라는 더 쉽게 갈라진다. 10년마다 본다.
+  rebellionTick() {
+    if (this.year % 10 !== 0) return;
+    const S = this.sim;
+    for (const c of this.list.filter(x => x.alive && x.cells.length >= 8)) {
+      const far = c.cells.filter(i => cellDist(i, c.capital) > 3);
+      if (far.length < 3) continue;
+      const young = (this.heroes || []).filter(h => h.alive && h.nation === c.id && this.year - h.born < 30).length;
+      const k = typeof this.sim.scenario.rebellion === 'number' ? this.sim.scenario.rebellion : 1;  // 옵션 값이 숫자면 확률 배율
+      const p = .03 * k * (c.cells.length / 10) * (young >= 2 ? 3 : 1);
+      if (this.R() >= p) continue;
+      // 떨어져 나갈 땅: 먼 땅 중 하나를 씨앗으로, 그 주변부터 절반까지
+      const seed = far[Math.floor(this.R() * far.length)];
+      const order = far.slice().sort((a, b) => cellDist(a, seed) - cellDist(b, seed));
+      const take = order.slice(0, Math.max(2, Math.ceil(far.length * .5)));
+      const pop = Math.max(10, Math.round(c.pop * .3));
+      this.owner[seed] = 0; c.cells = c.cells.filter(i => i !== seed);  // 씨앗 칸을 먼저 비워야 새 나라가 가져간다
+      const n = this.create(seed, pop, false);
+      for (const i of take) if (i !== seed && this.owner[i] === c.id) { this.owner[i] = n.id; n.cells.push(i); }
+      c.cells = c.cells.filter(i => this.owner[i] === c.id); c.pop = Math.max(5, c.pop - pop);
+      n.stab = 45; this.adjustRel(c, n, -60);
+      if (young >= 2) S.add('civ', `${c.name}이 둘로 갈라졌습니다`, `${young}명의 영웅이 같은 시기에 자라나 서로 다른 뜻을 세웠습니다. ${n.name}이(가) 먼 땅을 가지고 떨어져 나갔습니다.`, 4, null, n.capital);
+      else S.add('civ', `${n.name}이 독립을 선언했습니다`, `넓어진 땅을 본국이 다스리기 어려워졌습니다. ${c.name}의 먼 땅이 떨어져 나가 새 나라가 되었습니다.`, 4, null, n.capital);
+    }
   }
   // 합종·연횡 (시나리오 옵션 coalition): 한 나라가 땅과 인구의 40%를 넘으면, 나머지 나라들이 서로 동맹을 맺어 맞선다.
   // 강한 나라는 과감성에 따라 연횡으로 동맹 하나를 깨뜨린다. 10년마다 본다.
