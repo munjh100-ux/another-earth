@@ -3,7 +3,7 @@
    지구의 탄생과 생명 진화는 다루지 않는다. 한 기후 단계 = 100년 (문명 틱 100번마다 한 번). */
 (function (root) {
 'use strict';
-const W = 72, H = 36, N = W * H;
+const W = 144, H = 72, N = W * H;   // 격자: 가로 144칸, 세로 72칸 (한 칸 약 2.5도)
 // 조정 가능한 값. 기본값은 손으로 맞춘 값이다. 보정 도구가 params.js의 SIM_PARAMS로 덮어쓸 수 있다.
 const DEFAULTS = { START: 578, SUN_BASE: -17.5, SUN_GAIN: 19.9, GHG_K: 11.4, WEATH_K: 12.1, VOLC_CO2: .0157, ASTEROID_RATE: 1 / 300, VOLC_RATE: 1 / 300 };
 const P = Object.assign({}, DEFAULTS, (typeof SIM_PARAMS !== 'undefined' && SIM_PARAMS) || {});
