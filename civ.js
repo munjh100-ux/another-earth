@@ -89,6 +89,17 @@ const HERO_FX = {
   평화사절: { name: '중재', every: 40, text: '40년마다 가까운 이웃과 우호를 맺어 동맹을 세웁니다.', run(c, h, host, L) {
     const B = nearNeighbour(c, host, L); if (!B) return; allyWith(c, host, B); say(c, h, host, '중재', `${host.name}과 ${B.name}이 우호를 맺었습니다.`); } },
 };
+// 두 번째 스킬: 몇몇 영웅은 기본 스킬 외에 하나를 더 가진다. 주기와 타이머는 스킬마다 따로 센다.
+const HERO_FX2 = {
+  망명왕자: [{ name: '피난처', every: 50, text: '50년마다 가까운 이웃의 백성 5%를 받아들여 인구가 늡니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); if (!B) return; const m = B.pop * .05; B.pop -= m; host.pop += m; say(c, h, host, '피난처', `${B.name}의 백성 일부가 ${host.name}의 땅으로 피해 왔습니다.`); } }],
+  기사단장: [{ name: '성벽', every: 60, text: '60년마다 성벽을 쌓아 민심을 올립니다.', run(c, h, host) {
+    host.stab = Math.min(100, host.stab + 10); say(c, h, host, '성벽', `${host.name}에 튼튼한 성벽이 올라갔습니다.`); } }],
+  항해가: [{ name: '별을 읽는 자', every: 40, text: '40년마다 별을 읽어 새 지식을 얻어 연구가 크게 앞당겨집니다.', run(c, h, host) {
+    host.research += 30; say(c, h, host, '별을 읽는 자', `${host.name}의 학자들이 밤하늘에서 새 지식을 읽어 냈습니다.`); } }],
+  수호자: [{ name: '역병 격리', every: 40, text: '40년마다 병자를 격리해 역병을 막고 인구가 줄지 않게 합니다.', run(c, h, host) {
+    host.blight = 0; host.pop *= 1.02; say(c, h, host, '역병 격리', `${host.name}이 병자들을 떼어 놓아 역병이 번지지 않았습니다.`); } }],
+};
 // 시대별 누적 연구량 (THRESH 설명)
 
 const END_YEAR = 2000;
@@ -545,8 +556,9 @@ class Civs {
       if (!host) { this.heroDie(h, null); continue; }
       if (this.year >= h.dies) { this.heroDie(h, host); continue; }
       // 특수효과: 특기마다 정해진 주기로 나라에 작용한다 (주기가 지나면 그때부터 다시 센다)
-      const fx = HERO_FX[h.arc && h.arc.id];
-      if (fx && this.year - (h.fxAt ?? h.born) >= fx.every) { h.fxAt = this.year; this.heroEffect(h, host, fx, L); }
+      const fxs = [HERO_FX[h.arc && h.arc.id], ...(HERO_FX2[h.arc && h.arc.id] || [])];
+      h.fxAts = h.fxAts || [];
+      fxs.forEach((fx, i) => { if (fx && this.year - (h.fxAts[i] ?? h.born) >= fx.every) { h.fxAts[i] = this.year; this.heroEffect(h, host, fx, L); } });
       if (R() > .08) continue;
       // 행동 고르기: 배운 가중치 × 영웅의 재능에 맞는 보너스
       const bonus = { 정복: h.trait === '정복' ? 1.5 : 1, 원정: h.trait === '탐험' ? 1.5 : 1, 개혁: h.trait === '지략' ? 1.5 : 1, 포교: h.trait === '포교' ? 1.5 : 1, 상재: h.trait === '상재' ? 1.5 : 1 };
@@ -1000,6 +1012,6 @@ Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
 Civs.TYPE_LABEL = k => (NATION_TYPES[k] || { label: '' }).label;
 Civs.STANCE_LABEL = k => (STANCE[k] || { label: '건설' }).label;
 Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
-if (typeof window !== 'undefined') { window.Civs = Civs; window.CivTHRESH = THRESH; window.HeroFx = HERO_FX; }
+if (typeof window !== 'undefined') { window.Civs = Civs; window.CivTHRESH = THRESH; window.HeroFx = HERO_FX; window.HeroFx2 = HERO_FX2; }
 if (typeof module !== 'undefined') module.exports = { Civs, ERAS, END_YEAR, THRESH };
 })();

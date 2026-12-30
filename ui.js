@@ -2594,7 +2594,7 @@ function heroPopHtml(h) {
   const foe = h.rival != null && sim.civ ? sim.civ.heroes.find(f => f.id === h.rival) : null;
   const pUrl = window.Sprites && Sprites.portraitUrl ? Sprites.portraitUrl(h.arcId) : null;
   const born = h.arc && h.arc.born ? h.arc.born(h.name, host ? host.name : '') : '';
-  const fx = window.HeroFx && h.arc ? window.HeroFx[h.arc.id] : null;
+  const fxs = window.HeroFx && h.arc ? [window.HeroFx[h.arc.id], ...((window.HeroFx2 && window.HeroFx2[h.arc.id]) || [])].filter(Boolean) : [];
   const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
   const items = [`행동 ${h.deeds}회`, `정복 ${h.conquests}회`, h.empire ? '제국 건설' : '', h.patron > 0 ? '후원 중' : '', foe ? `맞수: ${esc(foe.name)}` : '', h.mark != null ? `남긴 자취 ${h.mark}` : ''].filter(Boolean);
   return (pUrl ? `<img src="${pUrl}" alt="${esc(h.name)} 일러스트">` : '') +
@@ -2603,7 +2603,7 @@ function heroPopHtml(h) {
     `<small>${host ? esc(host.name) : '사라진 나라'} · ${span}</small>` +
     (born ? `<p class="hp-born">${esc(born)}</p>` : '') +
     (h.note ? `<p class="hp-note">${esc(h.note)}</p>` : '') +
-    (fx ? `<p class="hp-note"><b>${esc(fx.name)}</b> · ${esc(fx.text)}</p>` : '') +
+    fxs.map(fx => `<p class="hp-note"><b>${esc(fx.name)}</b> · ${esc(fx.text)}</p>`).join('') +
     `<ul class="hp-list">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
 }
 function placeHpop(x, y) {
