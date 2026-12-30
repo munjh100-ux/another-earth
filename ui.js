@@ -2494,7 +2494,7 @@ function recordCard(n) {
     h.forEach((v, i) => { const x = x0 + (i / (h.length - 1)) * (x1 - x0), y = y1 - (v / top) * (y1 - y0); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
     g.fillStyle = '#8fa3ab'; g.font = '16px "Malgun Gothic", sans-serif'; g.fillText('인구 변화', x0, y0 - 14);
   }
-  g.fillStyle = '#6f8590'; g.font = '14px "Malgun Gothic", sans-serif'; g.fillText('다른 지구 · 문명 기록 카드', 48, H2 - 34);
+  g.fillStyle = '#6f8590'; g.font = '14px "Malgun Gothic", sans-serif'; g.fillText('세기 · 문명 기록 카드', 48, H2 - 34);
   return cv;
 }
 function saveCard(id) {
