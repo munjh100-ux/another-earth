@@ -25,15 +25,15 @@
     captureCells: 20,  // 싸움 한 번에 빼앗는 국경 칸 수 (기본 4~6). 패배한 나라가 끝까지 남는 일을 줄인다
     warRate: 100,   // 격자 2배 기준으로 다시 맞춤 (60판 시험: 위 통일 56/60)      // 싸움 빈도 배율. 1이면 60년 동안 거의 싸우지 않아 삼국이 그대로 남는다. 40이면 위의 통일이 약 2/3의 판에서 나온다 (40판 시험)
     judgeYear: 278,   // 진(晉)의 통일은 280년. 판은 10년 단위라 278년 상태로 판정한다.
-    landBox: [18, 46, 96, 126],
-    seaBoxes: [[33, 45, 118, 123], [24, 33, 123, 126]],   // 황해·발해 쪽 바다, 동중국해 쪽 바다
+    landBox: [8, 54, 70, 140],   // 중국 대륙과 주변 (몽골·티베트·만주·동남아 일부 포함)
+    seaBoxes: [[33, 45, 120, 140], [20, 33, 122, 140]],   // 황해·발해, 동중국해 (해안선 동쪽)
     nations: [
       { key: 'shu', name: '촉한', capital: [30.6, 104.1], pop: 90, tech: 2,
-        boxes: [[24, 35, 100, 110], [24, 35, 110, 116]] },   // 익주·한중, 형주 북부와 남부
+        boxes: [[26, 35, 102, 109], [25, 32, 109, 114.9]] },   // 익주·한중, 형주 (장강 서쪽)   // 익주·한중, 형주 북부와 남부
       { key: 'wu', name: '동오', capital: [32.0, 118.8], pop: 100, tech: 2,
-        boxes: [[22, 33, 114, 123]] },                       // 강동
+        boxes: [[22, 33, 114.9, 123]] },   // 강동 (장강 동쪽)                       // 강동
       { key: 'wei', name: '위', capital: [36.3, 114.5], pop: 150, tech: 3, mil: 1.3,
-        boxes: [[33, 45, 98, 121]] }                         // 중원, 관중, 화북, 농서
+        boxes: [[32, 45, 98, 121]] }                         // 중원, 관중, 화북, 농서
     ]
   };
 
@@ -51,15 +51,15 @@
     coalition: false,  // 합종·연횡 옵션 (시험 결과 역전을 크게 늘리지 못해 기본은 끔)
     captureCells: 40,
     history: { outcome: 'qin', text: '진이 한·조·위·초·연·제를 차례로 무너뜨리고 기원전 221년 통일했습니다' },
-    landBox: [20, 46, 96, 126],
-    seaBoxes: [],
+    landBox: [8, 54, 70, 140],
+    seaBoxes: [[36, 50, 120, 140], [20, 32, 122, 140]],   // 발해·황해, 동중국해
     nations: [
-      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, bold: 1, boxes: [[30, 42, 98, 111]] },   // 진의 군사 계수 1.5: 시험에서 진이 이기는 판이 0에서 8/40으로 올라갔다
-      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, bold: 0.2, boxes: [[22, 33, 108, 122]] },
-      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, bold: 0.2, boxes: [[36, 43, 110, 117]] },
-      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, bold: 0.3, boxes: [[32, 36, 110, 116]] },
-      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, bold: 0.1, boxes: [[34, 40, 116, 123]] },
-      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, bold: 0.1, boxes: [[38, 46, 110, 124]] }
+      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, bold: 1, boxes: [[28, 40, 101, 111]] },   // 진의 군사 계수 1.5: 시험에서 진이 이기는 판이 0에서 8/40으로 올라갔다
+      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, bold: 0.2, boxes: [[24, 34, 109, 121]] },
+      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, bold: 0.2, boxes: [[36, 42, 110, 116]] },
+      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, bold: 0.3, boxes: [[33.5, 36.5, 110, 116]] },
+      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, bold: 0.1, boxes: [[34, 40.5, 116, 123]] },
+      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, bold: 0.1, boxes: [[38, 46, 110, 125]] }
     ]
   };
 
@@ -71,7 +71,7 @@
     // 수도 칸은 먼저 그 나라 것으로 정한다 (뒤에 쓰는 나라 상자가 수도를 빼앗지 못하게)
     sc.nations.forEach((nd, k) => { const ci = cellOf(nd.capital[0], nd.capital[1]); if (ci >= 0 && ci < N) nat[ci] = k; });
     for (let i = 0; i < N; i++) {
-      if (!inBox(i, sc.landBox)) continue;
+      if (!inBox(i, sc.landBox)) { elev[i] = -0.15; continue; }   // 구역 밖은 바다: 당시 중국만 세계로 남는다
       const sea = sc.seaBoxes.some(b => inBox(i, b));
       land[i] = sea ? 0 : 1;
       elev[i] = sea ? -0.15 : 0.15;
