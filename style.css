@@ -1523,3 +1523,6 @@ dialog.history-card, .splash-card { border-radius: 8px; }
 .mv-card .btns { margin-top: 12px; text-align: right; }
 .mv-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .run button.on { background: #e8c772; color: #101a2c; }
+
+.mv-share { align-items: center; }
+.mv-share input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(232, 199, 114, 0.35); background: #0d1624; color: #e9eef6; font: inherit; font-size: 12px; }

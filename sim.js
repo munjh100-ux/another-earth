@@ -169,7 +169,9 @@ class Sim {
     this.energy -= p.cost; this.interventions++;
     // 다시 보기(재생)를 위해 개입을 연도와 함께 기록한다. 기록만으로 같은 시드의 판을 똑같이 되살린다.
     this.record.push([this.civ.year, kind, cell === undefined ? null : cell]);
-    return this.civ.power(kind, cell);
+    const out = this.civ.power(kind, cell);
+    if (out !== false && this.civ.reactTo) this.civ.reactTo(kind, cell);  // 성공한 개입에 나라가 반응한다 (재현에도 그대로 나온다)
+    return out;
   }
 
   /* ---------- 진행 ---------- */
