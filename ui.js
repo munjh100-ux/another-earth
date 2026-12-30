@@ -2258,22 +2258,37 @@ function free(i) { const y = i / W | 0; if (y < 2 || y > H - 3) return false; fo
 /* ---------- 지도 확대·이동 ---------- */
 const VMAX = 12;
 let vz = 1, vox = 0, voy = 0, dragging = null, suppressClick = false;
+// 시나리오: 당시 대륙(땅 상자)이 화면 너비를 채우는 배율이 가장 작은 배율이다. 그 아래로는 줄이지 않는다
+function scenarioFitZoom() {
+  if (!sim || !sim.scenario || !sim.scenario.landBox) return 1;
+  const lb = sim.scenario.landBox;
+  return Math.min(VMAX, Math.max(1, 0.92 * 360 / (lb[3] - lb[2])));
+}
+// 시나리오 중심 보기: 땅 상자의 가운데를 화면 가운데로 맞춘다
+function resetViewToScenario() {
+  const z = scenarioFitZoom();
+  if (!sim || !sim.scenario || !sim.scenario.landBox) { vz = 1; vox = 0; voy = 0; dirty = true; return; }
+  const lb = sim.scenario.landBox, fx = ((lb[2] + lb[3]) / 2 + 180) / 360, fy = (90 - (lb[0] + lb[1]) / 2) / 180;
+  // 캔버스 크기는 그릴 때 정해지므로, 처음 시작할 때도 화면 크기로 계산한다 (drawMap과 같은 식)
+  const r = map.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(r.width * dpr), ch = Math.round(r.width / 2 * dpr);
+  vz = z; vox = cw / 2 - fx * cw * vz; voy = ch / 2 - fy * ch * vz; clampView(); dirty = true;
+}
 function clampView() {
   const w = map.width, h = map.height, worldW = w * vz;
-  vz = Math.min(VMAX, Math.max(1, vz));
+  vz = Math.min(VMAX, Math.max(scenarioFitZoom(), vz));
   vox = ((vox % worldW) + worldW) % worldW - worldW;  // 가로: 끝이 이어지므로 제한하지 않는다
   voy = Math.min(0, Math.max(h - h * vz, voy));  // 세로: 끝에서 멈춘다
   if (vz === 1) voy = 0;
 }
 function zoomAt(px, py, f) {
   const wx = (px - vox) / vz, wy = (py - voy) / vz;
-  vz = Math.min(VMAX, Math.max(1, vz * f)); vox = px - wx * vz; voy = py - wy * vz;
+  vz = Math.min(VMAX, Math.max(scenarioFitZoom(), vz * f)); vox = px - wx * vz; voy = py - wy * vz;
   clampView(); dirty = true; updateScale(); map.classList.add('pan');
 }
 function zoomCenter(f) { zoomAt(map.width / 2, map.height / 2, f); }
 $('zin').onclick = () => zoomCenter(1.5);
 $('zout').onclick = () => zoomCenter(1 / 1.5);
-$('zreset').onclick = () => { vz = 1; vox = 0; voy = 0; dirty = true; updateScale(); };
+$('zreset').onclick = () => { resetViewToScenario(); updateScale(); };
 // 축적: 지구 둘레 40,075km를 가로 72칸에 나눈다. 막대 길이는 화면에서 보기 좋은 거리로 고르고 실제 거리를 적는다.
 const KM_CELL = 40075 / W;
 let scaleKey = '';
@@ -2890,9 +2905,7 @@ function checkScenarioEnd() {
 function startScenario(id) {
   const sc = window.Scenarios.byId(id); if (!sc) return;
   start(sc.seed, id);
-  // 시작 화면: 당시 중국 대륙(땅 상자의 가운데)을 화면 가운데로 맞춘다
-  const lb = sc.landBox, fx = ((lb[2] + lb[3]) / 2 + 180) / 360, fy = (90 - (lb[0] + lb[1]) / 2) / 180;
-  vz = Math.min(VMAX, Math.max(1.5, 0.92 * 360 / (lb[3] - lb[2]))); vox = map.width / 2 - fx * map.width * vz; voy = map.height / 2 - fy * map.height * vz; clampView(); dirty = true;
+  resetViewToScenario();   // 시작 화면: 당시 중국 대륙이 화면 가운데 크게 보인다
   flash(`${sc.title} · ${yearLabel(sc.startYear)}에서 시작합니다. ${yearLabel(sc.judgeYear)}에 판정합니다`);
 }
 // 판정: 남은 나라가 하나면 통일, 둘 이상이면 분열. 개입 횟수로 등급을 매긴다
