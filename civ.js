@@ -539,8 +539,11 @@ class Civs {
   // 나라가 기준을 넘기면 아직 아무도 세우지 않은 불가사의를 가끔 완성한다 (한 번에 한 개)
   tryWonder(c) {
     if (!this.wonderBuilt) this.wonderBuilt = {};
+    // 테스트 모드: 주소에 ?wtest=1 을 붙이면 기술·인구 조건 없이 매 틱 불가사의를 하나씩 완성한다
+    const testMode = typeof location !== 'undefined' && /[?&]wtest=1/.test(location.search);
     for (const w of WONDERS) {
-      if (this.wonderBuilt[w.k] || c.tech < w.tech || c.pop < w.pop || this.R() > .08) continue;
+      if (this.wonderBuilt[w.k]) continue;
+      if (!testMode && (c.tech < w.tech || c.pop < w.pop || this.R() > .08)) continue;
       this.wonderBuilt[w.k] = { by: c.id, name: c.name, year: this.year };
       c.wonders = (c.wonders || 0) + 1; c.stab = Math.min(100, c.stab + 8);
       this.sim.add('civ', `${c.name}이(가) ${w.name}을(를) 완성했습니다`, w.text, 3, null, c.capital);

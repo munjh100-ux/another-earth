@@ -3,15 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>다른 지구 — 진화 시제품</title>
-<link rel="stylesheet" href="style.css?v=row1">
+<title>다른 지구 — 문명 시뮬레이션</title>
+<meta name="description" content="대륙이 숨 쉬고, 문명이 피어나며, 영웅의 이름이 지도에 새겨지는 인터랙티브 문명 시뮬레이션 — 다른 지구">
+<meta property="og:title" content="다른 지구 — 문명 시뮬레이션">
+<meta property="og:description" content="신탁과 기상 개입으로 문명의 흥망을 지켜보고 역사를 기록하세요.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23101a2c' stroke='%23e8c772' stroke-width='4'/%3E%3Cpath d='M16 30c6-7 12-4 16 1s10-9 16-3c3 3 2 11-4 14s-14 4-22-1-8-8-6-11z' fill='%23d9b159'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='9' fill='none' stroke='%23fff0b8' stroke-width='2' transform='rotate(-22 32 32)' opacity='0.8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=v17">
 </head>
 <body>
+<div id="splash" role="dialog" aria-label="다른 지구 시작 화면">
+  <div class="splash-card">
+    <div class="splash-emblem" aria-hidden="true">✦</div>
+    <h2>다른 지구</h2>
+    <p class="splash-sub">대륙이 숨 쉬고, 문명이 피어나며, 영웅의 이름이 지도에 새겨집니다</p>
+    <div class="splash-prog"><i id="splash-bar"></i></div>
+    <small id="splash-msg">스프라이트 불러오는 중…</small>
+    <button id="splash-go" class="btn-gold">시작하기</button>
+  </div>
+</div>
 <header>
   <h1>다른 지구</h1>
   <div class="when"><b id="age"></b><span id="era"></span></div>
   <dl id="stats"></dl>
-  <div class="run"><button id="credits">크레딧</button><button id="again" title="같은 시드로 처음부터">다시</button><button id="fresh">새 지구</button><label>시드 <input id="seed" inputmode="numeric" maxlength="9"></label></div>
+  <div class="run"><button id="summary" class="btn-gold" title="지구 역사 결산 카드 보기">결산</button><button id="again" title="같은 시드로 처음부터">다시</button><button id="fresh">새 지구</button><label>시드 <input id="seed" inputmode="numeric" maxlength="9"></label></div>
 </header>
 <main>
   <section class="stage">
@@ -24,6 +41,17 @@
       <div class="scale" id="scale" title="지도 축적: 막대의 길이가 표시한 거리입니다"><i id="scbar"></i><span id="sctext">5000 km</span></div>
       <div class="mapkey" aria-label="지도 범례"><span><i class="kbox"></i>국경 맞댐 · 긴장</span><span><i class="kdash gold"></i>교역로</span><span><i class="kdash red"></i>과거 전쟁</span></div>
       <div class="zoom" id="zoom"><button id="zin" title="확대 (휠 위로)">+</button><button id="zout" title="축소 (휠 아래로)">−</button><button id="zreset" title="전체 보기">1×</button><span id="zlabel">1.0×</span></div>
+    </div>
+    <div id="guide-chip" class="guide-chip" hidden>
+      <div class="gc-items">
+        <span><b>1. 지도 탐색</b> 클릭·드래그·휠 확대(도시 주민·전투 표시)</span>
+        <span><b>2. 개입</b> 스킬 선택 후 맵 클릭 (우클릭·Esc 취소)</span>
+        <span><b>3. 단축키</b> Space 멈춤/재생 · 1~4 속도 · +/− 확대</span>
+      </div>
+      <div class="gc-actions">
+        <button id="guide-ok" type="button">닫기</button>
+        <button id="guide-never" type="button">다시 보지 않기</button>
+      </div>
     </div>
     <div id="toast" aria-live="polite"></div>
     <div class="controls">
@@ -40,11 +68,15 @@
   </aside>
 </main>
 <dialog id="end"></dialog>
-<dialog id="credits-dlg"><h2>크레딧</h2><div class="btns"><button id="credits-close">닫기</button></div></dialog>
+<dialog id="history-dlg" class="history-card">
+  <div id="history-body"></div>
+  <div class="btns"><button id="history-close" class="btn-gold">닫기</button></div>
+</dialog>
 <script src="params.js"></script>
 <script src="sim.js?v=josa1"></script>
-<script src="terrain.js?v=foam1"></script>
-<script src="civ.js?v=hero2"></script>
-<script src="ui.js?v=alive1"></script>
+<script src="assets.js?v=v18"></script>
+<script src="terrain.js?v=v18"></script>
+<script src="civ.js?v=wtest1"></script>
+<script src="ui.js?v=v20"></script>
 </body>
 </html>
