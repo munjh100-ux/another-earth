@@ -2548,6 +2548,38 @@ $('pane').onclick = e => {
   if (e.target.closest('[data-cmpoff]')) { compareId = null; renderPane(); return; }
   const nb = e.target.closest('[data-nid]'); if (nb) { const id = +nb.dataset.nid; if (e.shiftKey && nationSel !== id) compareId = id; else { nationSel = id; if (compareId === id) compareId = null; } renderPane(); return; }
 };
+// 영웅 초상 위에 마우스를 올리면 큰 일러스트와 영웅 정보 창이 뜬다
+const hpop = document.createElement('div'); hpop.id = 'hpop'; hpop.hidden = true; document.body.appendChild(hpop);
+function heroPopHtml(h) {
+  const host = sim.civ && sim.civ.list.find(c => c.id === h.nation);
+  const foe = h.rival != null && sim.civ ? sim.civ.heroes.find(f => f.id === h.rival) : null;
+  const pUrl = window.Sprites && Sprites.portraitUrl ? Sprites.portraitUrl(h.arcId) : null;
+  const born = h.arc && h.arc.born ? h.arc.born(h.name, host ? host.name : '') : '';
+  const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
+  const items = [`행동 ${h.deeds}회`, `정복 ${h.conquests}회`, h.empire ? '제국 건설' : '', h.patron > 0 ? '후원 중' : '', foe ? `맞수: ${esc(foe.name)}` : '', h.mark != null ? `남긴 자취 ${h.mark}` : ''].filter(Boolean);
+  return (pUrl ? `<img src="${pUrl}" alt="${esc(h.name)} 일러스트">` : '') +
+    `<h4>${esc(h.name)}</h4>` +
+    `<p class="hp-role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')} · ${esc(h.trait || '')}</p>` +
+    `<small>${host ? esc(host.name) : '사라진 나라'} · ${span}</small>` +
+    (born ? `<p class="hp-born">${esc(born)}</p>` : '') +
+    (h.note ? `<p class="hp-note">${esc(h.note)}</p>` : '') +
+    `<ul class="hp-list">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
+}
+function placeHpop(x, y) {
+  const w = hpop.offsetWidth, hh = hpop.offsetHeight;
+  hpop.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 18)) + 'px';
+  hpop.style.top = Math.max(8, Math.min(innerHeight - hh - 8, y + 12)) + 'px';
+}
+$('pane').addEventListener('pointerover', e => {
+  const hp = e.target.closest('.hport'); if (!hp) return;
+  const row = hp.closest('[data-hid]'); const h = row && sim.civ && sim.civ.heroes.find(x => x.id === +row.dataset.hid);
+  if (!h) return;
+  hpop.innerHTML = heroPopHtml(h); hpop.hidden = false; placeHpop(e.clientX, e.clientY);
+});
+$('pane').addEventListener('pointermove', e => { if (!hpop.hidden) placeHpop(e.clientX, e.clientY); });
+$('pane').addEventListener('pointerout', e => {
+  if (e.target.closest('.hport') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.hport'))) hpop.hidden = true;
+});
 $('tabs').onclick = e => { const t = e.target.dataset.t; if (!t) return; tab = t; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t); const pn = $('pane'); pn.scrollTop = 0; pn.classList.remove('pane-in'); void pn.offsetWidth; pn.classList.add('pane-in'); renderPane(); };
 
 /* ---------- 추이 그래프 ---------- */
@@ -2569,32 +2601,39 @@ function drawCharts() {
 /* ---------- 결말 ---------- */
 // 교역로 목록: 지금 열려 있는 길과 두 나라
 function tradeHtml() {
-  const R = (sim.civ && sim.civ.routes) || [];
+  // 고른 나라의 교역로만 보여 준다 (신탁이나 상인단으로 길이 열린 나라)
+  const R = ((sim.civ && sim.civ.routes) || []).filter(r => r.a === nationSel || r.b === nationSel);
   if (!R.length) return '';
   const name = id => { const c = sim.civ.list.find(x => x.id === id); return c ? esc(c.name) : '?'; };
-  const nations = new Set(R.flatMap(r => [r.a, r.b])).size;  // 교역 효과: 길이 살아 있는 동안 양쪽 나라가 10년마다 얻는 것
-  return `<div class="ach-head">${iconImg('coin', 'sec-ic')}교역로 ${R.length}개 · 교역 중인 나라 ${nations}곳</div><p style="font-size:12px;opacity:.75;margin:4px 0 8px">길이 살아 있는 동안 양쪽 나라가 10년마다 연구 +0.8, 식량 +0.5를 얻습니다.</p><div class="ach">${R.map(r => `<div><b>${name(r.a)} ↔ ${name(r.b)}</b><small>${yearLabel(r.year)}부터 열림 · 연구 +0.8 · 식량 +0.5 / 10년</small></div>`).join('')}</div>`;
+  const sel = sim.civ.list.find(x => x.id === nationSel);
+  return `<div class="ach-head">${iconImg('coin', 'sec-ic')}${sel ? esc(sel.name) + '의 ' : ''}교역로 ${R.length}개</div><p style="font-size:12px;opacity:.75;margin:4px 0 8px">길이 살아 있는 동안 양쪽 나라가 10년마다 연구 +0.8, 식량 +0.5를 얻습니다.</p><div class="ach">${R.map(r => `<div><b>${name(r.a)} ↔ ${name(r.b)}</b><small>${yearLabel(r.year)}부터 열림 · 연구 +0.8 · 식량 +0.5 / 10년</small></div>`).join('')}</div>`;
 }
 // 외교: 살아 있는 나라 쌍마다 지금의 관계(교역 중, 국경 맞댐)와 지난 전쟁 횟수를 보여 준다. 관계가 없는 쌍은 숨긴다.
 function diplomacyHtml() {
+  // 고른 나라와의 관계만 보여 준다. 교역 중이거나, 국경이 맞닿았거나, 전쟁을 치른 나라만 목록에 남기고,
+  // 교역 신탁을 내릴 수 있는 나라는 아래 한 줄에 모은다.
   const c = sim.civ; if (!c) return '';
-  const L = c.list.filter(x => x.alive), P = c.pairs || {}, R = c.routes || [], rows = [];
-  for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
-    const A = L[a], B = L[b], pr = P[[A.id, B.id].sort().join('-')], wars = pr ? pr.wars : 0;
-    const trade = R.some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id));
-    const touch = c.border(A, B.id).length > 0;
+  const sel = c.list.find(x => x.id === nationSel && x.alive);
+  if (!sel) return `<div class="ach-head">${iconImg('peace', 'sec-ic')}외교</div><p class="empty">나라를 고르면 그 나라의 외교와 교역이 보입니다.</p>`;
+  const L = c.list.filter(x => x.alive && x.id !== sel.id), P = c.pairs || {}, R = c.routes || [], rows = [], chips = [];
+  for (const B of L) {
+    const pr = P[[sel.id, B.id].sort().join('-')], wars = pr ? pr.wars : 0;
+    const trade = R.some(r => (r.a === sel.id && r.b === B.id) || (r.a === B.id && r.b === sel.id));
+    const touch = c.border(sel, B.id).length > 0;
     // 신탁 단추: 교역은 관계가 없는 쌍에, 화해는 국경이 맞닿거나 전쟁 이력이 있는 쌍에 쓸 수 있다
-    const canTrade = !trade && !touch && R.filter(r => r.a === A.id || r.b === A.id).length < 2 && R.filter(r => r.a === B.id || r.b === B.id).length < 2;
-    const canTruce = (touch || wars > 0) && !c.truced(A, B);
-    const btn = (kind, ok) => ok ? `<button class="dip" data-dip="${kind}" data-a="${A.id}" data-b="${B.id}"${sim.energy < Civs.DIPLO[kind].cost ? ' disabled title="개입력이 부족합니다"' : ''}>${Civs.DIPLO[kind].name} <small>${Civs.DIPLO[kind].cost}</small></button>` : '';
-    const [state, col] = trade ? ['교역 중', '#ffd86b'] : touch ? ['국경 맞댐 · 긴장', '#ff9a7a'] : ['교류 없음', '#9aa6a8'];
+    const canTrade = !trade && !touch && R.filter(r => r.a === sel.id || r.b === sel.id).length < 2 && R.filter(r => r.a === B.id || r.b === B.id).length < 2;
+    const canTruce = (touch || wars > 0) && !c.truced(sel, B);
+    const btn = (kind, ok) => ok ? `<button class="dip" data-dip="${kind}" data-a="${sel.id}" data-b="${B.id}"${sim.energy < Civs.DIPLO[kind].cost ? ' disabled title="개입력이 부족합니다"' : ''}>${Civs.DIPLO[kind].name} <small>${Civs.DIPLO[kind].cost}</small></button>` : '';
+    if (canTrade) chips.push(`<button class="dip" data-dip="trade" data-a="${sel.id}" data-b="${B.id}"${sim.energy < Civs.DIPLO.trade.cost ? ' disabled title="개입력이 부족합니다"' : ''}>${esc(B.name)} · ${Civs.DIPLO.trade.name} <small>${Civs.DIPLO.trade.cost}</small></button>`);
+    if (!trade && !touch && wars === 0) continue;  // 관계가 없는 쌍은 목록에 남기지 않는다
+    const [state, col] = trade ? ['교역 중', '#ffd86b'] : touch ? ['국경 맞댐 · 긴장', '#ff9a7a'] : ['전쟁 이력', '#9aa6a8'];
     const last = pr && pr.year != null ? ` · 마지막 전쟁 ${yearLabel(pr.year)}` : '';
-    rows.push(`<div><b>${esc(A.name)} ↔ ${esc(B.name)}</b><small><span style="color:${col}">${state}</span> · 전쟁 ${wars}회${last}</small><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">${btn('trade', canTrade)}${btn('truce', canTruce)}</div></div>`);
+    rows.push(`<div><b>${esc(sel.name)} ↔ ${esc(B.name)}</b><small><span style="color:${col}">${state}</span> · 전쟁 ${wars}회${last}</small><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">${btn('truce', canTruce)}</div></div>`);
   }
-  if (!rows.length) return '';
   const os = c.ostat || { ok: 0, no: 0, peace: 0 }, tot = os.ok + os.no;
   const oracleLine = tot ? `<p style="font-size:12px;margin:4px 0 8px">신탁 ${tot}번: 따름 ${os.ok}번 (화해 ${os.peace}번), 무시 ${os.no}번 · 따를 확률 ${Math.round(os.ok / tot * 100)}%</p>` : '';
-  return `<div class="ach-head">${iconImg('peace', 'sec-ic')}외교 ${rows.length}쌍</div>${oracleLine}<p style="font-size:12px;opacity:.75;margin:4px 0 8px">신탁으로 나라 관계에 손을 씁니다. 나라는 민심이 높을수록 신탁을 더 잘 따릅니다(약 50~80%). 국경이 맞닿은 나라끼리 전쟁이 일어나고, 교역로가 있으면 국경이 맞닿을 수 없습니다.</p><div class="ach">${rows.join('')}</div>`;
+  const chipHtml = chips.length ? `<p style="font-size:12px;opacity:.75;margin:8px 0 4px">${esc(sel.name)}과 교역 신탁을 맺을 수 있는 나라</p><div style="display:flex;gap:6px;flex-wrap:wrap">${chips.join('')}</div>` : '';
+  return `<div class="ach-head">${iconImg('peace', 'sec-ic')}${esc(sel.name)}의 외교 ${rows.length}쌍</div>${oracleLine}` + (rows.length ? `<div class="ach">${rows.join('')}</div>` : '<p class="empty">아직 교역이나 충돌이 있었던 나라가 없습니다.</p>') + chipHtml;
 }
 // 세계 불가사의 목록: 완성된 것은 누가 세웠는지와 연도를, 아직이면 필요한 조건을 보여 준다
 function wonderHtml() {
