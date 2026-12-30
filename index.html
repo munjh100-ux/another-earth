@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v33">
+<link rel="stylesheet" href="style.css?v=v34">
 </head>
 <body>
 <div id="splash" role="dialog" aria-label="세기 시작 화면">
@@ -19,6 +19,11 @@
     <div class="splash-emblem" aria-hidden="true">✦</div>
     <h2>세기</h2>
     <p class="splash-sub">대륙이 숨 쉬고, 문명이 피어나며, 영웅의 이름이 지도에 새겨집니다</p>
+    <ol class="splash-steps">
+      <li><b>신탁 하나 고르기</b> 아래 신탁이나 기상 버튼을 누릅니다</li>
+      <li><b>지도에서 나라 찍기</b> 고른 힘을 쓸 곳을 클릭합니다</li>
+      <li><b>연대기에서 결과 보기</b> 무엇이 바뀌었는지 오른쪽에 남습니다</li>
+    </ol>
     <div class="splash-prog"><i id="splash-bar"></i></div>
     <small id="splash-msg">스프라이트 불러오는 중…</small>
     <button id="splash-go" class="btn-gold">시작하기</button>
@@ -49,9 +54,9 @@
     </div>
     <div id="guide-chip" class="guide-chip" hidden>
       <div class="gc-items">
-        <span><b>1. 지도 탐색</b> 클릭·드래그·휠 확대(도시 주민·전투 표시)</span>
-        <span><b>2. 개입</b> 스킬 선택 후 맵 클릭 (우클릭·Esc 취소)</span>
-        <span><b>3. 단축키</b> Space 멈춤/재생 · 1~5 속도 · +/− 확대</span>
+        <span><b>1. 신탁 고르기</b> 위쪽 버튼 중 하나를 누릅니다</span>
+        <span><b>2. 지도에서 찍기</b> 나라를 클릭합니다 (우클릭·Esc 취소)</span>
+        <span><b>3. 결과 보기</b> 오른쪽 연대기에 무엇이 바뀌었는지 남습니다</span>
       </div>
       <div class="gc-actions">
         <button id="guide-ok" type="button">닫기</button>
@@ -59,7 +64,7 @@
       </div>
     </div>
     <div class="controls">
-      <div class="views" id="views" role="group" aria-label="화면 보기"><button data-v="simple">간략 지도</button><button data-v="art" class="on">그림 지도</button><button data-v="text">글만</button><button id="panelToggle" type="button" title="오른쪽 패널(연대기·문명·영웅)을 접어 지도를 넓게 봅니다">패널 접기</button><button id="bigmap" type="button" title="지도를 같은 비율로 화면 가운데에 키워 봅니다 (Esc로 닫기)">지도 크게 보기</button></div>
+      <div class="views" id="views" role="group" aria-label="화면 보기"><button data-v="simple">간략 지도</button><button data-v="art" class="on">그림 지도</button><button data-v="text">글만</button><button id="bubbleToggle" type="button" title="지도 위 말풍선을 켜거나 끕니다">말풍선 끄기</button><button id="panelToggle" type="button" title="오른쪽 패널(연대기·문명·영웅)을 접어 지도를 넓게 봅니다">패널 접기</button><button id="bigmap" type="button" title="지도를 같은 비율로 화면 가운데에 키워 봅니다 (Esc로 닫기)">지도 크게 보기</button></div>
     </div>
     <div class="charts" id="charts"></div>
   </section>
@@ -78,7 +83,8 @@
 <script src="sim.js?v=pow4"></script>
 <script src="assets.js?v=v27"></script>
 <script src="terrain.js?v=v18"></script>
-<script src="civ.js?v=war19"></script>
-<script src="ui.js?v=v49"></script>
+<script src="bubbles_data.js?v=b1"></script>
+<script src="civ.js?v=war21"></script>
+<script src="ui.js?v=v52"></script>
 </body>
 </html>
