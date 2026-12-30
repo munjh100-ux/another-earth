@@ -16,6 +16,8 @@
   const SANGUO218 = {
     id: 'sanguo218',
     title: '삼국 — 218년 말, 촉의 형주',
+    introTitle: '218년 말, 삼국이 맞섰습니다',
+    intro: '촉한은 익주와 형주 북부, 동오는 강동, 위는 중원과 관중을 쥐고 있습니다.',
     seed: 218218,
     startYear: 218,
     history: { outcome: 'wei', text: '위가 263년 촉을 무너뜨리고, 265년 진(晉)이 위를 잇고, 280년 오를 무너뜨려 통일했습니다' },
@@ -34,11 +36,37 @@
     ]
   };
 
-  const LIST = { sanguo218: SANGUO218 };
+  // 전국 후기: 기원전 300년. 초가 가장 강하고, 진은 서쪽에서 힘을 기르고 있다. 판정은 기원전 221년 진의 통일.
+  const WARRING300 = {
+    id: 'warring300',
+    title: '전국 후기 — 기원전 300년, 초의 세력',
+    introTitle: '기원전 300년, 여섯 나라가 맞섰습니다',
+    intro: '초가 가장 강하고, 진은 서쪽 관중에서 힘을 기르고 있습니다. 제·조·위·연이 중원과 북쪽을 나눠 쥐고 있습니다.',
+    seed: 300221,
+    startYear: -300,
+    judgeYear: -221,
+    warRate: 40,
+    captureCells: 10,
+    history: { outcome: 'qin', text: '진이 한·조·위·초·연·제를 차례로 무너뜨리고 기원전 221년 통일했습니다' },
+    landBox: [20, 46, 96, 126],
+    seaBoxes: [],
+    nations: [
+      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, boxes: [[30, 42, 98, 111]] },   // 진의 군사 계수 1.5: 시험에서 진이 이기는 판이 0에서 8/40으로 올라갔다
+      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, boxes: [[22, 33, 108, 122]] },
+      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, boxes: [[36, 43, 110, 117]] },
+      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, boxes: [[32, 36, 110, 116]] },
+      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, boxes: [[34, 40, 116, 123]] },
+      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, boxes: [[38, 46, 110, 124]] }
+    ]
+  };
+
+  const LIST = { sanguo218: SANGUO218, warring300: WARRING300 };
 
   // 시나리오의 땅 모양을 판 격자로 만든다. 구역 밖의 칸은 무작위 지형을 그대로 쓴다(elev NaN).
   function geometry(sc) {
     const land = new Uint8Array(N), nat = new Int16Array(N).fill(-1), elev = new Float32Array(N).fill(NaN), region = [];
+    // 수도 칸은 먼저 그 나라 것으로 정한다 (뒤에 쓰는 나라 상자가 수도를 빼앗지 못하게)
+    sc.nations.forEach((nd, k) => { const ci = cellOf(nd.capital[0], nd.capital[1]); if (ci >= 0 && ci < N) nat[ci] = k; });
     for (let i = 0; i < N; i++) {
       if (!inBox(i, sc.landBox)) continue;
       const sea = sc.seaBoxes.some(b => inBox(i, b));

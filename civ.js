@@ -239,7 +239,7 @@ class Civs {
       return c;
     });
     const cap = SC.cellOf(sc.nations[0].capital[0], sc.nations[0].capital[1]);
-    S.add('civ', `${sc.startYear}년 말, 삼국이 맞섰습니다`, `${made.map(n => n.name).join(', ')}. 촉은 익주와 형주 북부, 동오는 강동, 위는 중원과 관중을 쥐고 있습니다.`, 4, S.sapient, cap);
+    S.add('civ', sc.introTitle, `${made.map(n => n.name).join(', ')}. ${sc.intro}`, 4, S.sapient, cap);
     return made;
   }
   found() {
