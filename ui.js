@@ -1260,7 +1260,8 @@ function drawSpeech(cw, dpr) {
   const C = sim.civ; if (!C || !C.speech || !C.speech.length) return;
   const now = performance.now();
   if (speechSim !== sim) { speechSim = sim; speechSeen = 0; speechShow = []; }
-  if (!bubbleOn) { speechSeen = C.speechSeq || speechSeen; return; }
+  // 10년씩 빠르게 진행할 때는 말풍선을 그리지 않는다. 그동안 생긴 말은 건너뛰어 속도를 낮춰도 한꺼번에 쏟아지지 않는다.
+  if (!bubbleOn || speed >= 10) { speechSeen = C.speechSeq || speechSeen; speechShow = []; return; }
   for (const s of C.speech) if (s.id > speechSeen) { speechShow.push({ ...s, until: now + 6500 }); speechSeen = s.id; }
   speechShow = speechShow.filter(s => s.until > now).slice(-3);
   if (!speechShow.length) return;
