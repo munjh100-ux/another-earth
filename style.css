@@ -423,6 +423,10 @@ main {
   margin-bottom: 1px;
 }
 
+/* 오른쪽 패널 접기: 패널이 사라지고 지도 열이 전체 폭을 쓴다 */
+main.panel-off { grid-template-columns: minmax(0, 1fr) 0; }
+main.panel-off aside { display: none; }
+
 /* 지도 크게 보기: 2:1 비율을 지키며 화면 가운데에 키워 보여 준다 */
 .mapwrap.map-big {
   position: fixed; inset: 0; margin: auto; height: max-content;

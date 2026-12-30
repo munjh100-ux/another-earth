@@ -2334,6 +2334,15 @@ function toggleBig(force) {
   $('bigmap').textContent = on ? '닫기' : '지도 크게 보기'; dirty = true;
 }
 $('bigmap').onclick = () => toggleBig();
+// 오른쪽 패널 접기: 접으면 지도가 그 폭만큼 넓어진다 (선택은 기억한다)
+function setPanel(off) {
+  document.querySelector('main').classList.toggle('panel-off', off);
+  $('panelToggle').textContent = off ? '패널 펼치기' : '패널 접기';
+  try { localStorage.setItem('panelOff', off ? '1' : '0'); } catch (e) {}
+  dirty = true;
+}
+$('panelToggle').onclick = () => setPanel(!document.querySelector('main').classList.contains('panel-off'));
+try { if (localStorage.getItem('panelOff') === '1') setPanel(true); } catch (e) {}
 document.addEventListener('click', e => {  // 큰 지도 바깥(어두운 배경)을 누르면 닫는다
   const mw = document.querySelector('.mapwrap.map-big');
   if (mw && !mw.contains(e.target) && e.target.id !== 'bigmap') toggleBig(false);
