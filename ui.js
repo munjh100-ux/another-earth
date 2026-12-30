@@ -2226,7 +2226,7 @@ map.addEventListener('pointermove', ev => {
     const stabPct = Math.min(100, Math.max(0, Math.round(own.stab || 0)));
     const badges = (own.golden > 0 ? '<span class="tip-tag gold">황금기</span>' : '') + (own.blight > 0 ? '<span class="tip-tag warn">가뭄</span>' : '') + (own.wonders ? `<span class="tip-tag gold">불가사의 ${own.wonders}</span>` : '');
     tip.innerHTML = `<div class="tip-card">
-      <div class="tip-hd"><i class="tip-crest" style="background:hsl(${own.hue | 0},74%,54%)"></i><b>${esc(own.name)}</b><span class="tip-era">${Civs.ERAS[own.tech]} 시대</span></div>
+      <div class="tip-hd"><i class="tip-crest" style="background:hsl(${own.hue | 0},74%,54%)"></i><b>${esc(own.name)}</b><span class="tip-era">${Civs.ERAS[own.tech]} 시대 · ${Civs.TYPE_LABEL(own.type)}</span></div>
       ${badges ? `<div class="tip-tags">${badges}</div>` : ''}
       <div class="tip-bars">
         <span>인구 ${Math.round(own.pop).toLocaleString()}</span><div><i style="width:${popPct}%;background:#5bc4b8"></i></div>

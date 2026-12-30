@@ -84,6 +84,15 @@ const NATION_NAMES = {
   },
 };
 const NATION_PREFIX = ['신', '북', '남', '동', '서'];  // 같은 이름이 모두 쓰였을 때 붙이는 방향·새 접두
+// 국가 유형: 세워질 때 하나를 정한다. 교역·전쟁·제국·정복은 출현 가중치가 크고, 학문·농경은 드물다.
+const NATION_TYPES = { trade: { label: '교역국가', w: 3 }, war: { label: '전쟁국가', w: 3 }, empire: { label: '제국', w: 3 }, conquest: { label: '정복국가', w: 3 }, scholar: { label: '학문국가', w: 1 }, agrarian: { label: '농경국가', w: 1 } };
+function pickType(r) {
+  let t = r * Object.values(NATION_TYPES).reduce((a, x) => a + x.w, 0);
+  for (const k of Object.keys(NATION_TYPES)) { t -= NATION_TYPES[k].w; if (t < 0) return k; }
+  return 'agrarian';
+}
+const warMul = c => c.type === 'war' ? 3 : c.type === 'conquest' ? 1.5 : c.type === 'empire' ? 1.2 : 1;  // 유형별 싸움 빈도
+const milMul = c => c.type === 'war' ? 1.3 : c.type === 'conquest' ? 1.15 : 1;  // 유형별 싸움 힘
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
@@ -125,7 +134,7 @@ class Civs {
     const cult = cultureAt(cell);
     // 세워질 때의 시대는 그때 살아 있는 나라들의 평균 시대를 따른다 (동시대 기술). 연구 점수는 0에서 시작한다.
     const live = this.list.filter(x => x.alive), era = live.length ? Math.floor(live.reduce((a, x) => a + x.tech, 0) / live.length) : 0;
-    const c = { id: this.nextId++, name: this.name(cult), culture: cult, hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
+    const c = { id: this.nextId++, name: this.name(cult), culture: cult, type: pickType(this.R()), hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
     this.list.push(c); this.claim(c, cell); if (founder) this.founderHero(c); return c;
   }
   // 집 근처 땅을 n칸까지 넓힌다
@@ -191,12 +200,12 @@ class Civs {
       yld += (.15 + .85 * climate) * (.25 + .75 * water) * (.4 + .6 * plant) * (1 + c.tech * .35) * (c.blight > 0 ? .5 : 1);
     }
     const cap = c.cells.length * 14 * (1 + c.tech * .4);
-    c.stock = Math.min(c.pop * 3, c.stock + yld * 1.2 - c.pop * .115);
+    c.stock = Math.min(c.pop * 3, c.stock + yld * 1.2 * (c.type === 'agrarian' ? 1.15 : 1) - c.pop * .115);
     if (c.stock < 0) { c.pop *= .93; c.stock = 0; } else c.pop *= c.pop > cap ? .95 : 1.012;
     if (c.pop > c.peak) c.peak = c.pop;
     if (c.pop < 3) return this.collapse(c, '인구가 줄어 사라졌습니다');
     // 기술 연구
-    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1);
+    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1) * (c.type === 'scholar' ? 1.25 : 1);
     if (c.tech < 6 && c.research >= THRESH[c.tech]) {
       c.research -= THRESH[c.tech]; c.tech++;
       S.add('civ', `${c.name}이(가) ${ERAS[c.tech]} 시대에 들어섰습니다`, `${ERAS[c.tech]} 기술이 퍼지며 마을이 커집니다.`, c.tech === 6 ? 4 : 2, null, c.capital);
@@ -208,7 +217,7 @@ class Civs {
     c.unrest = c.stab < 25 ? c.unrest + 1 : Math.max(0, c.unrest - 2);
     if (c.unrest > 10 && c.cells.length > 5 && this.R() < .08) this.civilWar(c);
     if (c.stab < 15 && c.unrest > 15 && this.R() < .08) return this.collapse(c, '내분으로 무너졌습니다');
-    if (c.pop > cap * .7 && this.R() < .3) this.expand(c);
+    if (c.pop > cap * .7 && this.R() < (c.type === 'empire' ? .6 : .3)) this.expand(c);
   }
   expand(c) {
     const S = this.sim, opts = [];
@@ -231,9 +240,10 @@ class Civs {
     const r = this.R();
     if (c.cells.length >= 12 && c.stab < 45 && r < .01) return this.secede(c);
     // 식민: 인구 150 이상이고 식량 여유가 있으면 1.5% 확률로 일어난다 (나라 수 상한은 없다)
-    if (c.pop > 150 && c.stock > c.pop * .12 && r > .985 && this.room()) return this.colonize(c);
-    if (c.stab > 55 && this.R() < .01) {
-      const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * .25 && this.border(c, x.id).length);
+    const emp = c.type === 'empire' || c.type === 'conquest';
+    if (c.pop > 150 && c.stock > c.pop * .12 && r > 1 - .015 * (c.type === 'empire' ? 2 : 1) && this.room()) return this.colonize(c);
+    if (c.stab > 55 && this.R() < .01 * (emp ? 3 : 1)) {
+      const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * (emp ? .45 : .25) && this.border(c, x.id).length);
       if (B) this.absorb(c, B);
     }
   }
@@ -284,14 +294,15 @@ class Civs {
         if (A && B) S.add('civ', `${A.name}과 ${B.name}의 교역로가 끊겼습니다`, '국경이 맞닿거나 나라가 무너져 길이 막혔습니다.', 2, null, A.capital);
         continue;
       }
-      A.research += .8; B.research += .8; A.stock += .5; B.stock += .5;
+      A.research += .8 * (A.type === 'trade' ? 1.5 : 1); B.research += .8 * (B.type === 'trade' ? 1.5 : 1); A.stock += .5; B.stock += .5;
     }
     for (let a = 0; a < this.list.length; a++) for (let b = a + 1; b < this.list.length; b++) {
       const A = this.list[a], B = this.list[b];
-      if (!A.alive || !B.alive || A.stab < 40 || B.stab < 40 || A.pop < 60 || B.pop < 60 || A.tech < 1 || B.tech < 1 || this.gap(A.capital, B.capital) > 12) continue;
+      const trd = A.type === 'trade' || B.type === 'trade';
+      if (!A.alive || !B.alive || A.stab < 40 || B.stab < 40 || A.pop < 60 || B.pop < 60 || A.tech < 1 || B.tech < 1 || this.gap(A.capital, B.capital) > (trd ? 16 : 12)) continue;
       if (R.some(r => (r.a === A.id && r.b === B.id) || (r.a === B.id && r.b === A.id))) continue;
       if (R.filter(r => r.a === A.id || r.b === A.id).length >= 2 || R.filter(r => r.a === B.id || r.b === B.id).length >= 2) continue;
-      if (this.border(A, B.id).length || this.R() > .02) continue;
+      if (this.border(A, B.id).length || this.R() > .02 * (trd ? 3 : 1)) continue;
       R.push({ a: A.id, b: B.id, year: this.year }); this.tradeFormed = (this.tradeFormed || 0) + 1;
       S.add('civ', `${A.name}과 ${B.name} 사이에 교역로가 열렸습니다`, '사신과 상인이 오가며 두 나라의 지식이 함께 자랍니다.', 2, null, A.capital);
     }
@@ -329,15 +340,15 @@ class Civs {
       if (this.allies && this.allies[[A.id, B.id].sort().join('-')] !== undefined) continue;  // 동맹끼리는 싸우지 않는다
       // 민심이 흔들리거나 식량이 떨어지면 전쟁이 잦아진다
       const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
-      if (this.R() < .004 * p) this.battle(A, B);
+      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B))) this.battle(A, B);
     }
   }
   battle(A, B) {
     // 나라 쌍마다 전쟁 기록을 남겨 외교 화면이 지난 충돌을 보여 줄 수 있게 한다
     this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year;
-    const sa = A.pop * (1 + A.tech * .3) * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * (.7 + this.R() * .6);
+    const sa = A.pop * (1 + A.tech * .3) * milMul(A) * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (.7 + this.R() * .6);
     const w = sa >= sb ? A : B, l = w === A ? B : A;
-    const taken = this.border(l, w.id).slice(0, 4);
+    const taken = this.border(l, w.id).slice(0, w.type === 'war' || w.type === 'conquest' ? 6 : 4);
     l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
     for (const i of taken) { this.owner[i] = w.id; w.cells.push(i); }
     l.cells = l.cells.filter(i => this.owner[i] === l.id);
@@ -481,13 +492,22 @@ class Civs {
         if (fight || (!fresh && R() < .001 * warMood)) {
           delete this.allies[k];
           S.add('civ', `${A.name}과 ${B.name}의 동맹이 깨졌습니다`, fight ? '전쟁이 동맹을 끊었습니다.' : '서로의 이익이 어긋나 동맹을 거두었습니다.', 3, null, A.capital);
+        } else if (this.border(A, B.id).length && R() < .012) {
+          // 배신: 전쟁국가나 정복국가가 힘이 훨씬 세지면 동맹을 깨고 이웃의 국경을 넘는다
+          const sides = [[A, B], [B, A]].filter(([X, Y]) => (X.type === 'war' || X.type === 'conquest') && X.pop > Y.pop * 1.2);
+          if (sides.length) {
+            const [X, Y] = sides[0];
+            delete this.allies[k];
+            S.add('civ', `${X.name}이(가) 동맹 ${Y.name}을(를) 배신했습니다`, '믿었던 이웃이 약해진 틈을 타 국경을 넘었습니다.', 4, null, X.capital);
+            this.battle(X, Y);
+          }
         }
         continue;
       }
       if (A.stab < 50 || B.stab < 50 || R() > .03) continue;
       const enemy = L.some(C => C !== A && C !== B && hot(A, C) && hot(B, C));
       if (!enemy && !linked(A, B)) continue;
-      if (R() < .5) { this.allies[k] = this.year; S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
+      if (R() < (A.type === 'war' || B.type === 'war' ? .25 : .5)) { this.allies[k] = this.year; S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
     }
     // 2) 연합(블록): 서로 모두 동맹인 세 나라가 모이면 연합이 된다. 한 쌍이라도 깨지면 연합도 해체된다.
     const tri = [];
@@ -802,6 +822,7 @@ class FutureBot {
 }
 Civs.FUTURE_ACTIONS = FUTURE_ACTIONS; Civs.ENDINGS = ENDINGS; Civs.FUTURE_BOTS = FUTURE_BOTS;
 Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
+Civs.TYPE_LABEL = k => (NATION_TYPES[k] || { label: '' }).label;
 Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
 if (typeof window !== 'undefined') { window.Civs = Civs; window.CivTHRESH = THRESH; }
 if (typeof module !== 'undefined') module.exports = { Civs, ERAS, END_YEAR, THRESH };
