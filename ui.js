@@ -1254,10 +1254,13 @@ function wrapBubble(ctx, text, maxW, maxLines) {
   if (out.join('').length < text.length && out.length) out[out.length - 1] = out[out.length - 1].slice(0, -1) + '…';
   return out;
 }
+let bubbleOn = true;
+$('bubbleToggle').onclick = () => { bubbleOn = !bubbleOn; $('bubbleToggle').textContent = bubbleOn ? '말풍선 끄기' : '말풍선 켜기'; if (!bubbleOn) speechShow = []; };
 function drawSpeech(cw, dpr) {
   const C = sim.civ; if (!C || !C.speech || !C.speech.length) return;
   const now = performance.now();
   if (speechSim !== sim) { speechSim = sim; speechSeen = 0; speechShow = []; }
+  if (!bubbleOn) { speechSeen = C.speechSeq || speechSeen; return; }
   for (const s of C.speech) if (s.id > speechSeen) { speechShow.push({ ...s, until: now + 6500 }); speechSeen = s.id; }
   speechShow = speechShow.filter(s => s.until > now).slice(-3);
   if (!speechShow.length) return;

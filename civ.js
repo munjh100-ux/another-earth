@@ -455,6 +455,10 @@ class Civs {
     const all = (typeof window !== 'undefined' && window.BUBBLE_LINES) || {}, arr = all[sit];
     if (!c || !arr || !arr.length) return;
     if (c.spokeAt != null && this.year - c.spokeAt < 30 && sit !== '15' && sit !== '9b') return;
+    c.lastSit = c.lastSit || {};
+    const GAP = { 4: 150, 3: 120, 14: 100, 2: 70, 1: 70 };
+    if (c.lastSit[sit] != null && this.year - c.lastSit[sit] < (GAP[sit] || 80) && sit !== '15' && sit !== '9b') return;
+    c.lastSit[sit] = this.year;
     c.said = c.said || {};
     let used = c.said[sit] || [];
     if (used.length >= arr.length) used = [];
@@ -463,6 +467,7 @@ class Civs {
     c.said[sit] = [...used, k]; c.spokeAt = this.year;
     const hero = (this.heroes || []).find(h => h.alive && h.nation === c.id);
     const text = arr[k].replace(/\{나라\}/g, c.name).replace(/\{영웅\}/g, hero ? hero.name : c.name);
+    this.speechTally = this.speechTally || {}; this.speechTally[sit] = (this.speechTally[sit] || 0) + 1;
     this.speech = this.speech || []; this.speechSeq = (this.speechSeq || 0) + 1;
     this.speech.push({ id: this.speechSeq, sit, text, cell: c.capital, nation: c.name, year: this.year });
     if (this.speech.length > 20) this.speech.shift();
@@ -471,17 +476,26 @@ class Civs {
   speechTick() {
     const L = this.list.filter(c => c.alive);
     if (this.year % 50 === 0) for (const c of L) c.prevCells = c.cells.length;  // 50년마다 땅 크기를 기억해 늘었는지 줄었는지 본다
+    // 상황이 '새로 시작된 순간'에만 말한다. 계속 이어지는 상황(기아 등)은 처음 한 번만 말해 말풍선이 쏟아지지 않는다.
+    const cands = [];
     for (const c of L) {
       const prev = c.prevCells ?? c.cells.length;
-      if (c.blight > 0) this.speak(c, '4');
-      else if (c.stock < c.pop * .1) this.speak(c, '3');
-      else if (c.cells.length < prev * .9) this.speak(c, '1');
-      else if (c.cells.length > prev * 1.1) this.speak(c, '2');
-      else if (c.stab < 35) this.speak(c, '11');
-      else if (c.omen && c.omen.until >= this.year) this.speak(c, '6');
-      else if (c.golden > 0) this.speak(c, '14');
-      else if ((this.routes || []).some(r => r.a === c.id || r.b === c.id)) this.speak(c, '5');
+      const now = {
+        4: c.blight > 0,
+        3: c.stock < c.pop * .1,
+        1: c.cells.length < prev * .9,
+        2: c.cells.length > prev * 1.1,
+        11: c.stab < 35,
+        6: !!(c.omen && c.omen.until >= this.year),
+        14: c.golden > 0,
+        5: (this.routes || []).some(r => r.a === c.id || r.b === c.id),
+      };
+      const was = c.condPrev || {};
+      for (const sit of ['4', '3', '1', '2', '11', '6', '14', '5']) if (now[sit] && !was[sit]) { cands.push([c, sit]); break; }
+      c.condPrev = now;
     }
+    // 한 번의 점검(10년)에는 세상 전체에서 한 마디만 한다. 여러 나라가 동시에 말해 쏟아지는 것을 막고, 차례를 돌린다.
+    if (cands.length) { const [c, sit] = cands[(((Math.floor(this.year / 10) % cands.length) + cands.length) % cands.length)]; this.speak(c, sit); }
   }
   collapse(c, why) {
     if (!c.alive) return;
