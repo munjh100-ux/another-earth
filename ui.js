@@ -1237,13 +1237,16 @@ function drawCivs(w) {
   const shown = vz < 1.5 ? order.slice(0, 8) : order;
   for (const c of shown) { const dc = Terrain.nationAnchor(c, sim); drawCapital((dc % W + .5) * cw, ((dc / W | 0) + .5) * cw, cw, c, placed); }  // 영토 무게중심에 가장 가까운 자기 영토 칸 중앙
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
+  for (const b of sim._heroBirths || []) drawHeroBirth(b, cw, dpr);
 }
 // 전투: 새로 생긴 전투 로그를 모아 7초 동안 보여 준다 (칸 표시, 확대하면 현장을 크게 잘라 보여 준다)
 function collectBattles() {
   if (sim._bs === undefined) sim._bs = 0;
   if (!sim._battles) sim._battles = [];
   const now = performance.now();
-  for (let i = sim._bs; i < sim.log.length; i++) { const e = sim.log[i]; if (e.fx === 'war' && e.cell >= 0) sim._battles.push({ cell: e.cell, title: e.title, born: now }); }
+  if (!sim._heroBirths) sim._heroBirths = [];
+  for (let i = sim._bs; i < sim.log.length; i++) { const e = sim.log[i]; if (e.fx === 'war' && e.cell >= 0) sim._battles.push({ cell: e.cell, title: e.title, born: now }); if (e.fx === 'hidden' && e.cell >= 0) sim._heroBirths.push({ cell: e.cell, born: now }); }
+  sim._heroBirths = sim._heroBirths.filter(b => now - b.born < 9000);
   sim._bs = sim.log.length;
   sim._battles = sim._battles.filter(b => now - b.born < 7000).slice(-4);
   return sim._battles;
@@ -1253,6 +1256,17 @@ function drawBattle(b, cw, dpr) {
   const a = Math.min(1, (1 - (now - b.born) / 7000) * 4), pulse = .5 + .5 * Math.sin(now / 120);
   mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalAlpha = a;
   mx.strokeStyle = '#ff6a50'; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc(x, y, (12 + 6 * pulse) * dpr, 0, 7); mx.stroke();
+  mx.restore();
+}
+// 히든 영웅 탄생: 도시 둘레에 금빛 고리와 파란 바깥 고리, 빙글도는 별 여섯 개를 9초 동안 보여 준다
+function drawHeroBirth(b, cw, dpr) {
+  const x = vox + ((b.cell % W + .5) * cw) * vz, y = voy + ((b.cell / W | 0) + .5) * cw * vz, now = performance.now();
+  const t = Math.min(1, (now - b.born) / 9000), a = Math.min(1, (1 - t) * 3), pulse = .5 + .5 * Math.sin(now / 200);
+  mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalAlpha = a;
+  mx.strokeStyle = '#f6df9a'; mx.lineWidth = 2.5 * dpr; mx.beginPath(); mx.arc(x, y, (16 + 8 * t + 3 * pulse) * dpr, 0, 7); mx.stroke();
+  mx.strokeStyle = '#8fd8ff'; mx.lineWidth = 1.2 * dpr; mx.beginPath(); mx.arc(x, y, (25 + 10 * t + 3 * pulse) * dpr, 0, 7); mx.stroke();
+  mx.fillStyle = '#fff3c4';
+  for (let k = 0; k < 6; k++) { const ang = now / 900 + k * Math.PI / 3, r = (22 + 10 * t) * dpr, sx = x + Math.cos(ang) * r, sy = y + Math.sin(ang) * r; mx.beginPath(); mx.arc(sx, sy, 1.8 * dpr, 0, 7); mx.fill(); }
   mx.restore();
 }
 // 나라의 최근 사건으로 장면 종류를 고른다 (사건 목록은 sim.log, 날씨는 로그의 fx 값)

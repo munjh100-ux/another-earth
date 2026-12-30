@@ -48,8 +48,10 @@ const say = (c, h, host, what, text) => c.sim.add('civ', `${h.name}의 ${what}`,
 const truceWith = (c, A, B, years) => { c.pairs = c.pairs || {}; const q = c.pairs[pairKey(A, B)] = c.pairs[pairKey(A, B)] || { wars: 0 }; q.truce = Math.max(q.truce || 0, c.year + years); };
 const allyWith = (c, A, B) => { c.allies = c.allies || {}; if (c.allies[pairKey(A, B)] === undefined) c.allies[pairKey(A, B)] = c.year; c.adjustRel(A, B, 15); };
 const HERO_FX = {
-  천하왕: { name: '천리 진군', every: 20, text: '20년마다 빈 땅 두 칸을 넓힙니다. 빈 땅이 없으면 가까운 이웃과 싸웁니다.', run(c, h, host, L) {
+  천하왕: { name: '천리 진군', every: 20, text: '20년마다 빈 땅 두 칸을 넓힙니다. 인구 150이 넘으면 멈추고, 빈 땅이 없으면 민심이 안정된 나라만 이웃과 싸웁니다.', run(c, h, host, L) {
+    if (host.pop > 150) return;  // 큰 나라가 되면 더 넓히지 않는다 (작은 나라의 승자 독식 방지)
     if (growOne(c, host) + growOne(c, host) > 0) return say(c, h, host, '천리 진군', `${host.name}의 국경이 멀리까지 뻗어 나갔습니다.`);
+    if (host.stab < 40) return;  // 민심이 흔들리면 싸움을 열지 않는다 (선전포고와 같은 기준)
     const B = nearNeighbour(c, host, L); if (B && !c.truced(host, B) && !(c.allies && c.allies[pairKey(host, B)] !== undefined)) c.battle(host, B); } },
   노예출신장군: { name: '해방', every: 40, text: '40년마다 반란의 기운을 씻고 인구가 3% 늘어납니다.', run(c, h, host) {
     host.unrest = 0; host.stab = Math.min(100, host.stab + 5); host.pop *= 1.03; say(c, h, host, '해방', `${host.name}의 백성이 쇠사슬을 풀고 일터로 돌아왔습니다.`); } },
@@ -588,14 +590,16 @@ class Civs {
     }
   }
   heroEffect(h, host, fx, L) { fx.run(this, h, host, L); }
-  // 히든 영웅: 한 판에 한 번만 태어나고, 인구 15~60의 작은 나라에서만 난다 (나라마다 10년에 0.01%)
+  // 히든 영웅: 인구 15~60의 작은 나라에서만 난다 (나라마다 10년에 0.01%). 한 판에 두 번까지이며, 두 번째는 앞의 영웅이 죽은 뒤에만 태어난다.
   hiddenTick(R) {
-    if (this.heroes.some(h => h.hidden)) return;
+    const hid = this.heroes.filter(h => h.hidden);
+    if (hid.length >= 2 || hid.some(h => h.alive)) return;
     for (const c of this.list) {
       if (!c.alive || c.pop < 15 || c.pop > 60 || R() >= .0001) continue;
       const h = { id: this.heroes.length + 1, name: heroName(R, c.culture), nation: c.id, born: this.year, dies: this.year + 60 + Math.floor(R() * 30) * 10, deeds: 0, conquests: 0, trait: '정복', alive: true, hidden: true, arc: HIDDEN_ARC, arcId: HIDDEN_ARC.id, role: HIDDEN_ARC.role, note: HIDDEN_ARC.note };
       this.heroes.push(h);
       this.sim.add('civ', `★ 히든 영웅 ${h.name}이(가) 작은 나라 ${c.name}에서 태어났습니다`, `${HIDDEN_ARC.born(h.name, c.name)} 천하를 두를 재능을 타고났습니다.`, 4, null, c.capital);
+      this.sim.log[this.sim.log.length - 1].fx = 'hidden';  // 지도에서 도시 둘레에 금빛 고리로 표시한다
       return;
     }
   }
