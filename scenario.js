@@ -51,12 +51,12 @@
     landBox: [20, 46, 96, 126],
     seaBoxes: [],
     nations: [
-      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, boxes: [[30, 42, 98, 111]] },   // 진의 군사 계수 1.5: 시험에서 진이 이기는 판이 0에서 8/40으로 올라갔다
-      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, boxes: [[22, 33, 108, 122]] },
-      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, boxes: [[36, 43, 110, 117]] },
-      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, boxes: [[32, 36, 110, 116]] },
-      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, boxes: [[34, 40, 116, 123]] },
-      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, boxes: [[38, 46, 110, 124]] }
+      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, bold: 1, boxes: [[30, 42, 98, 111]] },   // 진의 군사 계수 1.5: 시험에서 진이 이기는 판이 0에서 8/40으로 올라갔다
+      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, bold: 0.2, boxes: [[22, 33, 108, 122]] },
+      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, bold: 0.2, boxes: [[36, 43, 110, 117]] },
+      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, bold: 0.3, boxes: [[32, 36, 110, 116]] },
+      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, bold: 0.1, boxes: [[34, 40, 116, 123]] },
+      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, bold: 0.1, boxes: [[38, 46, 110, 124]] }
     ]
   };
 
