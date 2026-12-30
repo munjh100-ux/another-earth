@@ -865,6 +865,7 @@ class FutureBot {
 Civs.FUTURE_ACTIONS = FUTURE_ACTIONS; Civs.ENDINGS = ENDINGS; Civs.FUTURE_BOTS = FUTURE_BOTS;
 Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
 Civs.TYPE_LABEL = k => (NATION_TYPES[k] || { label: '' }).label;
+Civs.STANCE_LABEL = k => (STANCE[k] || { label: '건설' }).label;
 Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
 if (typeof window !== 'undefined') { window.Civs = Civs; window.CivTHRESH = THRESH; }
 if (typeof module !== 'undefined') module.exports = { Civs, ERAS, END_YEAR, THRESH };

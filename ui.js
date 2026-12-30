@@ -2233,6 +2233,7 @@ map.addEventListener('pointermove', ev => {
         <span>민심 ${stabPct}점</span><div><i style="width:${stabPct}%;background:#ecc974"></i></div>
       </div>
       <div class="tip-foot">${esc(land)}${road ? ` · 교역: ${esc(road.a.name)} ↔ ${esc(road.b.name)}` : ''}</div>
+      <div class="tip-foot">노선: ${Civs.STANCE_LABEL(own.stance)}${(() => { const foe = sim.civ.list.filter(q => q.alive && q.id !== own.id && sim.civ.border(own, q.id).length).map(q => [q, sim.civ.relOf(own, q)]).sort((a, b) => a[1] - b[1])[0]; return foe && foe[1] < -20 ? ` · 가장 원한이 깊은 이웃: ${esc(foe[0].name)} (${Math.round(foe[1])})` : ''; })()}</div>
     </div>`;
   } else if (road) {
     tip.innerHTML = `<div class="tip-card"><div class="tip-hd"><span class="tip-era">교역로</span><b>${esc(road.a.name)} ↔ ${esc(road.b.name)}</b></div><div class="tip-foot">${esc(land)}</div></div>`;
