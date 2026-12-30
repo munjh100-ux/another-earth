@@ -55,7 +55,8 @@ const HERO_FX = {
     host.unrest = 0; host.stab = Math.min(100, host.stab + 5); host.pop *= 1.03; say(c, h, host, '해방', `${host.name}의 백성이 쇠사슬을 풀고 일터로 돌아왔습니다.`); } },
   기사단장: { name: '맹세', every: 50, text: '50년마다 가장 가까운 이웃과의 원한을 가라앉힙니다.', run(c, h, host, L) {
     const B = nearNeighbour(c, host, L); host.stab = Math.min(100, host.stab + 5); if (B) c.adjustRel(host, B, 10); say(c, h, host, '맹세', B ? `${host.name}과 ${B.name} 사이의 원한이 조금 가라앉았습니다.` : `${host.name}의 기사들이 맹세를 새로 다졌습니다.`); } },
-  궁정황제: { name: '선전포고', every: 40, text: '40년마다 가장 가까운 이웃에게 먼저 싸움을 겁니다. 휴전·동맹 상대는 피합니다.', run(c, h, host, L) {
+  궁정황제: { name: '선전포고', every: 60, text: '60년마다 민심이 안정된 나라가 가까운 이웃에게 먼저 싸움을 겁니다. 민심이 흔들리면 참습니다.', run(c, h, host, L) {
+    if (host.stab < 40) return;
     const B = nearNeighbour(c, host, L); if (!B || c.truced(host, B) || (c.allies && c.allies[pairKey(host, B)] !== undefined)) return;
     c.battle(host, B); say(c, h, host, '선전포고', `${host.name}이 ${B.name}에게 먼저 싸움을 걸었습니다.`); } },
   법전편찬자: { name: '법전', every: 50, text: '50년마다 법이 정비되어 민심과 연구가 오릅니다.', run(c, h, host) {
@@ -66,8 +67,8 @@ const HERO_FX = {
     host.research += 15; host.stock += 10; say(c, h, host, '발명', `${host.name}에 새 도구가 나와 들판이 넓어졌습니다.`); } },
   봉기지도자: { name: '봉기', every: 40, text: '40년마다 쌓인 불만을 모아 민심을 다시 세웁니다.', run(c, h, host) {
     host.unrest = 0; host.stab = Math.min(100, host.stab + 12); say(c, h, host, '봉기', `${host.name}의 농민들이 불만을 털고 다시 일어섰습니다.`); } },
-  떠돌이시인: { name: '노래', every: 40, text: '40년마다 노래가 퍼져 작은 황금기를 부릅니다.', run(c, h, host) {
-    host.golden = 6; host.stab = Math.min(100, host.stab + 3); say(c, h, host, '노래', `${host.name}의 거리마다 그의 노래가 울려 퍼졌습니다.`); } },
+  떠돌이시인: { name: '입소문', every: 40, text: '40년마다 노래가 멀리 퍼져 인구가 5% 늘고 작은 황금기가 옵니다.', run(c, h, host) {
+    host.pop *= 1.05; host.golden = 6; say(c, h, host, '입소문', `${host.name}의 노랫소리를 듣고 먼 마을 사람들이 찾아왔습니다.`); } },
   예언자: { name: '신탁', every: 60, text: '60년마다 가장 가까운 이웃과 100년 휴전을 신탁으로 맺습니다.', run(c, h, host, L) {
     const B = nearNeighbour(c, host, L); if (!B) return; truceWith(c, host, B, 100); say(c, h, host, '신탁', `${host.name}과 ${B.name}이 신탁에 따라 100년 휴전을 맺었습니다.`); } },
   수호자: { name: '수호의 노래', every: 50, text: '50년마다 돌림병을 몰아내고 민심을 지킵니다.', run(c, h, host) {
@@ -79,10 +80,10 @@ const HERO_FX = {
     if (L.length < MAX_NATIONS) c.colonize(host); } },
   유목칸: { name: '천막 이주', every: 30, text: '30년마다 천막을 옮기듯 빈 땅 두 칸을 넓힙니다.', run(c, h, host) {
     growOne(c, host); growOne(c, host); say(c, h, host, '천막 이주', `${host.name}의 천막이 새 땅을 따라 움직였습니다.`); } },
-  상인왕자: { name: '시장', every: 30, text: '30년마다 시장이 열려 식량 창고가 찹니다.', run(c, h, host) {
-    host.stock += 30; say(c, h, host, '시장', `${host.name}의 시장에 물건이 넘쳐 납니다.`); } },
-  여왕: { name: '곡식 창고', every: 40, text: '40년마다 곡식 창고를 채우고 민심을 높입니다.', run(c, h, host) {
-    host.stock += 20; host.stab = Math.min(100, host.stab + 5); say(c, h, host, '곡식 창고', `${host.name}의 곡식 창고가 가득 찼습니다.`); } },
+  상인왕자: { name: '교역로 개척', every: 30, text: '30년마다 가까운 이웃과 교역로를 열어 우호가 오르고 식량이 늡니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); host.stock += 15; if (B) c.adjustRel(host, B, 15); say(c, h, host, '교역로 개척', B ? `${host.name}과 ${B.name}을 잇는 새 교역로가 열렸습니다.` : `${host.name}의 상인들이 새 길을 찾아 나섰습니다.`); } },
+  여왕: { name: '다산의 축복', every: 50, text: '50년마다 집집마다 아이가 늘어 인구가 6% 늘고 식량이 찹니다.', run(c, h, host) {
+    host.pop *= 1.06; host.stock += 20; say(c, h, host, '다산의 축복', `${host.name}에 아이 울음소리가 늘었습니다.`); } },
   해적두목: { name: '약탈', every: 30, text: '30년마다 가장 가까운 이웃의 식량을 조금 빼앗아 옵니다.', run(c, h, host, L) {
     const B = nearNeighbour(c, host, L); if (!B) return; B.stock = Math.max(0, B.stock - 10); host.stock += 10; c.adjustRel(host, B, -5); say(c, h, host, '약탈', `${host.name}의 배가 ${B.name}의 식량을 실어 왔습니다.`); } },
   평화사절: { name: '중재', every: 40, text: '40년마다 가까운 이웃과 우호를 맺어 동맹을 세웁니다.', run(c, h, host, L) {
