@@ -464,6 +464,8 @@ function drawCapital(x, y, cw, c, placed) {
 
   // v11 지도 LOD 이름표: 축소(vz < 1.35)에서는 지도에 새긴 세리프(아틀라스 스타일), 확대 시 남색/골드 명패
   const dpr = Math.min(2, devicePixelRatio || 1);
+  // 노선 아이콘: 이름표 오른쪽 끝에 붙는다 (전쟁·평화·교역·확장·건설)
+  const stanceImg = n => window.Sprites && Sprites.icon ? Sprites.icon({ expand: 'stance_expand', build: 'stance_build', war: 'mil', peace: 'peace', trade: 'coin' }[n.stance] || 'stance_build') : null;
   if (vz < 1.35) {
     const landScale = Math.min(1.38, Math.max(0.88, Math.sqrt((c.cells || []).length || 1) / 5.2));
     const fs = (10.5 * landScale) * dpr / vz;
@@ -474,29 +476,34 @@ function drawCapital(x, y, cw, c, placed) {
     let ly = y + cw * 0.62;
     const tw = mx.measureText(c.name).width, h = fs + 4;
     const cr = window.Sprites && Sprites.crest ? Sprites.crest(c.id) : null, pad = cr ? h : 0;
-    let box = [x - (tw + 8 + pad) / 2, ly, tw + 8 + pad, h];
+    const st = stanceImg(c), pad2 = st ? h : 0;
+    let box = [x - (tw + 8 + pad + pad2) / 2, ly, tw + 8 + pad + pad2, h];
+    const tx = box[0] + pad + 4 + tw / 2;
     const hit = b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3];
     if (placed) {
       for (let k = 0; k < 10 && placed.some(hit); k++) { ly += h + 2; box = [box[0], ly, box[2], h]; }
       placed.push(box);
     }
-    if (cr) {  // 나라 문장: 글자 뒤에 어두운 바탕을 깔아 지형 위에서도 보이게 한다
+    if (cr || st) {  // 문장·노선 아이콘: 글자 뒤에 어두운 바탕을 깔아 지형 위에서도 보이게 한다
       mx.fillStyle = 'rgba(14, 18, 28, 0.6)'; mx.fillRect(box[0], ly, box[2], box[3]);
-      mx.drawImage(cr, box[0] + 2, ly + 1, h - 2, h - 2);
     }
+    if (cr) mx.drawImage(cr, box[0] + 2, ly + 1, h - 2, h - 2);
+    if (st) mx.drawImage(st, box[0] + box[2] - h + 1, ly + 1, h - 2, h - 2);
     mx.lineJoin = 'round';
     mx.lineWidth = Math.max(2.6, 3.2 * dpr / vz);
     mx.strokeStyle = 'rgba(14, 18, 28, 0.82)';
-    mx.strokeText(c.name, x + pad / 2, ly);
+    mx.strokeText(c.name, tx, ly);
     mx.fillStyle = c.id === nationSel ? '#fff8dc' : '#f4e4b8';
-    mx.fillText(c.name, x + pad / 2, ly);
+    mx.fillText(c.name, tx, ly);
     mx.restore();
   } else {
     const fs = (vz < 2 ? 9.5 : 8.5) * dpr / vz;
     mx.font = `bold ${fs}px "Noto Sans KR", "Malgun Gothic", sans-serif`;
     const tw = mx.measureText(c.name).width, h = fs + 5;
     const cr = window.Sprites && Sprites.crest ? Sprites.crest(c.id) : null, pad = cr ? h : 0;
-    let ly = y + cw * (vz >= 1.45 ? 0.92 : 0.72), box = [x - (tw + 10 + pad) / 2, ly, tw + 10 + pad, h];
+    const st = stanceImg(c), pad2 = st ? h : 0;
+    let ly = y + cw * (vz >= 1.45 ? 0.92 : 0.72), box = [x - (tw + 10 + pad + pad2) / 2, ly, tw + 10 + pad + pad2, h];
+    const tx = box[0] + pad + 5 + tw / 2;
     const hit = b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3];
     if (placed) {
       for (let k = 0; k < 12 && placed.some(hit); k++) { ly += h + 2; box = [box[0], ly, box[2], h]; }
@@ -509,8 +516,9 @@ function drawCapital(x, y, cw, c, placed) {
     mx.fillRect(box[0], ly, box[2], box[3]);
     mx.strokeRect(box[0], ly, box[2], box[3]);
     if (cr) mx.drawImage(cr, box[0] + 2, ly + 1, h - 2, h - 2);  // 나라 문장
+    if (st) mx.drawImage(st, box[0] + box[2] - h + 1, ly + 1, h - 2, h - 2);  // 노선 아이콘
     mx.fillStyle = '#f7e6b7'; mx.textAlign = 'center'; mx.textBaseline = 'top';
-    mx.fillText(c.name, x + pad / 2, ly + 2);
+    mx.fillText(c.name, tx, ly + 2);
     mx.restore();
   }
   mx.textAlign = 'start'; mx.textBaseline = 'alphabetic';
