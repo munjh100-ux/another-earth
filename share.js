@@ -22,7 +22,7 @@
   };
 
   async function encode(d) {
-    const body = { v: 1, b: BUILD, seed: d.seed, year: d.year, actions: d.actions };
+    const body = { v: 1, b: BUILD, seed: d.seed, year: d.year, actions: d.actions, ...(d.scenario ? { scenario: d.scenario } : {}) };
     const json = new TextEncoder().encode(JSON.stringify(body));
     return PREFIX + toB64u(await run(json, [new CompressionStream('deflate-raw')]));
   }
@@ -46,7 +46,7 @@
     try { obj = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('코드 내용을 읽을 수 없습니다'); }
     if (!obj || obj.v !== 1) throw new Error('지원하지 않는 코드입니다');
     return {
-      record: { v: 1, seed: obj.seed, year: obj.year, actions: obj.actions, title: '공유된 판' },
+      record: { v: 1, seed: obj.seed, year: obj.year, actions: obj.actions, scenario: typeof obj.scenario === 'string' ? obj.scenario : undefined, title: '공유된 판' },
       sameBuild: obj.b === BUILD
     };
   }

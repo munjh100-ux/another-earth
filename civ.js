@@ -227,8 +227,25 @@ class Civs {
       const nb = nbs(i); this.claim(c, nb[Math.floor(this.R() * nb.length)]);
     }
   }
+  // 시나리오: 정해진 나라를 정해진 땅에 세운다 (무작위 부족 대신)
+  foundScenario() {
+    const S = this.sim, sc = S.scenario, g = S.geo, SC = window.Scenarios;
+    this.year = sc.startYear;
+    const made = sc.nations.map((nd, k) => {
+      const home = SC.cellOf(nd.capital[0], nd.capital[1]);
+      const c = this.create(home, nd.pop, true);
+      c.name = nd.name; c.tech = nd.tech; c.scenarioKey = nd.key;
+      for (let i = 0; i < N; i++) if (g.nat[i] === k && i !== home) this.claim(c, i);
+      return c;
+    });
+    const cap = SC.cellOf(sc.nations[0].capital[0], sc.nations[0].capital[1]);
+    S.add('civ', `${sc.startYear}년 말, 삼국이 맞섰습니다`, `${made.map(n => n.name).join(', ')}. 촉은 익주와 형주 북부, 동오는 강동, 위는 중원과 관중을 쥐고 있습니다.`, 4, S.sapient, cap);
+    return made;
+  }
   found() {
-    const S = this.sim, s = S.sapient, home = s.home, cands = [];
+    const S = this.sim;
+    if (S.scenario) return this.foundScenario();
+    const s = S.sapient, home = s.home, cands = [];
     for (let i = 0; i < N; i++) if (S.elev[i] > 0 && S.temp[i] > -2 && S.temp[i] < 30) { const d = cellDist(i, home); if (d < 16) cands.push([d + this.R() * 3, i]); }
     cands.sort((a, b) => a[0] - b[0]);
     const picks = [], target = 3 + Math.floor(this.R() * 6);  // 시작 부족은 3~8개 사이에서 무작위로 정한다 (여러 부족이 처음부터 겨룬다)
