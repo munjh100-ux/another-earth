@@ -197,8 +197,20 @@ class Civs {
       const big = A.length ? A.reduce((m, x) => x.pop > m.pop ? x : m, A[0]) : null;  // 가장 큰 나라의 민심을 함께 기록한다
       (this.series = this.series || []).push({ y: this.year, pop: Math.round(A.reduce((a, x) => a + x.pop, 0)), nations: A.length, tech: A.length ? A.reduce((a, x) => a + x.tech, 0) / A.length : 0, stab: big ? big.stab : 0 });
     }
+    if (this.year % 100 === 0) this.centuryNote();
     if (this.year >= END_YEAR) this.future();
     this.checkEnd();
+  }
+  // 백년 연감: 100년이 지날 때마다 그 시기를 한 줄로 정리해 연대기에 남긴다 (가장 큰 나라, 전쟁 수, 새로 난 영웅)
+  centuryNote() {
+    const S = this.sim, A = this.list.filter(x => x.alive);
+    if (!A.length) return;
+    const lo = this.year - 100;
+    const wars = S.log.filter(e => e.type === 'civ' && e.year != null && e.year > lo && e.year <= this.year && /전쟁/.test(e.title || '')).length;
+    const heroes = this.heroes.filter(h => h.born > lo && h.born <= this.year).length;
+    const big = A.reduce((m, x) => x.pop > m.pop ? x : m, A[0]);
+    const text = `나라 ${A.length}곳이 살아 있고, 가장 큰 나라는 ${big.name}(인구 ${Math.round(big.pop)})입니다. 이 100년 동안 전쟁 ${wars}번, 새 영웅 ${heroes}명이 나왔습니다.`;
+    S.add('civ', `백년 연감: 지난 100년의 기록`, text, 1, null, big.capital);
   }
   // 종전 조약: 싸움이 끝난 지 100년이 지난 국경 이웃은 원한이 깊지 않으면 조약을 맺을 수 있다 (300년 동안 싸우지 않는다)
   truceTick() {
