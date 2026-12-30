@@ -3,13 +3,14 @@
    나라 상자는 순서대로 칸을 차지한다. 먼저 쓴 나라가 겹치는 칸을 가진다. */
 (function () {
   'use strict';
-  const W = 72, H = 36, N = W * H;
+  const W = 144, H = 72, N = W * H;
+  const DEG = 360 / W;   // 한 칸의 경도 폭 (도). 세로는 180 / H
   const cellOf = (lat, lon) => {
-    const x = Math.min(W - 1, Math.max(0, Math.floor((lon + 180) / 5)));
-    const y = Math.min(H - 1, Math.max(0, Math.floor((90 - lat) / 5)));
+    const x = Math.min(W - 1, Math.max(0, Math.floor((lon + 180) / DEG)));
+    const y = Math.min(H - 1, Math.max(0, Math.floor((90 - lat) / (180 / H))));
     return y * W + x;
   };
-  const cellLL = i => ({ lat: 90 - ((Math.floor(i / W)) + 0.5) * 5, lon: -180 + ((i % W) + 0.5) * 5 });
+  const cellLL = i => ({ lat: 90 - ((Math.floor(i / W)) + 0.5) * (180 / H), lon: -180 + ((i % W) + 0.5) * DEG });
   const inBox = (i, b) => { const c = cellLL(i); return c.lat >= b[0] && c.lat <= b[1] && c.lon >= b[2] && c.lon <= b[3]; };
 
   // 상자 형식: [위도 남쪽, 위도 북쪽, 경도 서쪽, 경도 동쪽]
@@ -21,8 +22,8 @@
     seed: 218218,
     startYear: 218,
     history: { outcome: 'wei', text: '위가 263년 촉을 무너뜨리고, 265년 진(晉)이 위를 잇고, 280년 오를 무너뜨려 통일했습니다' },
-    captureCells: 10,  // 싸움 한 번에 빼앗는 국경 칸 수 (기본 4~6). 패배한 나라가 끝까지 남는 일을 줄인다
-    warRate: 40,      // 싸움 빈도 배율. 1이면 60년 동안 거의 싸우지 않아 삼국이 그대로 남는다. 40이면 위의 통일이 약 2/3의 판에서 나온다 (40판 시험)
+    captureCells: 20,  // 싸움 한 번에 빼앗는 국경 칸 수 (기본 4~6). 패배한 나라가 끝까지 남는 일을 줄인다
+    warRate: 100,   // 격자 2배 기준으로 다시 맞춤 (60판 시험: 위 통일 56/60)      // 싸움 빈도 배율. 1이면 60년 동안 거의 싸우지 않아 삼국이 그대로 남는다. 40이면 위의 통일이 약 2/3의 판에서 나온다 (40판 시험)
     judgeYear: 278,   // 진(晉)의 통일은 280년. 판은 10년 단위라 278년 상태로 판정한다.
     landBox: [18, 46, 96, 126],
     seaBoxes: [[33, 45, 118, 123], [24, 33, 123, 126]],   // 황해·발해 쪽 바다, 동중국해 쪽 바다
@@ -45,10 +46,10 @@
     seed: 300221,
     startYear: -300,
     judgeYear: -221,
-    warRate: 40,
+    warRate: 100,  // 격자 2배 기준 (60판 시험: 진 7, 초 6, 분열 29; 진의 군사 계수 1.5 유지)
     rebellion: 3,      // 내란·분열 확률 배율 (숫자 3). 땅 8칸 이상, 본국에서 먼 땅이 있을 때 10년마다 확인
     coalition: false,  // 합종·연횡 옵션 (시험 결과 역전을 크게 늘리지 못해 기본은 끔)
-    captureCells: 10,
+    captureCells: 40,
     history: { outcome: 'qin', text: '진이 한·조·위·초·연·제를 차례로 무너뜨리고 기원전 221년 통일했습니다' },
     landBox: [20, 46, 96, 126],
     seaBoxes: [],
