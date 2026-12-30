@@ -2890,6 +2890,9 @@ function checkScenarioEnd() {
 function startScenario(id) {
   const sc = window.Scenarios.byId(id); if (!sc) return;
   start(sc.seed, id);
+  // 시작 화면: 당시 중국 대륙(땅 상자의 가운데)을 화면 가운데로 맞춘다
+  const lb = sc.landBox, fx = ((lb[2] + lb[3]) / 2 + 180) / 360, fy = (90 - (lb[0] + lb[1]) / 2) / 180;
+  vz = Math.min(VMAX, Math.max(1.5, 0.92 * 360 / (lb[3] - lb[2]))); vox = map.width / 2 - fx * map.width * vz; voy = map.height / 2 - fy * map.height * vz; clampView(); dirty = true;
   flash(`${sc.title} · ${yearLabel(sc.startYear)}에서 시작합니다. ${yearLabel(sc.judgeYear)}에 판정합니다`);
 }
 // 판정: 남은 나라가 하나면 통일, 둘 이상이면 분열. 개입 횟수로 등급을 매긴다

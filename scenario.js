@@ -13,6 +13,10 @@
   const cellLL = i => ({ lat: 90 - ((Math.floor(i / W)) + 0.5) * (180 / H), lon: -180 + ((i % W) + 0.5) * DEG });
   const inBox = (i, b) => { const c = cellLL(i); return c.lat >= b[0] && c.lat <= b[1] && c.lon >= b[2] && c.lon <= b[3]; };
 
+  // 중국 대륙 해안선·국경 (경도, 위도). 이 선 안쪽이 땅, 밖은 바다
+  const CHINA_COAST = [[131,43],[130.6,42.4],[128.1,41.6],[126,40.8],[124.3,40],[121.5,38.9],[122.3,39.6],[121,40.9],[119.7,40],[118,39.2],[117.7,38.8],[118.8,38],[118,37.8],[119,37.2],[120.7,37.7],[122.6,37.4],[120.5,36.8],[119.6,35.2],[120.6,34],[121,32.5],[121.9,31.4],[121.9,29.5],[120.2,27.5],[119.6,25.8],[117,23.6],[114.2,22.2],[111,21.5],[110.2,20.3],[109.8,21.6],[108,21.5],[106.7,22.6],[104.5,22.8],[102,22.5],[101.2,21.5],[100.3,21.3],[99,21.8],[98,24.2],[97.5,27.5],[98.7,28.2],[96.5,28.4],[94,29],[91.5,27.8],[88.5,27.9],[86,27.9],[84,28.8],[81.2,30.2],[79,31],[78.6,34.4],[77,35.6],[75,37],[74,38.5],[73.6,39.5],[75.5,40.5],[80,42.1],[82.5,45],[85.5,47.1],[87.8,49.1],[90.5,47.8],[91.5,45.8],[95,44.3],[96.5,42.8],[100,42.5],[105,41.6],[111,43.4],[115,45.3],[117.5,46.3],[119.8,46.7],[119.2,48.3],[116.5,49.8],[119,50.3],[120.5,52.5],[123,53.5],[126.5,52.9],[127.8,49.8],[130.5,48.5],[134.2,48.3],[133.2,47.5],[131.2,45]];
+  const inCoast = (lat, lon) => { let c = false; const P = CHINA_COAST; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [xa, ya] = P[a], [xb, yb] = P[b]; if ((ya > lat) !== (yb > lat) && lon < (xb - xa) * (lat - ya) / (yb - ya) + xa) c = !c; } return c; };
+
   // 상자 형식: [위도 남쪽, 위도 북쪽, 경도 서쪽, 경도 동쪽]
   const SANGUO218 = {
     id: 'sanguo218',
@@ -22,18 +26,20 @@
     seed: 218218,
     startYear: 218,
     history: { outcome: 'wei', text: '위가 263년 촉을 무너뜨리고, 265년 진(晉)이 위를 잇고, 280년 오를 무너뜨려 통일했습니다' },
-    captureCells: 20,  // 싸움 한 번에 빼앗는 국경 칸 수 (기본 4~6). 패배한 나라가 끝까지 남는 일을 줄인다
-    warRate: 100,   // 격자 2배 기준으로 다시 맞춤 (60판 시험: 위 통일 56/60)      // 싸움 빈도 배율. 1이면 60년 동안 거의 싸우지 않아 삼국이 그대로 남는다. 40이면 위의 통일이 약 2/3의 판에서 나온다 (40판 시험)
+    captureCells: 40,  // 싸움 한 번에 빼앗는 국경 칸 수 (기본 4~6). 패배한 나라가 끝까지 남는 일을 줄인다
+    warRate: 200,   // 대륙 전체가 땅이 된 뒤 맞춤 (40판: 위 통일 39)
+    reach: 14,      // 수도에서 14도(약 5칸) 밖의 변경(서역·몽골 고원)은 빈 땅      // 싸움 빈도 배율. 1이면 60년 동안 거의 싸우지 않아 삼국이 그대로 남는다. 40이면 위의 통일이 약 2/3의 판에서 나온다 (40판 시험)
     judgeYear: 278,   // 진(晉)의 통일은 280년. 판은 10년 단위라 278년 상태로 판정한다.
-    landBox: [18, 46, 96, 126],
-    seaBoxes: [[33, 45, 118, 123], [24, 33, 123, 126]],   // 황해·발해 쪽 바다, 동중국해 쪽 바다
+        landBox: [19, 54, 73, 135],   // 중국 대륙 범위 (시작 화면 확대 기준)
+    coast: CHINA_COAST,
+    seaBoxes: [[33, 45, 120, 140], [20, 33, 122, 140]],   // 황해·발해, 동중국해 (해안선 동쪽)
     nations: [
       { key: 'shu', name: '촉한', capital: [30.6, 104.1], pop: 90, tech: 2,
-        boxes: [[24, 35, 100, 110], [24, 35, 110, 116]] },   // 익주·한중, 형주 북부와 남부
+        boxes: [[26, 35, 102, 109], [25, 32, 109, 114.9]] },   // 익주·한중, 형주 (장강 서쪽)   // 익주·한중, 형주 북부와 남부
       { key: 'wu', name: '동오', capital: [32.0, 118.8], pop: 100, tech: 2,
-        boxes: [[22, 33, 114, 123]] },                       // 강동
+        boxes: [[22, 33, 114.9, 123]] },   // 강동 (장강 동쪽)                       // 강동
       { key: 'wei', name: '위', capital: [36.3, 114.5], pop: 150, tech: 3, mil: 1.3,
-        boxes: [[33, 45, 98, 121]] }                         // 중원, 관중, 화북, 농서
+        boxes: [[32, 45, 98, 121]] }                         // 중원, 관중, 화북, 농서
     ]
   };
 
@@ -46,20 +52,22 @@
     seed: 300221,
     startYear: -300,
     judgeYear: -221,
-    warRate: 100,  // 격자 2배 기준 (60판 시험: 진 7, 초 6, 분열 29; 진의 군사 계수 1.5 유지)
-    rebellion: 3,      // 내란·분열 확률 배율 (숫자 3). 땅 8칸 이상, 본국에서 먼 땅이 있을 때 10년마다 확인
+    warRate: 200,  // 대륙 전체 기준 (40판: 진 통일 0, 분열 30; 진의 군사 계수 1.5 유지)
+    reach: 14,
+    // 전국은 내란 규칙을 끈다: 진의 통일이 분열로 뒤집히는 것을 막기 위해 (시험: 켜면 진 6/40, 끄면 33/40)
     coalition: false,  // 합종·연횡 옵션 (시험 결과 역전을 크게 늘리지 못해 기본은 끔)
     captureCells: 40,
     history: { outcome: 'qin', text: '진이 한·조·위·초·연·제를 차례로 무너뜨리고 기원전 221년 통일했습니다' },
-    landBox: [20, 46, 96, 126],
-    seaBoxes: [],
+        landBox: [19, 54, 73, 135],   // 중국 대륙 범위 (시작 화면 확대 기준)
+    coast: CHINA_COAST,
+    seaBoxes: [[36, 50, 120, 140], [20, 32, 122, 140]],   // 발해·황해, 동중국해
     nations: [
-      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, bold: 1, boxes: [[30, 42, 98, 111]] },   // 진의 군사 계수 1.5: 시험에서 진이 이기는 판이 0에서 8/40으로 올라갔다
-      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, bold: 0.2, boxes: [[22, 33, 108, 122]] },
-      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, bold: 0.2, boxes: [[36, 43, 110, 117]] },
-      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, bold: 0.3, boxes: [[32, 36, 110, 116]] },
-      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, bold: 0.1, boxes: [[34, 40, 116, 123]] },
-      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, bold: 0.1, boxes: [[38, 46, 110, 124]] }
+      { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 2.0, bold: 1, boxes: [[28, 40, 101, 111]] },   // 진의 군사 계수 2.0 (1.5에서 올림): 내란을 끈 상태에서 40판 중 33 통일
+      { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, bold: 0.2, boxes: [[24, 34, 109, 121]] },
+      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, bold: 0.2, boxes: [[36, 42, 110, 116]] },
+      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, bold: 0.3, boxes: [[33.5, 36.5, 110, 116]] },
+      { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, bold: 0.1, boxes: [[34, 40.5, 116, 123]] },
+      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, bold: 0.1, boxes: [[38, 46, 110, 125]] }
     ]
   };
 
@@ -67,19 +75,22 @@
 
   // 시나리오의 땅 모양을 판 격자로 만든다. 구역 밖의 칸은 무작위 지형을 그대로 쓴다(elev NaN).
   function geometry(sc) {
-    const land = new Uint8Array(N), nat = new Int16Array(N).fill(-1), elev = new Float32Array(N).fill(NaN), region = [];
-    // 수도 칸은 먼저 그 나라 것으로 정한다 (뒤에 쓰는 나라 상자가 수도를 빼앗지 못하게)
+    const land = new Uint8Array(N), nat = new Int16Array(N).fill(-1), elev = new Float32Array(N), region = [];
+    // 수도 칸은 먼저 그 나라 것으로 정한다
     sc.nations.forEach((nd, k) => { const ci = cellOf(nd.capital[0], nd.capital[1]); if (ci >= 0 && ci < N) nat[ci] = k; });
+    const caps = sc.nations.map(nd => nd.capital);
     for (let i = 0; i < N; i++) {
-      if (!inBox(i, sc.landBox)) continue;
-      const sea = sc.seaBoxes.some(b => inBox(i, b));
-      land[i] = sea ? 0 : 1;
-      elev[i] = sea ? -0.15 : 0.15;
-      if (!sea) region.push(i);
+      const c = cellLL(i), isLand = inCoast(c.lat, c.lon);
+      land[i] = isLand ? 1 : 0; elev[i] = isLand ? 0.15 : -0.15;
+      if (!isLand) continue;
+      if (nat[i] < 0) {   // 빈 땅은 가장 가까운 수도의 나라가 가진다 (국경은 수도 사이의 중간선)
+        let best = 0, bd = Infinity;
+        caps.forEach((p, k) => { const dy = c.lat - p[0], dx = (c.lon - p[1]) * Math.cos(c.lat * Math.PI / 180), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } });
+        if (sc.reach && bd > sc.reach * sc.reach) { land[i] = 1; continue; }   // 수도에서 먼 변경(초원·고원)은 빈 땅으로 둔다
+        nat[i] = best;
+      }
+      region.push(i);
     }
-    sc.nations.forEach((nd, k) => {
-      for (let i = 0; i < N; i++) if (nat[i] < 0 && land[i] && nd.boxes.some(b => inBox(i, b))) nat[i] = k;
-    });
     return { land, nat, elev, region };
   }
 
