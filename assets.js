@@ -64,8 +64,8 @@ const ICONS = [
 for (const n of ICONS) {
   load('icon_' + n, `icons/${n}.png`);
 }
-// 나라 문장 8종 (매·곰은 아직 없음). 나라 번호를 8로 나눈 나머지로 고른다
-const CREST_IDS = [0, 1, 2, 3, 4, 7, 8, 9];
+// 나라 문장 10종. 나라 번호를 10으로 나눈 나머지로 고른다
+const CREST_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 for (const i of CREST_IDS) load('crest_' + i, `crests/crest_${i}.png`);
 // 영웅 초상 18종 (영웅 인물 이름 → 파일명)
 const PORTRAITS = {
