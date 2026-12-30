@@ -2460,7 +2460,7 @@ function renderPane() {
         : /상인|부호|경제|교역/.test(rStr) ? iconImg('coin', 'hero-ic')
         : /건축|장인|예술/.test(rStr) ? iconImg('prod', 'hero-ic')
         : iconImg('patron', 'hero-ic');
-      return `<div class="hero ${h.alive ? 'alive' : 'gone'}${h.id === heroSel ? ' on' : ''}" data-hid="${h.id}"><div class="hd"><span class="hport">${hIc}</span><b>${esc(h.name)}</b> <span class="role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')}</span></div>` +
+      return `<div class="hero ${h.alive ? 'alive' : 'gone'}${h.id === heroSel ? ' on' : ''}" data-hid="${h.id}"><div class="hd"><span class="hport${h.hidden ? ' hport-hidden' : ''}">${hIc}</span><b>${esc(h.name)}</b> <span class="role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')}</span></div>` +
         `<small>${where} · ${esc(h.trait)} · ${span}</small>` +
         `<p>${esc(h.note || '')}${foe ? ` <small>맞수: ${esc(foe.name)}</small>` : ''}</p>` +
         `<small>행동 ${h.deeds}회 · 정복 ${h.conquests}회${h.empire ? ' · 제국 건설' : ''}${h.mark != null ? ` · 남긴 자취 ${h.mark}` : ''}</small></div>`;
@@ -2597,7 +2597,7 @@ function heroPopHtml(h) {
   const fxs = window.HeroFx && h.arc ? [window.HeroFx[h.arc.id], ...((window.HeroFx2 && window.HeroFx2[h.arc.id]) || [])].filter(Boolean) : [];
   const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
   const items = [`행동 ${h.deeds}회`, `정복 ${h.conquests}회`, h.empire ? '제국 건설' : '', h.patron > 0 ? '후원 중' : '', foe ? `맞수: ${esc(foe.name)}` : '', h.mark != null ? `남긴 자취 ${h.mark}` : ''].filter(Boolean);
-  return (pUrl ? `<img src="${pUrl}" alt="${esc(h.name)} 일러스트">` : '') +
+  return (pUrl ? `<img class="${h.hidden ? 'hp-hidden' : ''}" src="${pUrl}" alt="${esc(h.name)} 일러스트">` : '') +
     `<h4>${esc(h.name)}</h4>` +
     `<p class="hp-role">${h.hidden ? '★ 히든 · ' : ''}${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')} · ${esc(h.trait || '')}</p>` +
     `<small>${host ? esc(host.name) : '사라진 나라'} · ${span}</small>` +

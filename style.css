@@ -1482,3 +1482,29 @@ dialog.history-card .btns button { padding: 7px 22px; border-radius: 5px; }
 }
 .hero:hover, .hero.on { border-color: rgba(217, 182, 100, 0.5); }
 dialog.history-card, .splash-card { border-radius: 8px; }
+
+/* 히든 영웅: 초상화 둘레에 금빛 테두리가 맥박처럼 빛나고, 반짝이는 별가루가 흐른다 */
+.hport-hidden, #hpop img.hp-hidden {
+  border: 2px solid #f6df9a !important;
+  animation: hidden-glow 2s ease-in-out infinite;
+}
+.hport-hidden { position: relative; }
+.hport-hidden::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(circle, #ffffff 0 1.2px, transparent 1.8px) 6px 5px / 16px 16px,
+    radial-gradient(circle, #ffe9a8 0 1px, transparent 1.6px) 0 0 / 23px 23px;
+  animation: hidden-sparkle 1.8s linear infinite;
+}
+@keyframes hidden-glow {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(246, 223, 154, 0.55); }
+  50% { box-shadow: 0 0 16px 4px rgba(246, 223, 154, 0.95), 0 0 24px 6px rgba(143, 216, 255, 0.4); }
+}
+@keyframes hidden-sparkle {
+  0% { background-position: 0 0, 0 0; opacity: 0.35; }
+  50% { opacity: 1; }
+  100% { background-position: 46px 34px, -23px 23px; opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hport-hidden, #hpop img.hp-hidden, .hport-hidden::after { animation: none; }
+}

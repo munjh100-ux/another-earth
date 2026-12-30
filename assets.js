@@ -74,7 +74,7 @@ const CREST_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 for (const i of CREST_IDS) load('crest_' + i, `crests/crest_${i}.png`);
 // 영웅 초상 18종 (영웅 인물 이름 → 파일명)
 const PORTRAITS = {
-  '정복자': '01_conqueror', '법전편찬자': '02_lawgiver', '떠돌이시인': '03_poet', '항해가': '04_navigator',
+  '정복자': '01_conqueror', '천하왕': '01_conqueror','법전편찬자': '02_lawgiver', '떠돌이시인': '03_poet', '항해가': '04_navigator',
   '상인왕자': '05_merchant_prince', '예언자': '06_prophet', '봉기지도자': '07_rebel_leader', '노예출신장군': '08_slave_general',
   '망명왕자': '09_exiled_prince', '은둔학자': '10_hermit_scholar', '유목칸': '11_nomad_khan', '여왕': '12_queen',
   '발명가': '13_inventor', '해적두목': '14_pirate_captain', '궁정황제': '15_emperor', '평화사절': '16_envoy',
