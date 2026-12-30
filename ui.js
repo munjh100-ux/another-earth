@@ -2399,11 +2399,13 @@ function pumpLog() {
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), top.level > 2 ? 4800 : 2800);
   if ($('auto').checked && top.level >= 4) slowUntil = performance.now() + 3500;
 }
-let logOracle = false;  // 연대기 탭에서 신탁 기록만 보기
+// 연대기 탭의 종류 필터: 제목에 맞는 기록만 보여 준다
+let logFilter = 'all';
+const LOG_FILTERS = { oracle: /신탁/, war: /전쟁|병합|멸망|내전|정복|침공|조약/, hero: /영웅|세상을 떠났|태어났|맞수|후원|개혁/, era: /시대|기술|불가사의|백년 연감/ };
 function renderPane() {
   const p = $('pane'), top = p.scrollTop;
   if (tab === 'log') {
-    const LG = logOracle ? sim.log.filter(e => e.title && e.title.includes('신탁')) : sim.log;
+    const LG = logFilter === 'all' ? sim.log : sim.log.filter(e => LOG_FILTERS[logFilter].test(e.title || ''));
     const evIcon = e => {
       const s = (e.title || '') + (e.text || '');
       if (e.type === 'impact') return iconImg('impact', 'ev-ic');
@@ -2427,7 +2429,8 @@ function renderPane() {
       if (/시대|신탁/.test(s)) return iconImg('culture', 'ev-ic');
       return iconImg('food', 'ev-ic');
     };
-    p.innerHTML = `<button class="card-btn" data-oracle="1">${logOracle ? '전체 기록 보기' : '신탁 기록만 보기'}</button>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${evIcon(e)}${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">아직 신탁 기록이 없습니다.</p>');
+    const chips = [['all', '전체'], ['war', '전쟁'], ['hero', '영웅'], ['era', '시대·불가사의'], ['oracle', '신탁']];
+    p.innerHTML = `<div class="lf-row" role="group" aria-label="연대기 종류">${chips.map(([k, l]) => `<button class="card-btn${logFilter === k ? ' on' : ''}" data-lf="${k}">${l}</button>`).join('')}</div>` + (LG.length ? LG.slice(-250).reverse().map(e => `<button class="ev l${e.level} ${e.type}"><time>${e.year != null ? yearLabel(e.year) : age(e.t)}</time><div><b>${evIcon(e)}${esc(e.title)}</b>${e.level > 1 || e.type === 'death' ? `<p>${esc(e.text)}</p>` : ''}</div></button>`).join('') : '<p class="empty">이 종류의 기록은 아직 없습니다.</p>');
   } else if (tab === 'news') {
     // 국제뉴스: 나라 사이의 일을 한 줄씩 최신순으로 보여 준다
     const NEWS = /동맹|연합|진영|독립|빈 땅|제재|평화회의|교역|전쟁|식민지|병합|건국|세워졌|탄생|멸망|내전|분열|갈라|우주|시대|신탁|\[미래|태어났습니다|정복|세상을 떠났|개혁|가르침|시장을 열|제국/;
@@ -2566,7 +2569,7 @@ $('pane').onclick = e => {
   const gt = e.target.closest('[data-goto]'); if (gt) { nationSel = +gt.dataset.goto; tab = 'civ'; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === 'civ'); $('pane').scrollTop = 0; renderPane(); return; }
   const hc = e.target.closest('[data-hid]'); if (hc) { const id = +hc.dataset.hid; heroSel = heroSel === id ? null : id; renderPane(); return; }
   const cd = e.target.closest('[data-card]'); if (cd) { saveCard(+cd.dataset.card); return; }
-  if (e.target.closest('[data-oracle]')) { logOracle = !logOracle; $('pane').scrollTop = 0; renderPane(); return; }
+  const lf = e.target.closest('[data-lf]'); if (lf) { logFilter = lf.dataset.lf; $('pane').scrollTop = 0; renderPane(); return; }
   const dp = e.target.closest('[data-dip]'); if (dp) { sim.civ.oracle(dp.dataset.dip, +dp.dataset.a, +dp.dataset.b); pumpLog(); renderPane(); return; }
   if (e.target.closest('[data-cmpoff]')) { compareId = null; renderPane(); return; }
   const nb = e.target.closest('[data-nid]'); if (nb) { const id = +nb.dataset.nid; if (e.shiftKey && nationSel !== id) compareId = id; else { nationSel = id; if (compareId === id) compareId = null; } renderPane(); return; }

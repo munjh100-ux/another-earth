@@ -644,6 +644,9 @@ aside {
 
 #pane { flex: 1; overflow: auto; min-height: 0; }
 
+.lf-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.lf-row .card-btn { margin: 0; padding: 4px 10px; }
+.lf-row .card-btn.on { border-color: var(--gold); color: #fff4d1; background: linear-gradient(180deg, #2a3a55, #1a2639); }
 .card-btn {
   margin: 10px 12px 6px;
   padding: 5px 12px;
