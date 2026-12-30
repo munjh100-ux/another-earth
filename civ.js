@@ -205,6 +205,15 @@ class Civs {
     const S = this.sim, L = this.list.filter(c => c.alive), R = () => this.R();
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b], pr = this.pairs && this.pairs[[A.id, B.id].sort().join('-')];
+      if (pr && pr.truce > this.year) {
+        // 조약을 깨는 쪽: 전쟁 노선이거나 정복국가이면서 상대보다 훨씬 강한 나라 (50년에 2%)
+        const X = [[A, B], [B, A]].find(([x, y]) => (x.stance === 'war' || x.type === 'conquest') && x.pop > y.pop * 1.2);
+        if (X && R() < .02) {
+          pr.truce = this.year; this.adjustRel(A, B, -40);
+          S.add('civ', `${X[0].name}이(가) ${X[1].name}과의 종전 조약을 깼습니다`, '약해진 이웃을 보고 조약을 찢었습니다. 다시 칼이 국경을 넘습니다.', 4, null, X[0].capital);
+        }
+        continue;
+      }
       if (!pr || !pr.wars || pr.year == null || this.year - pr.year < 100 || this.truced(A, B) || !this.border(A, B.id).length) continue;
       if (this.relOf(A, B) < -20 || R() > .03) continue;
       pr.truce = this.year + 300;
