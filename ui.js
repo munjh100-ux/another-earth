@@ -284,7 +284,9 @@ function placeWonderCells(c, count) {
     const ddx = Math.min(Math.abs(x - ax), W - Math.abs(x - ax)), ddy = y - ay;
     cand.push([ddx * ddx + ddy * ddy, i]);
   }
-  cand.sort((a, b) => a[0] - b[0]);
+  // 불가사의는 수도 도시 그림을 가리지 않도록, 수도에서 약 3.5칸 떨어진 고리 위의 칸을 먼저 고른다 (수도 바로 위 2.5칸 안은 피한다)
+  const ring = d2 => Math.abs(Math.sqrt(d2) - 3.5) + (d2 < 6.25 ? 10 : 0);
+  cand.sort((a, b) => ring(a[0]) - ring(b[0]));
   const picked = [];
   for (const [, i] of cand) {
     if (picked.length >= count) break;
