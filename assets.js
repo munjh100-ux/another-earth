@@ -59,7 +59,9 @@ const ICONS = [
   // 외교 아이콘 3종 · 나라 유형 6종 · 노선 2종
   'alliance', 'treaty', 'betrayal',
   'type_trade', 'type_war', 'type_empire', 'type_conquest', 'type_scholar', 'type_agrarian',
-  'stance_expand', 'stance_build'
+  'stance_expand', 'stance_build',
+  // 새 개입 아이콘 3종 (역병 퇴치 · 떠돌이 상인단 · 예언)
+  'cure', 'caravan', 'prophecy'
 ];
 for (const n of ICONS) {
   load('icon_' + n, `icons/${n}.png`);

@@ -2296,9 +2296,9 @@ const POWER_ICONS = {
   snow: iconImg('snow', 'pic'),
   storm: iconImg('storm', 'pic'),
   typhoon: iconImg('typhoon', 'pic'),
-  cure: iconImg('plague', 'pic'),      // 임시: 전용 아이콘 전까지 기존 역병 아이콘
-  caravan: iconImg('coin', 'pic'),     // 임시: 전용 아이콘 전까지 기존 교역 아이콘
-  prophecy: iconImg('culture', 'pic'), // 임시: 전용 아이콘 전까지 기존 신탁 아이콘
+  cure: iconImg('cure', 'pic'),
+  caravan: iconImg('caravan', 'pic'),
+  prophecy: iconImg('prophecy', 'pic'),
   patron: iconImg('patron', 'pic'),
   innov: iconImg('innov', 'pic'),
   rivalry: iconImg('rivalry', 'pic'),
