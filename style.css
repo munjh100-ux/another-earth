@@ -1526,3 +1526,6 @@ dialog.history-card, .splash-card { border-radius: 8px; }
 
 .mv-share { align-items: center; }
 .mv-share input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(232, 199, 114, 0.35); background: #0d1624; color: #e9eef6; font: inherit; font-size: 12px; }
+
+.slot-title { margin: 12px 0 4px; font-size: 14px; }
+.slot-list button:disabled { opacity: .4; cursor: default; }
