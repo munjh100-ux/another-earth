@@ -40,14 +40,53 @@ const ARCS = [
   { id: '수호자', rivals: ['예언자', '기사단장'], role: '전설의 수호자', favor: '포교', born: (n, c) => `${n}은(는) 마을의 오래된 나무 아래에서 태어났습니다. 그날 밤 새들이 한꺼번에 울었다고 합니다.`, note: '사람들을 지키는 노래를 불렀습니다.', end: (n, c) => `${n}의 이름은 전설이 되었고, 사람들은 그가 있었던 자리에 돌을 쌓습니다.` },
   { id: '기사단장', rivals: ['정복자', '노예출신장군', '수호자'], role: '기사 단장', favor: '정복', born: (n, c) => `${n}은(는) 성벽 아래 기사 가문에서 태어났습니다. 칼보다 맹세를 먼저 배웠습니다.`, note: '맹세를 어기느니 죽는 쪽을 택했습니다.', end: (n, c) => `${n}의 맹세는 ${c}의 성벽에 새겨졌고, 기사들은 지금도 그 문장을 외웁니다.` },
 ];
-// 영웅 특수효과: 원형의 특기(favor)마다 정해진 주기(10년 틱의 배수)로 영웅이 살아 있는 동안 나라에 작용한다.
-// 정복 계열(진군)은 빈 땅이 있으면 한 칸씩 넓히고, 빈 땅이 없고 가까운 이웃이 있으면 전쟁을 연다.
+// 영웅 특수효과: 원형마다 이름·주기(10년 틱의 배수)·동작이 다른 고유 스킬이 있다.
+// 주기가 지나면 영웅이 살아 있는 동안 나라에 작용한다. 동작은 빈 땅, 식민, 전쟁, 휴전, 동맹, 민심, 연구, 식량, 황금기, 인구를 조합한다.
+const nearNeighbour = (c, host, L) => { let best = null, bd = Infinity; for (const x of L) if (x.id !== host.id && x.alive) { const d = c.gap(host.capital, x.capital); if (d < bd) { bd = d; best = x; } } return bd <= WAR_RANGE ? best : null; };
+const growOne = (c, host) => { const S = c.sim, opts = []; for (const i of host.cells) for (const j of nbs(i)) if (!c.owner[j] && S.elev[j] > 0 && S.temp[j] > -4) opts.push(j); return opts.length ? c.claim(host, opts[Math.floor(c.R() * opts.length)]) : false; };
+const pairKey = (A, B) => [A.id, B.id].sort().join('-');
+const say = (c, h, host, what, text) => c.sim.add('civ', `${h.name}의 ${what}`, text, 2, null, host.capital);
+const truceWith = (c, A, B, years) => { c.pairs = c.pairs || {}; const q = c.pairs[pairKey(A, B)] = c.pairs[pairKey(A, B)] || { wars: 0 }; q.truce = Math.max(q.truce || 0, c.year + years); };
+const allyWith = (c, A, B) => { c.allies = c.allies || {}; if (c.allies[pairKey(A, B)] === undefined) c.allies[pairKey(A, B)] = c.year; c.adjustRel(A, B, 15); };
 const HERO_FX = {
-  정복: { name: '진군', every: 30, text: '30년마다 빈 땅 한 칸을 넓힙니다. 빈 땅이 없고 가까운 이웃이 있으면 싸움을 엽니다.' },
-  원정: { name: '항해', every: 50, text: '50년마다 바다 건너 새 나라를 세울 길을 엽니다.' },
-  개혁: { name: '선정', every: 40, text: '40년마다 민심을 높이고 연구를 앞당깁니다.' },
-  포교: { name: '성세', every: 50, text: '50년마다 나라에 황금기를 불러옵니다.' },
-  상재: { name: '장터', every: 30, text: '30년마다 식량 창고를 채우고 연구를 조금 올립니다.' },
+  정복자: { name: '진군', every: 30, text: '30년마다 빈 땅 한 칸을 넓힙니다. 빈 땅이 없으면 그대로 있습니다.', run(c, h, host) {
+    if (growOne(c, host)) say(c, h, host, '진군', `${host.name}의 국경이 한 칸 넓어졌습니다.`); } },
+  노예출신장군: { name: '해방', every: 40, text: '40년마다 반란의 기운을 씻고 인구가 3% 늘어납니다.', run(c, h, host) {
+    host.unrest = 0; host.stab = Math.min(100, host.stab + 5); host.pop *= 1.03; say(c, h, host, '해방', `${host.name}의 백성이 쇠사슬을 풀고 일터로 돌아왔습니다.`); } },
+  기사단장: { name: '맹세', every: 50, text: '50년마다 가장 가까운 이웃과의 원한을 가라앉힙니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); host.stab = Math.min(100, host.stab + 5); if (B) c.adjustRel(host, B, 10); say(c, h, host, '맹세', B ? `${host.name}과 ${B.name} 사이의 원한이 조금 가라앉았습니다.` : `${host.name}의 기사들이 맹세를 새로 다졌습니다.`); } },
+  궁정황제: { name: '선전포고', every: 40, text: '40년마다 가장 가까운 이웃에게 먼저 싸움을 겁니다. 휴전·동맹 상대는 피합니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); if (!B || c.truced(host, B) || (c.allies && c.allies[pairKey(host, B)] !== undefined)) return;
+    c.battle(host, B); say(c, h, host, '선전포고', `${host.name}이 ${B.name}에게 먼저 싸움을 걸었습니다.`); } },
+  법전편찬자: { name: '법전', every: 50, text: '50년마다 법이 정비되어 민심과 연구가 오릅니다.', run(c, h, host) {
+    host.stab = Math.min(100, host.stab + 8); host.research += 15; say(c, h, host, '법전', `${host.name}의 법이 새로 정비되었습니다.`); } },
+  은둔학자: { name: '서고', every: 40, text: '40년마다 서고의 책이 늘어 연구가 크게 앞당겨집니다.', run(c, h, host) {
+    host.research += 25; say(c, h, host, '서고', `${host.name}의 서고에 새 책이 쌓였습니다.`); } },
+  발명가: { name: '발명', every: 40, text: '40년마다 새 도구가 나와 식량과 연구가 함께 오릅니다.', run(c, h, host) {
+    host.research += 15; host.stock += 10; say(c, h, host, '발명', `${host.name}에 새 도구가 나와 들판이 넓어졌습니다.`); } },
+  봉기지도자: { name: '봉기', every: 40, text: '40년마다 쌓인 불만을 모아 민심을 다시 세웁니다.', run(c, h, host) {
+    host.unrest = 0; host.stab = Math.min(100, host.stab + 12); say(c, h, host, '봉기', `${host.name}의 농민들이 불만을 털고 다시 일어섰습니다.`); } },
+  떠돌이시인: { name: '노래', every: 40, text: '40년마다 노래가 퍼져 작은 황금기를 부릅니다.', run(c, h, host) {
+    host.golden = 6; host.stab = Math.min(100, host.stab + 3); say(c, h, host, '노래', `${host.name}의 거리마다 그의 노래가 울려 퍼졌습니다.`); } },
+  예언자: { name: '신탁', every: 60, text: '60년마다 가장 가까운 이웃과 100년 휴전을 신탁으로 맺습니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); if (!B) return; truceWith(c, host, B, 100); say(c, h, host, '신탁', `${host.name}과 ${B.name}이 신탁에 따라 100년 휴전을 맺었습니다.`); } },
+  수호자: { name: '수호의 노래', every: 50, text: '50년마다 돌림병을 몰아내고 민심을 지킵니다.', run(c, h, host) {
+    host.blight = 0; host.stab = Math.min(100, host.stab + 5); say(c, h, host, '수호의 노래', `${host.name}의 병자들이 노래를 따라 일어섰습니다.`); } },
+  항해가: { name: '항해', every: 50, text: '50년마다 바다 건너 새 나라를 세울 길을 엽니다.', run(c, h, host, L) {
+    if (L.length < MAX_NATIONS) c.colonize(host); } },
+  망명왕자: { name: '귀환', every: 50, text: '50년마다 잃은 땅 한 칸을 되찾아 넓히고, 땅이 없으면 새 나라를 세웁니다.', run(c, h, host, L) {
+    if (growOne(c, host)) return say(c, h, host, '귀환', `${host.name}의 망명 왕자가 잃은 땅 한 칸을 되찾았습니다.`);
+    if (L.length < MAX_NATIONS) c.colonize(host); } },
+  유목칸: { name: '천막 이주', every: 30, text: '30년마다 천막을 옮기듯 빈 땅 두 칸을 넓힙니다.', run(c, h, host) {
+    growOne(c, host); growOne(c, host); say(c, h, host, '천막 이주', `${host.name}의 천막이 새 땅을 따라 움직였습니다.`); } },
+  상인왕자: { name: '시장', every: 30, text: '30년마다 시장이 열려 식량 창고가 찹니다.', run(c, h, host) {
+    host.stock += 30; say(c, h, host, '시장', `${host.name}의 시장에 물건이 넘쳐 납니다.`); } },
+  여왕: { name: '곡식 창고', every: 40, text: '40년마다 곡식 창고를 채우고 민심을 높입니다.', run(c, h, host) {
+    host.stock += 20; host.stab = Math.min(100, host.stab + 5); say(c, h, host, '곡식 창고', `${host.name}의 곡식 창고가 가득 찼습니다.`); } },
+  해적두목: { name: '약탈', every: 30, text: '30년마다 가장 가까운 이웃의 식량을 조금 빼앗아 옵니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); if (!B) return; B.stock = Math.max(0, B.stock - 10); host.stock += 10; c.adjustRel(host, B, -5); say(c, h, host, '약탈', `${host.name}의 배가 ${B.name}의 식량을 실어 왔습니다.`); } },
+  평화사절: { name: '중재', every: 40, text: '40년마다 가까운 이웃과 우호를 맺어 동맹을 세웁니다.', run(c, h, host, L) {
+    const B = nearNeighbour(c, host, L); if (!B) return; allyWith(c, host, B); say(c, h, host, '중재', `${host.name}과 ${B.name}이 우호를 맺었습니다.`); } },
 };
 // 시대별 누적 연구량 (THRESH 설명)
 
@@ -505,7 +544,7 @@ class Civs {
       if (!host) { this.heroDie(h, null); continue; }
       if (this.year >= h.dies) { this.heroDie(h, host); continue; }
       // 특수효과: 특기마다 정해진 주기로 나라에 작용한다 (주기가 지나면 그때부터 다시 센다)
-      const fx = HERO_FX[h.arc && h.arc.favor];
+      const fx = HERO_FX[h.arc && h.arc.id];
       if (fx && this.year - (h.fxAt ?? h.born) >= fx.every) { h.fxAt = this.year; this.heroEffect(h, host, fx, L); }
       if (R() > .08) continue;
       // 행동 고르기: 배운 가중치 × 영웅의 재능에 맞는 보너스
@@ -524,27 +563,7 @@ class Civs {
       w[deed] = Math.min(2.5, Math.max(.5, w[deed] + (ok ? .1 : -.05)));
     }
   }
-  heroEffect(h, host, fx, L) {
-    const S = this.sim, R = () => this.R();
-    if (fx.name === '진군') {
-      // 빈 땅이 있으면 한 칸 넓힌다 (expand와 같은 조건: 바다가 아니고 얼지 않은 곳)
-      const opts = [];
-      for (const i of host.cells) for (const j of nbs(i)) if (!this.owner[j] && S.elev[j] > 0 && S.temp[j] > -4) opts.push(j);
-      if (opts.length) {
-        this.claim(host, opts[Math.floor(R() * opts.length)]);
-        S.add('civ', `${h.name}의 진군`, `${host.name}의 국경이 한 칸 넓어졌습니다.`, 2, null, host.capital);
-        return;
-      }
-      // 빈 땅이 없으면 가까운 이웃과 싸운다 (동맹·휴전 상대는 제외)
-      const B = L.find(x => x.id !== host.id && x.alive && this.gap(host.capital, x.capital) <= WAR_RANGE && !this.truced(host, x) && !(this.allies && this.allies[[host.id, x.id].sort().join('-')] !== undefined));
-      if (B) this.battle(host, B);
-      return;
-    }
-    if (fx.name === '항해') { if (L.length < MAX_NATIONS) this.colonize(host); return; }
-    if (fx.name === '선정') { host.stab = Math.min(100, host.stab + 5); host.research += 10; S.add('civ', `${h.name}의 선정`, `${host.name}의 백성이 살림이 조금 나아졌다고 말합니다.`, 2, null, host.capital); return; }
-    if (fx.name === '성세') { host.golden = 8; S.add('civ', `${h.name}의 성세`, `${host.name}에 황금기가 찾아왔습니다.`, 2, null, host.capital); return; }
-    if (fx.name === '장터') { host.stock += 20; host.research += 5; S.add('civ', `${h.name}의 장터`, `${host.name}의 시장에 곡식이 가득 찼습니다.`, 2, null, host.capital); }
-  }
+  heroEffect(h, host, fx, L) { fx.run(this, h, host, L); }
   doDeed(deed, h, host, L) {
     const S = this.sim, R = () => this.R();
     if (deed === '정복') {
