@@ -458,14 +458,6 @@ function drawCapital(x, y, cw, c, placed) {
   mx.imageSmoothingEnabled = !!pngCity;
   if (pngCity) mx.imageSmoothingQuality = 'high';
   mx.drawImage(sp, Math.round(x - sw / 2), Math.round(y - sh * 0.5), sw, sh);  // 도시 이미지 중심을 칸 중앙에 맞춘다
-  // 국가 고유 문장 깃발 (확대 시 선명하게 표시)
-  if (vz >= 1.25) {
-    const crest = getNationCrest(c);
-    const fh = Math.max(12, Math.round(cw * 0.62)), fw = Math.round(fh * crest.width / crest.height);
-    mx.globalAlpha = Math.min(1, (vz - 1.2) / 0.35);
-    mx.drawImage(crest, Math.round(x - sw / 2 - fw * 0.85), Math.round(y - sh * 0.7), fw, fh);
-    mx.globalAlpha = 1;
-  }
   mx.restore();
   // 귀여운 상태 말풍선 (확대 배율에서 선명하게 표시)
   if (vz >= 1.35) drawStatusBubble(x, y, cw, c);
@@ -481,24 +473,30 @@ function drawCapital(x, y, cw, c, placed) {
     mx.textAlign = 'center'; mx.textBaseline = 'top';
     let ly = y + cw * 0.62;
     const tw = mx.measureText(c.name).width, h = fs + 4;
-    let box = [x - tw / 2 - 4, ly, tw + 8, h];
+    const cr = window.Sprites && Sprites.crest ? Sprites.crest(c.id) : null, pad = cr ? h : 0;
+    let box = [x - (tw + 8 + pad) / 2, ly, tw + 8 + pad, h];
     const hit = b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3];
     if (placed) {
       for (let k = 0; k < 10 && placed.some(hit); k++) { ly += h + 2; box = [box[0], ly, box[2], h]; }
       placed.push(box);
     }
+    if (cr) {  // 나라 문장: 글자 뒤에 어두운 바탕을 깔아 지형 위에서도 보이게 한다
+      mx.fillStyle = 'rgba(14, 18, 28, 0.6)'; mx.fillRect(box[0], ly, box[2], box[3]);
+      mx.drawImage(cr, box[0] + 2, ly + 1, h - 2, h - 2);
+    }
     mx.lineJoin = 'round';
     mx.lineWidth = Math.max(2.6, 3.2 * dpr / vz);
     mx.strokeStyle = 'rgba(14, 18, 28, 0.82)';
-    mx.strokeText(c.name, x, ly);
+    mx.strokeText(c.name, x + pad / 2, ly);
     mx.fillStyle = c.id === nationSel ? '#fff8dc' : '#f4e4b8';
-    mx.fillText(c.name, x, ly);
+    mx.fillText(c.name, x + pad / 2, ly);
     mx.restore();
   } else {
     const fs = (vz < 2 ? 9.5 : 8.5) * dpr / vz;
     mx.font = `bold ${fs}px "Noto Sans KR", "Malgun Gothic", sans-serif`;
     const tw = mx.measureText(c.name).width, h = fs + 5;
-    let ly = y + cw * (vz >= 1.45 ? 0.92 : 0.72), box = [x - tw / 2 - 5, ly, tw + 10, h];
+    const cr = window.Sprites && Sprites.crest ? Sprites.crest(c.id) : null, pad = cr ? h : 0;
+    let ly = y + cw * (vz >= 1.45 ? 0.92 : 0.72), box = [x - (tw + 10 + pad) / 2, ly, tw + 10 + pad, h];
     const hit = b => box[0] < b[0] + b[2] && b[0] < box[0] + box[2] && box[1] < b[1] + b[3] && b[1] < box[1] + box[3];
     if (placed) {
       for (let k = 0; k < 12 && placed.some(hit); k++) { ly += h + 2; box = [box[0], ly, box[2], h]; }
@@ -510,8 +508,9 @@ function drawCapital(x, y, cw, c, placed) {
     mx.lineWidth = Math.max(1, 1.15 * dpr / vz);
     mx.fillRect(box[0], ly, box[2], box[3]);
     mx.strokeRect(box[0], ly, box[2], box[3]);
+    if (cr) mx.drawImage(cr, box[0] + 2, ly + 1, h - 2, h - 2);  // 나라 문장
     mx.fillStyle = '#f7e6b7'; mx.textAlign = 'center'; mx.textBaseline = 'top';
-    mx.fillText(c.name, x, ly + 2);
+    mx.fillText(c.name, x + pad / 2, ly + 2);
     mx.restore();
   }
   mx.textAlign = 'start'; mx.textBaseline = 'alphabetic';

@@ -88,6 +88,7 @@ window.Sprites = {
   wonder: n => cache['wonder_' + n] || null,
   icon: n => cache['icon_' + n] || null,
   iconUrl: n => resolveUrl(`icons/${n}.png`),
+  crest: id => cache['crest_' + CREST_IDS[Math.abs(id | 0) % CREST_IDS.length]] || null,
   crestUrl: id => resolveUrl(`crests/crest_${CREST_IDS[Math.abs(id | 0) % CREST_IDS.length]}.png`),
   portraitUrl: arcId => PORTRAITS[arcId] ? resolveUrl(`heroes/hero_${PORTRAITS[arcId]}.png`) : null,
   ready: () => loaded >= total,
