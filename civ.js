@@ -167,12 +167,14 @@ const warMul = c => c.type === 'war' ? 3 : c.type === 'conquest' ? 1.5 : c.type 
 const milMul = c => c.type === 'war' ? 1.3 : c.type === 'conquest' ? 1.15 : 1;  // 유형별 싸움 힘
 // 노선(stance): 50년마다 나라가 상황을 보고 고른다. 노선은 싸움·교역·확장·건설의 확률을 조금씩 바꾼다.
 const STANCE = {
-  war: { label: '전쟁', text: '주변의 적과 맞설 준비를 마쳤습니다.' },
-  peace: { label: '평화', text: '싸움을 멈추고 백성을 돌보기로 했습니다.' },
-  trade: { label: '교역', text: '길과 시장을 넓혀 이웃과 손잡기로 했습니다.' },
-  expand: { label: '확장', text: '더 넓은 땅을 찾아 나섰습니다.' },
-  build: { label: '건설', text: '도시와 학문에 힘을 쏟기로 했습니다.' },
+  war: { label: '전쟁', alts: ['주변의 적과 맞설 준비를 마쳤습니다.', '칼을 갈고 국경의 병사를 늘렸습니다.', '이웃이 먼저 움직이기 전에 싸울 채비를 했습니다.'] },
+  peace: { label: '평화', alts: ['싸움을 멈추고 백성을 돌보기로 했습니다.', '사신을 보내 화해의 뜻을 전했습니다.', '군대를 물리고 밭으로 사람들을 돌려보냈습니다.'] },
+  trade: { label: '교역', alts: ['길과 시장을 넓혀 이웃과 손잡기로 했습니다.', '장터를 열고 이웃의 상인을 맞이했습니다.', '물자를 실은 수레가 국경을 넘나들기 시작했습니다.'] },
+  expand: { label: '확장', alts: ['더 넓은 땅을 찾아 나섰습니다.', '개척자들이 새 땅의 이름을 짓기 시작했습니다.', '마을 사람들이 짐을 싸서 빈 들판을 향해 떠났습니다.'] },
+  build: { label: '건설', alts: ['도시와 학문에 힘을 쏟기로 했습니다.', '성벽을 다시 쌓고 학당의 문을 넓혔습니다.', '석공과 서기들이 새 건물의 설계를 펼쳤습니다.'] },
 };
+// 같은 사건도 매번 같은 문장이 나오지 않도록, 연도와 자리로 문장을 고른다. 난수를 쓰지 않으므로 판의 흐름은 그대로다.
+const pickOf = (arr, n) => arr[Math.abs(n | 0) % arr.length];
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
 const WAR_RANGE = 14;  // 수도 사이 거리가 이 안이면 국경이 맞닿지 않아도 전쟁을 할 수 있다
@@ -329,11 +331,24 @@ class Civs {
       if (c.omen && c.omen.until >= this.year) sc[c.omen.stance] += 2.5;  // 예언을 받은 나라는 그 노선으로 기운다
       let best = c.stance || 'build', bv = -Infinity;
       for (const k of Object.keys(sc)) { const v = sc[k] + R() * .4; if (v > bv) { bv = v; best = k; } }
+      // 신탁의 결과: 예언이 내려진 뒤 처음 노선을 정할 때, 신탁대로 갔는지 아닌지를 알려 준다
+      if (c.omen && c.omen.until >= this.year && !c.omen.done) {
+        c.omen.done = true;
+        const hit = best === c.omen.stance;
+        S.add('civ', hit ? `${c.name}, 신탁대로 ${STANCE[best].label} 노선을 택했습니다` : `${c.name}, 신탁과 달리 ${STANCE[best].label} 노선을 택했습니다`,
+          hit ? '신탁이 맞았습니다. 백성은 예언이 이뤄졌다고 말합니다.' : '신탁은 힘을 쓰지 못했습니다. 민심보다 나라의 사정이 더 셌습니다.', 2, null, c.capital);
+      }
       if (best !== c.stance) {
         const old = c.stance; c.stance = best;
-        if (old && c.pop >= 80) S.add('civ', `${c.name}이(가) ${STANCE[best].label} 노선을 택했습니다`, STANCE[best].text, 2, null, c.capital);
+        if (old && c.pop >= 80) S.add('civ', `${c.name}이(가) ${STANCE[best].label} 노선을 택했습니다`, pickOf(STANCE[best].alts, this.year + c.id), 2, null, c.capital);
       }
     }
+  }
+  // 후원이 끝나면, 후원 기간에 영웅이 무엇을 했는지 정리해 연대기에 남긴다
+  patronEnd(h, host) {
+    const d = h.patronDeeds || [], fav = h.arc && h.arc.favor, n = fav ? d.filter(x => x === fav).length : 0;
+    h.patronDeeds = [];
+    this.sim.add('civ', `${h.name}의 후원이 끝났습니다`, `후원을 받은 3번의 행동 가운데 '${fav || '재능'}' 행동을 ${n}번 골랐습니다 (${d.join(', ')}).`, 2, null, host ? host.capital : null);
   }
   grow(c) {
     const S = this.sim;
@@ -537,7 +552,7 @@ class Civs {
     l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
     for (const i of taken) { this.owner[i] = w.id; w.cells.push(i); }
     l.cells = l.cells.filter(i => this.owner[i] === l.id);
-    this.sim.add('civ', `${w.name}과 ${l.name}의 전쟁`, `${w.name}이(가) 이겨 국경 ${taken.length}곳을 차지했습니다. ${l.name}의 인구가 크게 줄었습니다.`, 3, null, taken[0] ?? w.capital);
+    this.sim.add('civ', `${w.name}과 ${l.name}의 전쟁`, pickOf([`${w.name}이(가) 이겨 국경 ${taken.length}곳을 차지했습니다. ${l.name}의 인구가 크게 줄었습니다.`, `${l.name}의 깃발이 ${taken.length}곳의 국경에서 내려갔습니다. ${w.name}이(가) 그 땅을 가졌습니다.`, `${w.name}의 병사들이 국경을 넘어 ${taken.length}개의 마을을 빼앗았습니다. ${l.name}은(는) 전열을 잃었습니다.`], this.year + w.id), 3, null, taken[0] ?? w.capital);
     this.sim.log[this.sim.log.length - 1].fx = 'war'; this.sim.log[this.sim.log.length - 1].level = 2;
     // 두 나라의 영웅이 서로 맞수라면, 그 싸움이 맞수의 일로도 남는다
     const HS = this.heroes || [], ha = HS.find(h => h.alive && h.nation === A.id && h.rival != null && HS.some(f => f.id === h.rival && f.alive && f.nation === B.id));
@@ -594,7 +609,7 @@ class Civs {
       const fav = h.arc && h.arc.favor; const score = keys.map(k => this.heroW[k] * bonus[k] * (k === fav ? 1.3 : 1) * (h.patron > 0 && k === fav ? 1.8 : 1) * (.5 + R()));
       const deed = keys[score.indexOf(Math.max(...score))];
       const ok = this.doDeed(deed, h, host, L);
-      if (h.patron > 0) h.patron--;
+      if (h.patron > 0) { h.patron--; (h.patronDeeds = h.patronDeeds || []).push(deed); if (h.patron === 0) this.patronEnd(h, host); }
       h.deeds++;
       // 학습: 성과가 있으면 그 행동을 조금 더 고르고, 없으면 덜 고른다. 가중치는 1로 천천히 되돌아가며 한쪽으로 쏠리지 않게 한다.
       const w = this.heroW;
@@ -929,10 +944,10 @@ class Civs {
     const near = r => this.list.filter(c => c.alive && c.cells.some(i => cellDist(i, cell) < r));
     const fx = (dT, dM, r, span) => this.fx.push({ kind, cell, r, dT, dM, until: y + span });
     const R = S.constructor.POWERS[kind].range;  // 개입 범위는 sim.js의 Sim.POWERS 한 곳에서만 정한다
-    if (kind === 'rain') { fx(0, .3, R, 30); for (const c of near(R)) c.blight = 0; S.add('civ', '비가 내렸습니다', '메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', 2, null, cell); }
+    if (kind === 'rain') { fx(0, .3, R, 30); const dry = near(R).filter(c => c.blight > 0).length; for (const c of near(R)) c.blight = 0; S.add('civ', '비가 내렸습니다', (dry ? `${dry}개 나라의 병든 땅이 회복했습니다. ` : '') + pickOf(['메마른 땅이 촉촉해졌습니다. 가뭄이 가셨습니다.', '마른 우물에 물이 차올랐습니다. 밭의 싹이 살아났습니다.', '오랜 가뭄 끝에 단비가 내려 곡식이 고개를 들었습니다.'], y + cell), 2, null, cell); }
     else if (kind === 'snow') { fx(-10, .1, R, 40); S.add('civ', '눈이 내렸습니다', '쌓인 눈에 농사가 어려워졌습니다.', 2, null, cell); }
     else if (kind === 'storm') { let hit = 0; for (const c of near(R)) { const k = Math.floor(c.pop * .08); c.pop -= k; hit += k; } fx(0, .2, R, 2); S.add('civ', '뇌우가 마을을 때렸습니다', `번개와 강풍에 주민 ${hit}명이 다쳤습니다.`, 3, null, cell); }
-    else if (kind === 'typhoon') { for (const c of near(R)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, R, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', '바닷가 마을의 집과 밭이 쓸려 나갔습니다.', 3, null, cell); }
+    else if (kind === 'typhoon') { const hitN = near(R).length; for (const c of near(R)) { c.pop *= .88; c.stock = 0; c.blight = 3; } fx(0, .35, R, 20); S.add('civ', '태풍이 해안을 덮쳤습니다', (hitN ? `${hitN}개 나라의 인구가 12% 줄고 식량이 바닥났습니다. ` : '') + pickOf(['바닷가 마을의 집과 밭이 쓸려 나갔습니다.', '파도가 항구를 삼키고 배들이 뭍으로 밀려 올라갔습니다.', '바람에 지붕이 날아가고 창고의 곡식이 물에 잠겼습니다.'], y + cell), 3, null, cell); }
     else if (kind === 'innovate') {
       const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return false;
       host.research += 60; S.add('civ', `${host.name}에 혁신의 바람이 불었습니다`, '학자와 장인이 새 기술을 앞당겨 찾아냅니다. 연구가 크게 앞섰습니다.', 3, null, host.capital);
@@ -947,8 +962,8 @@ class Civs {
     }
     else if (kind === 'patron') {
       const h = this.patronTarget(cell); if (!h) return false;
-      h.patron = 3; const host = this.list.find(c => c.id === h.nation);
-      S.add('civ', `${h.name}에게 백성의 후원이 쏟아졌습니다`, `${host ? host.name : '그의 나라'} 사람들이 그의 뜻을 따르기로 했습니다. 다음 행동이 더 잘 이뤄질 것입니다.`, 3, null, host ? host.capital : cell);
+      h.patron = 3; h.patronDeeds = []; const host = this.list.find(c => c.id === h.nation), fav = h.arc && h.arc.favor;
+      S.add('civ', `${h.name}에게 백성의 후원이 쏟아졌습니다`, `${host ? host.name : '그의 나라'} 사람들이 그의 뜻을 따릅니다. 앞으로 3번의 행동 동안 '${fav || '재능'}' 행동을 더 자주 고르고, 싸움에서도 힘을 얻습니다.`, 3, null, host ? host.capital : cell);
       return true;
     }
     else if (kind === 'cure') {
@@ -968,7 +983,8 @@ class Civs {
       const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return false;
       const hostile = this.list.some(o => o !== host && o.alive && this.relOf(host, o) < -20 && this.border(host, o.id).length);
       host.omen = { stance: hostile ? 'war' : 'peace', until: y + 50 };  // 다음 노선 결정(50년마다)에 가산점을 준다
-      S.add('civ', `${host.name}의 앞날에 신탁이 내렸습니다`, hostile ? '"이웃과 칼을 맞대는 날이 오리라." 백성은 그 말을 듣고 칼을 갈았습니다.' : '"이웃과 손을 잡을 날이 오리라." 백성은 그 말을 믿고 장터로 나섰습니다.', 3, null, host.capital);
+      const want = hostile ? '전쟁' : '평화';
+      S.add('civ', `${host.name}의 앞날에 신탁이 내렸습니다`, (hostile ? '"이웃과 칼을 맞대는 날이 오리라." 백성은 그 말을 듣고 칼을 갈았습니다.' : '"이웃과 손을 잡을 날이 오리라." 백성은 그 말을 믿고 장터로 나섰습니다.') + ` 50년 안에 노선을 정할 때 '${want}' 쪽으로 기웁니다.`, 3, null, host.capital);
     }
     else return false;
     S.log[S.log.length - 1].fx = { rain: 'rain', snow: 'snow', storm: 'storm', typhoon: 'typhoon', cure: 'rain', caravan: 'innov', prophecy: 'patron' }[kind];
