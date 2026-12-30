@@ -2312,7 +2312,7 @@ function renderControls() {
   const C = sim.civ, alive = C ? (C.heroes || []).filter(h => h.alive && C.list.some(c => c.id === h.nation && c.alive)) : [];
   const noHero = !alive.length, noPair = !alive.some(a => alive.some(b => b.nation !== a.nation && a.rival == null && b.rival == null));
   const why = { patron: noHero ? '살아 있는 영웅이 없습니다' : '', rivalry: noHero ? '살아 있는 영웅이 없습니다' : noPair ? '서로 다른 나라에 맞설 영웅이 없습니다' : '' };
-  for (const b of $('powers').querySelectorAll('[data-p]')) { const p = Sim.POWERS[b.dataset.p]; b.style.display = (p.civ && !sim.civ) || (p.evo && sim.civ) ? 'none' : ''; const blocked = why[b.dataset.p] || ''; b.disabled = sim.energy < p.cost || sim.over || !!blocked; b.title = blocked; b.classList.toggle('on', aim === b.dataset.p); }
+  for (const b of $('powers').querySelectorAll('[data-p]')) { const p = Sim.POWERS[b.dataset.p]; b.style.display = (p.civ && !sim.civ) || (p.evo && sim.civ) ? 'none' : ''; const blocked = why[b.dataset.p] || ''; b.disabled = sim.energy < p.cost || sim.over || !!blocked; b.title = blocked || p.desc || ''; /* 막힌 이유가 있으면 그것을, 없으면 효과 설명을 보여 준다 */ b.classList.toggle('on', aim === b.dataset.p); }
   $('en').textContent = `개입력 ${Math.floor(sim.energy)} / 100`; $('enbar').style.width = sim.energy + '%'; $('enbar').closest('.energy').classList.toggle('high', sim.energy >= 80); map.classList.toggle('aim', !!aim);
 }
 function setView(v) {
