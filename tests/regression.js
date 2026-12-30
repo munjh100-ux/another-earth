@@ -21,7 +21,7 @@ function fresh(seed, steps = 0) {
 }
 
 test('모든 지역 개입에 범위(range)가 있고 0보다 크다', () => {
-  for (const k of ['rain', 'snow', 'storm', 'typhoon', 'warmLocal', 'coolLocal']) {
+  for (const k of ['rain', 'snow', 'storm', 'typhoon']) {
     const p = Sim.POWERS[k];
     assert(p && typeof p.range === 'number' && p.range > 0, k + ' range');
   }
@@ -39,13 +39,13 @@ test('비 개입은 POWERS.rain.range와 같은 반경의 효과를 남긴다', 
   assert.strictEqual(f.cell, cell);
 });
 
-test('태풍·국지 가열의 효과 반경도 POWERS 값과 같다', () => {
+test('태풍의 효과 반경도 POWERS 값과 같다', () => {
   const s = fresh(8, 40);
   s.energy = 100;
   const cell = landCell(s);
   s.intervene('typhoon', cell);
-  s.energy = 100; s.intervene('warmLocal', cell);
-  const ts = s.civ.fx.filter(f => f.kind === 'typhoon' || f.kind === 'warmLocal');
+  s.energy = 100; s.intervene('typhoon', cell);
+  const ts = s.civ.fx.filter(f => f.kind === 'typhoon');
   assert(ts.length >= 2);
   for (const f of ts) assert.strictEqual(f.r, Sim.POWERS[f.kind].range, f.kind);
 });

@@ -2296,8 +2296,6 @@ const POWER_ICONS = {
   snow: iconImg('snow', 'pic'),
   storm: iconImg('storm', 'pic'),
   typhoon: iconImg('typhoon', 'pic'),
-  heat: iconImg('heat', 'pic'),
-  cold: iconImg('cold', 'pic'),
   patron: iconImg('patron', 'pic'),
   innov: iconImg('innov', 'pic'),
   rivalry: iconImg('rivalry', 'pic'),
