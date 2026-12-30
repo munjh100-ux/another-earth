@@ -2881,11 +2881,29 @@ function mvAdd() {
   const r = runRecord(); r.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   if (!mvStore([r, ...mvList()].slice(0, 60))) alert('브라우저 저장 공간이 부족합니다. 남긴 판을 몇 개 지운 뒤 다시 해 보세요.');
 }
+// 공유 코드: 판을 코드로 바꿔 복사하거나, 받은 코드로 바로 다시 본다 (#r= 링크도 같은 방식으로 연다)
+let flashTimer;
+function flash(text) { const t = $('toast'); if (!t) return; t.textContent = text; t.classList.add('show'); clearTimeout(flashTimer); flashTimer = setTimeout(() => t.classList.remove('show'), 2800); }
+async function copyShareCode(r) {
+  let code = '';
+  try { code = await Share.encode(r); } catch (e) { return alert('공유 코드를 만들지 못했습니다.'); }
+  try { await navigator.clipboard.writeText(code); flash('공유 코드를 복사했습니다'); }
+  catch (e) { prompt('아래 코드를 복사해 주세요', code); }
+}
+async function loadShared(text) {
+  let res;
+  try { res = await Share.decode(text); } catch (e) { return alert('공유 코드를 읽을 수 없습니다: ' + e.message); }
+  if (!validRecord(res.record)) return alert('이 코드의 기록이 맞지 않습니다.');
+  const d = $('multi'); if (d && d.open) d.close();
+  if (!res.sameBuild) flash('게임 버전이 달라 결과가 다를 수 있습니다');
+  startReplay(res.record, '공유된 판');
+}
 function mvOpen() {
   const d = $('multi'), list = mvList();
   d.innerHTML = `<h2>멀티버스</h2><p class="mv-note">남긴 판은 시드와 개입 기록만 담아 수 KB입니다. "다시 보기"는 같은 시드에 같은 개입을 같은 연도에 되풀이합니다.</p>` +
-    (list.length ? `<ul class="mv-list">${list.map(r => `<li><div><b>${esc(r.title)}</b><small>시드 ${esc(r.seed)} · 개입 ${r.actions.length}회 · ${esc(new Date(r.savedAt).toLocaleString('ko-KR'))}</small></div><span><button data-mv="play" data-id="${esc(r.id)}" class="go">다시 보기</button> <button data-mv="del" data-id="${esc(r.id)}">삭제</button></span></li>`).join('')}</ul>` : '<p>아직 남긴 판이 없습니다. "멀티버스 남기기"로 지금 판을 남겨 보세요.</p>') +
+    (list.length ? `<ul class="mv-list">${list.map(r => `<li><div><b>${esc(r.title)}</b><small>시드 ${esc(r.seed)} · 개입 ${r.actions.length}회 · ${esc(new Date(r.savedAt).toLocaleString('ko-KR'))}</small></div><span><button data-mv="play" data-id="${esc(r.id)}" class="go">다시 보기</button> <button data-mv="code" data-id="${esc(r.id)}">코드 복사</button> <button data-mv="del" data-id="${esc(r.id)}">삭제</button></span></li>`).join('')}</ul>` : '<p>아직 남긴 판이 없습니다. "멀티버스 남기기"로 지금 판을 남겨 보세요.</p>') +
     `<div class="mv-tools"><button data-mv="addmem">역사로 남기기</button><button data-mv="savefile">현재까지 진행 저장</button><button data-mv="openfile">저장 불러오기</button></div>` +
+    `<div class="mv-tools mv-share"><input id="sharecode" type="text" placeholder="세기:로 시작하는 공유 코드" autocomplete="off" spellcheck="false"><button data-mv="pastecode">코드로 불러오기</button></div>` +
     `<div class="btns"><button data-mv="close" class="btn-gold">닫기</button></div>`;
   if (!d.open) d.showModal();
 }
@@ -2895,7 +2913,9 @@ $('multi').onclick = e => {
   if (k === 'addmem') { mvAdd(); return mvOpen(); }
   if (k === 'savefile') return saveFile();
   if (k === 'openfile') return $('loadfile').click();
+  if (k === 'pastecode') return loadShared(($('sharecode') || {}).value || '');
   const list = mvList(), r = list.find(x => x.id === b.dataset.id); if (!r) return;
+  if (k === 'code') return copyShareCode(r);
   if (k === 'play') { d.close(); if (validRecord(r)) startReplay(r, r.title); }
   if (k === 'del' && confirm(`"${r.title}"을(를) 멀티버스에서 지울까요?`)) { mvStore(list.filter(x => x.id !== r.id)); mvOpen(); }
 };
@@ -3029,4 +3049,11 @@ window.__game = { get sim() { return sim; }, setSpeed, drawMap, drawCharts, rend
   }
   if (hc && hd) hc.onclick = () => hd.close();
 })();
+
+// 공유 코드로 열기: 주소에 #r=세기:... 가 있으면 그 판을 바로 다시 본다
+if (location.hash.startsWith('#r=')) {
+  const code = location.hash.slice(3);  // 브라우저가 퍼센트 인코딩할 수 있어 Share.decode에서 풀어 준다
+  history.replaceState(null, '', location.pathname + location.search);
+  loadShared(code);
+}
 })();

@@ -451,11 +451,11 @@ class Civs {
   }
   // 말풍선: 상황에 맞는 대사를 고른다. 난수를 쓰지 않고 연도와 나라로 고르므로 판의 흐름은 그대로다.
   // 같은 나라는 30년에 한 번만 말하고, 같은 상황의 대사는 한 바퀴 돌 때까지 되풀이하지 않는다.
-  speak(c, sit) {
+  speak(c, sit, force) {
     const all = (typeof window !== 'undefined' && window.BUBBLE_LINES) || {}, arr = all[sit];
     if (!c || !arr || !arr.length) return;
     // 세상 전체: 마지막으로 말한 해에서 10년이 지나야 다음 말을 한다. 사건이 겹쳐도 한 번에 한 마디만 뜬다.
-    if (this.speechYear != null && this.year - this.speechYear < 10) return;
+    if (!force && this.speechYear != null && this.year - this.speechYear < 10) return;
     this.speechYear = this.year;
     if (c.spokeAt != null && this.year - c.spokeAt < 30 && sit !== '15' && sit !== '9b') return;
     c.lastSit = c.lastSit || {};
@@ -474,6 +474,13 @@ class Civs {
     this.speech = this.speech || []; this.speechSeq = (this.speechSeq || 0) + 1;
     this.speech.push({ id: this.speechSeq, sit, text, cell: c.capital, nation: c.name, year: this.year });
     if (this.speech.length > 20) this.speech.shift();
+  }
+  // 플레이어가 나라에 개입하면 그 나라가 반응한다. 전역 10년 제한은 예외지만 나라별 쿨다운은 그대로 둔다. 난수를 쓰지 않는다.
+  reactTo(kind, cell) {
+    const sit = { innovate: '16a', patron: '16a', cure: '16a', caravan: '16a', storm: '16b', typhoon: '16b', rivalry: '16b', prophecy: '16c' }[kind];
+    if (!sit) return;
+    const host = this.list.find(c => c.id === this.owner[cell] && c.alive);
+    if (host) this.speak(host, sit, true);
   }
   // 지금 상황을 보고 말할 나라를 고른다 (10년마다)
   speechTick() {
