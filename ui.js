@@ -6,8 +6,8 @@ const $ = id => document.getElementById(id);
 // 외부 그림 자산을 쓰지 않는다. 모든 그림은 코드로 그리고, 자산 요청은 '그림 없음'을 돌려준다.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
-const SPEEDS = [[0, '멈춤'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
-const YEAR_SPEEDS = [1, 5, 10];  // 연도 속도: 문명 단계에서 초당 1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
+const SPEEDS = [[0, '멈춤'], [0.25, '느리게 (4초에 1년)'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
+const YEAR_SPEEDS = [0.25, 1, 5, 10];  // 연도 속도: 문명 단계에서 초당 0.25·1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
 let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'art', tab = 'log', aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 
 // 문명 단계는 기원전·서기 연도로 표시한다
@@ -2672,7 +2672,11 @@ let animAt = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
   if (speed && !sim.over && !$('end').open) {
-    const slow = now < slowUntil, v = slow ? Math.min(speed, 4) : speed; acc = Math.min(acc + v * dt, slow ? 2 : 400); const t0 = performance.now();
+    const slow = now < slowUntil;
+    // 선사 시대(나라가 없을 때)는 느린 속도도 최소 초당 1단계로 흐른다 (0.25는 연도 단위 속도)
+    let v = slow ? Math.min(speed, 4) : speed;
+    if (!(yearMode && sim.civ)) v = Math.max(v, 1);
+    acc = Math.min(acc + v * dt, slow ? 2 : 400); const t0 = performance.now();
     while (acc >= 1 && performance.now() - t0 < 26) {
       if (yearMode && sim.civ) sim.civ.stepYear(); else sim.step();
       acc--; dirty = true; pumpLog();
