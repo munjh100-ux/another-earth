@@ -2894,15 +2894,22 @@ function startScenario(id) {
 }
 // 판정: 남은 나라가 하나면 통일, 둘 이상이면 분열. 개입 횟수로 등급을 매긴다
 function scenarioHtml() {
-  if (!sim || !sim.scenario || !sim.civ || !sim.geo) return '';
-  const c = sim.civ, keys = new Set();
-  for (const i of sim.geo.region) { const id = c.owner[i]; if (!id) continue; const n = c.list.find(x => x.id === id); keys.add(n && n.scenarioKey ? n.scenarioKey : 'other'); }
-  const names = { shu: '촉한', wu: '동오', wei: '위' };
+  if (!sim || !sim.scenario || !sim.civ || !sim.geo) return "";
+  const c = sim.civ, keys = new Set(), cnt = { shu: 0, wu: 0, wei: 0, other: 0 };
+  for (const i of sim.geo.region) { const id = c.owner[i]; if (!id) continue; const n = c.list.find(x => x.id === id); const k = n && n.scenarioKey ? n.scenarioKey : "other"; keys.add(k); cnt[k]++; }
+  const names = { shu: "촉한", wu: "동오", wei: "위", other: "새 나라" };
   let verdict;
-  if (keys.size === 1) { const k = [...keys][0]; verdict = k === 'wei' ? '위(뒤의 진)가 천하를 통일했습니다. 역사와 같습니다.' : k === 'other' ? '새로 일어난 나라가 천하를 차지했습니다. 역사와 달라졌습니다.' : `${names[k]}이(가) 천하를 통일했습니다. 역사가 바뀌었습니다.`; }
-  else verdict = '삼국이 나뉜 채 278년을 맞았습니다. 역사와 달라졌습니다.';
-  const n = sim.record.length, grade = n <= 1 ? '최소 개입' : n <= 4 ? '적당한 개입' : '많은 개입';
-  return `<p><b>${esc(sim.scenario.title)}</b> · ${verdict}</p><p>개입 ${n}회 (${grade})</p>`;
+  if (keys.size === 1) { const k = [...keys][0]; verdict = k === "wei" ? "위(뒤의 진)가 천하를 통일했습니다." : k === "other" ? "새로 일어난 나라가 천하를 차지했습니다." : `${names[k]}이(가) 천하를 통일했습니다.`; }
+  else verdict = "삼국이 나뉜 채 278년을 맞았습니다.";
+  const hist = sim.scenario.history;
+  const same = !!hist && keys.size === 1 && [...keys][0] === hist.outcome;
+  const n = sim.record.length, grade = n <= 1 ? "최소 개입" : n <= 4 ? "적당한 개입" : "많은 개입";
+  const land = ["shu", "wu", "wei", "other"].filter(k => cnt[k]).map(k => `${names[k]} ${cnt[k]}칸`).join(" · ") || "땅 없음";
+  const cell = "padding:6px 8px;border-top:1px solid rgba(255,255,255,.12);vertical-align:top";
+  return `<p><b>${esc(sim.scenario.title)}</b> · ${same ? "역사와 일치" : "역사와 다름"} · 개입 ${n}회 (${grade})</p>` +
+    `<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="${cell};text-align:left;width:22%"></th><th style="${cell};text-align:left">역사</th><th style="${cell};text-align:left">내 판</th></tr>` +
+    `<tr><td style="${cell}">결말</td><td style="${cell}">${esc(hist ? hist.text : "")}</td><td style="${cell}">${esc(verdict)}</td></tr>` +
+    `<tr><td style="${cell}">278년 땅</td><td style="${cell}">위 통일 (대략)</td><td style="${cell}">${esc(land)}</td></tr></table>`;
 }
 function saveFile() {
   const r = runRecord(), blob = new Blob([JSON.stringify(r)], { type: 'application/json' }), a = document.createElement('a');
