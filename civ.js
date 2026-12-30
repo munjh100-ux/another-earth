@@ -260,6 +260,7 @@ class Civs {
     for (const c of this.list) if (c.alive) this.events(c);
     for (const c of this.list) if (c.alive) this.history(c);
     this.intl();
+    this.plotTick();
     this.heroTick();
     // 나라마다 인구를 100년에 한 번 기록한다 (문명 탭의 인구 그래프)
     if (this.year % 100 === 0) for (const c of this.list) if (c.alive) { (c.hist = c.hist || []).push(Math.round(c.pop)); (c.histY = c.histY || []).push(this.year); if (c.hist.length > 150) { c.hist.shift(); c.histY.shift(); } }
@@ -389,9 +390,9 @@ class Civs {
     // 식민: 인구 150 이상이고 식량 여유가 있으면 1.5% 확률로 일어난다 (나라 수 상한은 없다)
     const emp = c.type === 'empire' || c.type === 'conquest';
     if (c.pop > 150 && c.stock > c.pop * .12 && r > 1 - .015 * (c.type === 'empire' ? 2 : 1) && this.room()) return this.colonize(c);
-    if (c.stab > 55 && this.R() < .01 * (emp ? 3 : 1)) {
+    if (c.stab > 55 && this.R() < .0015 * (emp ? 3 : 1)) {
       const B = this.list.find(x => x !== c && x.alive && x.pop < c.pop * (emp ? .45 : .25) && this.border(c, x.id).length);
-      if (B) this.absorb(c, B);
+      if (B) { if (this.R() < .35) this.absorb(c, B); else this.resist(c, B); }  // 절반은 병합에 응하고, 나머지는 항전한다
     }
   }
   secede(c) {
@@ -418,6 +419,14 @@ class Civs {
     c.pop += B.pop * .7; B.cells = [];
     this.collapse(B, `${c.name}에 병합되었습니다`);
     this.sim.add('civ', `${c.name}이(가) ${B.name}을(를) 병합했습니다`, '약한 이웃의 땅과 백성을 받아들였습니다.', 3, null, c.capital);
+  }
+  // 항전: 병합을 거부한 작은 나라는 싸운다. 땅이 한 칸까지 줄어도 버티다 무너지면 '끝까지 항전'으로 남는다.
+  resist(c, B) {
+    this.sim.add('civ', `${B.name}이(가) 병합을 거부하고 항전합니다`, `${c.name}의 요구를 거절하고 싸움을 택했습니다.`, 3, null, B.capital);
+    this.battle(c, B, 1.2);
+    if (!B.alive) return;
+    if (B.cells.length <= 1) return this.collapse(B, `마지막 한 칸의 땅에서도 ${c.name}에 맞서 싸우다 무너졌습니다`);
+    if (B.pop < 8) this.collapse(B, `백성이 줄어 ${c.name}의 군대를 더는 막지 못하고 무너졌습니다`);
   }
   collapse(c, why) {
     if (!c.alive) return;
@@ -515,10 +524,10 @@ class Civs {
       if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge) this.battle(A, B);
     }
   }
-  battle(A, B) {
+  battle(A, B, bonus = 1) {  // bonus: 공격자 A의 힘에 곱하는 값 (뒷통수 같은 기습에 쓴다)
     // 나라 쌍마다 전쟁 기록을 남겨 외교 화면이 지난 충돌을 보여 줄 수 있게 한다
     this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year; this.adjustRel(A, B, -15);
-    const sa = A.pop * (1 + A.tech * .3) * milMul(A) * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (.7 + this.R() * .6);
+    const sa = A.pop * (1 + A.tech * .3) * milMul(A) * bonus * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (.7 + this.R() * .6);
     const w = sa >= sb ? A : B, l = w === A ? B : A;
     const taken = this.frontier(l, w, w.type === 'war' || w.type === 'conquest' ? 6 : 4);
     l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
@@ -665,6 +674,54 @@ class Civs {
       n.cells = []; for (const i of half) { this.owner[i] = n.id; n.cells.push(i); } n.capital = half[0];
       host.cells = host.cells.filter(i => this.owner[i] === host.id);
       S.add('civ', `${h.name}의 제국이 갈라졌습니다`, `${n.name}이(가) 떨어져 나와 독립했습니다.`, 4, null, half[0]);
+    }
+  }
+  // 외교 계략 (매 틱): 협공(동맹이 같은 적을 양쪽에서 친다), 뒷통수(싸우는 동맹을 강한 나라가 등 뒤에서 친다,
+  // 그 뒤 배신자와 손잡은 나라가 합세하기도 한다), 명분 전쟁(원한이 깊은 강국이 선전포고하고, 상대의 동맹이 참전한다).
+  plotTick() {
+    const S = this.sim, R = () => this.R(), L = this.list.filter(c => c.alive);
+    const byId = id => L.find(c => c.id === id);
+    const isAlly = (X, Y) => (this.allies || {})[pairKey(X, Y)] !== undefined;
+    const warRecent = (X, Y, yrs) => { const p = this.pairs && this.pairs[pairKey(X, Y)]; return !!p && p.year != null && this.year - p.year < yrs; };
+    const pairsOf = Object.keys(this.allies || {}).map(k => k.split('-').map(Number)).map(([x, y]) => [byId(x), byId(y)]).filter(([A, B]) => A && B);
+    // 1) 협공: 동맹 두 나라가 국경이 닿은 적을 함께 친다
+    for (const [A, B] of pairsOf) {
+      if (!A.alive || !B.alive || !isAlly(A, B) || R() > .06) continue;
+      const C = L.find(x => x !== A && x !== B && x.alive && !isAlly(A, x) && !this.truced(A, x) && this.border(A, x.id).length && (warRecent(A, x, 60) || this.relOf(A, x) < -40));
+      if (!C) continue;
+      this.battle(A, C);
+      if (C.alive && B.alive && !isAlly(B, C) && this.border(B, C.id).length) this.battle(B, C);
+      S.add('civ', `${A.name}과 ${B.name}이 ${C.name}을 협공했습니다`, '동맹이 같은 적을 양쪽에서 몰아붙였습니다.', 4, null, C.capital);
+    }
+    // 2) 뒷통수: 다른 나라와 싸우는 동맹을, 더 강한 동맹이 등 뒤에서 친다. 배신자가 적과 손잡고 있으면 그 적도 합세한다.
+    for (const [A, B] of pairsOf) {
+      if (!A.alive || !B.alive || !isAlly(A, B) || A.stab < 40 || A.pop < B.pop * 1.0 || R() > .12) continue;
+      const E = L.find(x => x !== A && x !== B && x.alive && warRecent(B, x, 60) && !isAlly(B, x));
+      if (!E) continue;
+      delete this.allies[pairKey(A, B)];
+      this.adjustRel(A, B, -70);
+      S.add('civ', `${A.name}이(가) 싸움 중인 동맹 ${B.name}의 뒤를 쳤습니다`, '믿었던 동맹이 다른 적과 맞서는 사이, 등 뒤에서 칼을 뽑았습니다.', 4, null, B.capital);
+      this.battle(A, B, 1.4);
+      if (B.alive && E.alive && isAlly(A, E) === false && (this.allies || {})[pairKey(A, E)] !== undefined && !isAlly(B, E)) {
+        this.battle(E, B);
+        S.add('civ', `${E.name}이(가) 배신자 ${A.name}과 손잡고 ${B.name}을 덮쳤습니다`, '적의 적이 친구가 되어, 두 나라가 한꺼번에 몰려들었습니다.', 4, null, B.capital);
+      }
+    }
+    // 3) 명분 전쟁: 원한이 깊고 힘이 훨씬 센 나라가 선전포고하면, 상대의 동맹이 참전한다
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b];
+      if (!A.alive || !B.alive || isAlly(A, B) || this.truced(A, B) || this.relOf(A, B) > -40 || !this.border(A, B.id).length || R() > .2) continue;
+      const big = A.pop > B.pop * 1.15 ? A : B.pop > A.pop * 1.15 ? B : null;
+      if (!big) continue;
+      const [X, Y] = big === A ? [A, B] : [B, A];
+      if (X.stab < 40) continue;
+      S.add('civ', `${X.name}이(가) ${Y.name}에 선전포고했습니다`, '오래 쌓인 원한을 명분 삼아 국경을 넘었습니다.', 4, null, X.capital);
+      this.battle(X, Y, 1.1);
+      for (const Z of L) {
+        if (Z === X || Z === Y || !Z.alive || !isAlly(Y, Z) || isAlly(X, Z) || this.truced(Z, X)) continue;
+        this.battle(Z, X);
+        S.add('civ', `${Z.name}이(가) 동맹 ${Y.name}을(를) 돕기 위해 참전했습니다`, `${X.name}의 국경으로 군대가 밀려 들어갑니다.`, 4, null, Z.capital);
+      }
     }
   }
   // 국제 정세: 동맹과 연합(세 나라가 모두 동맹이면 블록), 식민지 독립, 빈 땅의 새 나라, 국제 제재, 세계 평화회의.
