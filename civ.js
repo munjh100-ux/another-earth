@@ -182,6 +182,7 @@ class Civs {
     if (this.rel) for (const k of Object.keys(this.rel)) { this.rel[k] *= .97; if (Math.abs(this.rel[k]) < .5) delete this.rel[k]; }
     for (const c of this.list) if (c.alive) this.grow(c);
     this.diplomacy();
+    this.truceTick();
     this.tradeTick();
     for (const c of this.list) if (c.alive) this.events(c);
     for (const c of this.list) if (c.alive) this.history(c);
@@ -197,6 +198,19 @@ class Civs {
     }
     if (this.year >= END_YEAR) this.future();
     this.checkEnd();
+  }
+  // 종전 조약: 싸움이 끝난 지 100년이 지난 국경 이웃은 원한이 깊지 않으면 조약을 맺을 수 있다 (300년 동안 싸우지 않는다)
+  truceTick() {
+    if (this.year % 50 !== 0) return;
+    const S = this.sim, L = this.list.filter(c => c.alive), R = () => this.R();
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b], pr = this.pairs && this.pairs[[A.id, B.id].sort().join('-')];
+      if (!pr || !pr.wars || pr.year == null || this.year - pr.year < 100 || this.truced(A, B) || !this.border(A, B.id).length) continue;
+      if (this.relOf(A, B) < -20 || R() > .03) continue;
+      pr.truce = this.year + 300;
+      this.adjustRel(A, B, 20);
+      S.add('civ', `${A.name}과 ${B.name}이 종전 조약을 맺었습니다`, '오래 끌던 싸움이 멈췄습니다. 삼백 년 동안 국경에서 칼을 거둡니다.', 3, null, A.capital);
+    }
   }
   // 관계 기억: 두 나라 사이의 신뢰(+)와 원한(-). -100~100.
   relOf(A, B) { return (this.rel || {})[[A.id, B.id].sort().join('-')] || 0; }
