@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v31">
+<link rel="stylesheet" href="style.css?v=v33">
 </head>
 <body>
 <div id="splash" role="dialog" aria-label="세기 시작 화면">
@@ -30,8 +30,8 @@
   <dl id="stats"></dl>
   <div class="speed" id="speed" role="group" aria-label="시간 속도"></div>
   <label class="auto"><input type="checkbox" id="auto" checked> 큰 사건에서 느리게</label>
-  <div class="run"><button id="summary" class="btn-gold" title="지구 역사 결산 카드 보기">결산</button><button id="again" title="같은 시드로 처음부터">다시</button><button id="fresh">새 지구</button><label>시드 <input id="seed" inputmode="numeric" maxlength="9"></label></div>
-  <div class="run save-run"><button id="save" title="지금 판을 파일로 저장 (시드와 개입 기록만 담겨 용량이 작습니다)">저장</button><button id="load" title="저장한 파일을 열어 그 판을 다시 봅니다">불러오기</button><button id="mvsave" title="지금 판을 멀티버스 목록에 남깁니다">멀티버스 남기기</button><button id="mv" title="남긴 판 목록을 보고 다시 봅니다">멀티버스</button><span id="replayTag" class="replay-tag" hidden></span><input type="file" id="loadfile" accept=".json,application/json" hidden></div>
+  <div class="run"><button id="summary" class="btn-gold" title="지구 역사 결산 카드 보기">결산</button><button id="again" title="같은 시드로 처음부터">다시</button><button id="fresh">새 지구</button><button id="memory" title="남긴 기억을 다시 보고, 지금 판을 기억으로 남기거나 파일로 저장합니다">기억 다시보기</button><label>시드 <input id="seed" inputmode="numeric" maxlength="9"></label></div>
+<input type="file" id="loadfile" accept=".json,application/json" hidden>
   <div class="powers header-powers" id="powers"></div>
 </header>
 <main>
@@ -79,6 +79,6 @@
 <script src="assets.js?v=v27"></script>
 <script src="terrain.js?v=v18"></script>
 <script src="civ.js?v=war18"></script>
-<script src="ui.js?v=v47"></script>
+<script src="ui.js?v=v48"></script>
 </body>
 </html>

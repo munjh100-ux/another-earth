@@ -1293,7 +1293,7 @@ function sceneOf(c) {
 /* ---------- 시작 ---------- */
 function start(seed) {
   sim = new Sim(seed); $('seed').value = sim.seed; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; dirty = true;
-  replay = null; if ($('replayTag')) $('replayTag').hidden = true;  // 새로 시작하면 다시 보기는 끝난다
+  replay = null; setReplayTag('');  // 새로 시작하면 다시 보기는 끝난다
   if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); renderControls();
 }
 const newSeed = () => 1 + Math.floor(Math.random() * 999999);
@@ -2795,7 +2795,8 @@ function validRecord(d) {
     d.actions.every(a => Array.isArray(a) && a.length === 3 && Number.isFinite(a[0]) && typeof a[1] === 'string' &&
       Object.prototype.hasOwnProperty.call(Sim.POWERS, a[1]) && (a[2] === null || Number.isFinite(a[2])));
 }
-function setReplayTag(text) { const t = $('replayTag'); if (!t) return; t.textContent = text || ''; t.hidden = !text; }
+// 다시 보기 중에는 버튼이 '재생 중'으로 바뀐다 (헤더에 줄을 더하지 않으려고 따로 표시하지 않는다)
+function setReplayTag(text) { const b = $('memory'); if (!b) return; b.textContent = text ? '재생 중…' : '기억 다시보기'; b.classList.toggle('on', !!text); b.title = text || '남긴 기억을 다시 보고, 지금 판을 기억으로 남깁니다'; }
 function startReplay(d, label) {
   start(d.seed);
   replay = { a: d.actions.slice(), i: 0, end: d.year };
@@ -2829,26 +2830,27 @@ function mvOpen() {
   const d = $('multi'), list = mvList();
   d.innerHTML = `<h2>멀티버스</h2><p class="mv-note">남긴 판은 시드와 개입 기록만 담아 수 KB입니다. "다시 보기"는 같은 시드에 같은 개입을 같은 연도에 되풀이합니다.</p>` +
     (list.length ? `<ul class="mv-list">${list.map(r => `<li><div><b>${esc(r.title)}</b><small>시드 ${esc(r.seed)} · 개입 ${r.actions.length}회 · ${esc(new Date(r.savedAt).toLocaleString('ko-KR'))}</small></div><span><button data-mv="play" data-id="${esc(r.id)}" class="go">다시 보기</button> <button data-mv="del" data-id="${esc(r.id)}">삭제</button></span></li>`).join('')}</ul>` : '<p>아직 남긴 판이 없습니다. "멀티버스 남기기"로 지금 판을 남겨 보세요.</p>') +
+    `<div class="mv-tools"><button data-mv="addmem">지금 판 기억으로 남기기</button><button data-mv="savefile">파일로 저장</button><button data-mv="openfile">파일 열기</button></div>` +
     `<div class="btns"><button data-mv="close" class="btn-gold">닫기</button></div>`;
   if (!d.open) d.showModal();
 }
 $('multi').onclick = e => {
   const b = e.target.closest('[data-mv]'); if (!b) return; const k = b.dataset.mv, d = $('multi');
   if (k === 'close') return d.close();
+  if (k === 'addmem') { mvAdd(); return mvOpen(); }
+  if (k === 'savefile') return saveFile();
+  if (k === 'openfile') return $('loadfile').click();
   const list = mvList(), r = list.find(x => x.id === b.dataset.id); if (!r) return;
   if (k === 'play') { d.close(); if (validRecord(r)) startReplay(r, r.title); }
   if (k === 'del' && confirm(`"${r.title}"을(를) 멀티버스에서 지울까요?`)) { mvStore(list.filter(x => x.id !== r.id)); mvOpen(); }
 };
-$('save').onclick = saveFile;
-$('load').onclick = () => $('loadfile').click();
+$('memory').onclick = mvOpen;
 $('loadfile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let d = null; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
   if (!validRecord(d)) return alert('세기 저장 파일이 아니거나 내용이 맞지 않습니다.');
   startReplay(d, f.name.replace(/\.json$/i, ''));
 };
-$('mvsave').onclick = () => { mvAdd(); mvOpen(); };
-$('mv').onclick = mvOpen;
 
 let animAt = 0;
 function frame(now) {
