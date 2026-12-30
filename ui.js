@@ -2830,7 +2830,7 @@ function mvOpen() {
   const d = $('multi'), list = mvList();
   d.innerHTML = `<h2>멀티버스</h2><p class="mv-note">남긴 판은 시드와 개입 기록만 담아 수 KB입니다. "다시 보기"는 같은 시드에 같은 개입을 같은 연도에 되풀이합니다.</p>` +
     (list.length ? `<ul class="mv-list">${list.map(r => `<li><div><b>${esc(r.title)}</b><small>시드 ${esc(r.seed)} · 개입 ${r.actions.length}회 · ${esc(new Date(r.savedAt).toLocaleString('ko-KR'))}</small></div><span><button data-mv="play" data-id="${esc(r.id)}" class="go">다시 보기</button> <button data-mv="del" data-id="${esc(r.id)}">삭제</button></span></li>`).join('')}</ul>` : '<p>아직 남긴 판이 없습니다. "멀티버스 남기기"로 지금 판을 남겨 보세요.</p>') +
-    `<div class="mv-tools"><button data-mv="addmem">지금 판 기억으로 남기기</button><button data-mv="savefile">파일로 저장</button><button data-mv="openfile">파일 열기</button></div>` +
+    `<div class="mv-tools"><button data-mv="addmem">역사로 남기기</button><button data-mv="savefile">현재까지 진행 저장</button><button data-mv="openfile">저장 불러오기</button></div>` +
     `<div class="btns"><button data-mv="close" class="btn-gold">닫기</button></div>`;
   if (!d.open) d.showModal();
 }
