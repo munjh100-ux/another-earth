@@ -1383,38 +1383,48 @@ function drawMap() {
   const sdx = shakeAmt > 0.08 ? (Math.random() * 2 - 1) * shakeAmt : 0;
   const sdy = shakeAmt > 0.08 ? (Math.random() * 2 - 1) * shakeAmt : 0;
   shakeAmt *= 0.86; if (shakeAmt < 0.08) shakeAmt = 0;
-  mx.setTransform(vz, 0, 0, vz, vox + sdx, voy + sdy);  // 이후 모든 그림은 칸 좌표를 따라 확대된다
-  if (layer === 'land' && view === 'art') { mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; mx.drawImage(Terrain.paint(sim, speed > 0 && !sim.over), 0, 0, w, h); if (Terrain.paintWaterAnim) Terrain.paintWaterAnim(mx, sim, w, h, performance.now() / 1000); drawClouds(w, h); mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; mx.drawImage(propsLayer(w, h), 0, 0); drawMountainMist(w, h); drawLivingAccents(w, h); drawAmbientWildlife(w, h); drawAtlasLabels(w, h); if (sim.civ) drawCivs(w); drawSunbeams(w, h); mx.save(); mx.fillStyle = 'rgba(255,244,222,0.04)'; mx.fillRect(0, 0, w, h); mx.restore(); }
-  else if (layer === 'land') { for (let i = 0; i < N; i++) { const c = flatColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); if (sim.civ) drawCivs(w); }
-  else { for (let i = 0; i < N; i++) { const c = cellColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); }
-  const cw = w / W, mark = (cell, rad, col) => { mx.strokeStyle = col; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc((cell % W + .5) * cw, ((cell / W | 0) + .5) * cw, rad * cw, 0, 7); mx.stroke(); };
+  // 가로는 지도 끝이 이어지므로 한 바퀴 길이만큼 옆에도 그린다 (세로는 끝에서 멈춘다)
+  const trueVox = vox, worldW = w * vz;
+  const wrapBase = ((vox % worldW) + worldW) % worldW - worldW;
+  const passes = [-1, 0, 1].map(k => wrapBase + k * worldW).filter(ox => ox < w && ox + worldW > 0);
+  const terr = (layer === 'land' && view === 'art') ? Terrain.paint(sim, speed > 0 && !sim.over) : null;
   shown = [];
-  drawAftermath(w);
-  drawFx(w);
-  if (aim && hoverCell >= 0) {
-    const AIM_COLORS = {
-      rain: '#6ec5ff', snow: '#dff4ff', storm: '#ffe159', typhoon: '#7bd6f0',
-      heat: '#ff8a3d', cold: '#78d5ff', patron: '#f2cf72', innov: '#6ce6f5',
-      rivalry: '#ff7e6b', impact: '#ff6b2b', volcano: '#ff5521'
-    };
-    const col = AIM_COLORS[aim] || '#f5d273';
-    const rad = (Sim.POWERS[aim].range || 1) * cw;
-    const tx = (hoverCell % W + 0.5) * cw, ty = ((hoverCell / W | 0) + 0.5) * cw;
-    const t = performance.now() / 1000;
-    mx.save();
-    mx.fillStyle = col; mx.globalAlpha = 0.14 + 0.05 * Math.sin(t * 5);
-    mx.beginPath(); mx.arc(tx, ty, rad, 0, Math.PI * 2); mx.fill();
-    mx.globalAlpha = 0.95; mx.strokeStyle = col; mx.lineWidth = Math.max(1.8, 2 * dpr / vz);
-    mx.setLineDash([Math.max(4, cw * 0.45), Math.max(3, cw * 0.3)]);
-    mx.lineDashOffset = -t * 14;
-    mx.beginPath(); mx.arc(tx, ty, rad, 0, Math.PI * 2); mx.stroke();
-    mx.setLineDash([]);
-    // 중앙 조준 십자
-    const cr = Math.max(4, cw * 0.35);
-    mx.beginPath(); mx.moveTo(tx - cr, ty); mx.lineTo(tx + cr, ty); mx.moveTo(tx, ty - cr); mx.lineTo(tx, ty + cr); mx.stroke();
-    mx.restore();
-  }
-  mx.setTransform(1, 0, 0, 1, 0, 0);
+  const drawWorld = ox => {
+    vox = ox;
+    mx.setTransform(vz, 0, 0, vz, vox + sdx, voy + sdy);  // 이후 모든 그림은 칸 좌표를 따라 확대된다
+    if (layer === 'land' && view === 'art') { mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; mx.drawImage(terr, 0, 0, w, h); if (Terrain.paintWaterAnim) Terrain.paintWaterAnim(mx, sim, w, h, performance.now() / 1000); drawClouds(w, h); mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; mx.drawImage(propsLayer(w, h), 0, 0); drawMountainMist(w, h); drawLivingAccents(w, h); drawAmbientWildlife(w, h); drawAtlasLabels(w, h); if (sim.civ) drawCivs(w); drawSunbeams(w, h); mx.save(); mx.fillStyle = 'rgba(255,244,222,0.04)'; mx.fillRect(0, 0, w, h); mx.restore(); }
+    else if (layer === 'land') { for (let i = 0; i < N; i++) { const c = flatColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); if (sim.civ) drawCivs(w); }
+    else { for (let i = 0; i < N; i++) { const c = cellColor(i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } bx.putImageData(img, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(buf, 0, 0, w, h); }
+    const cw = w / W, mark = (cell, rad, col) => { mx.strokeStyle = col; mx.lineWidth = 2 * dpr; mx.beginPath(); mx.arc((cell % W + .5) * cw, ((cell / W | 0) + .5) * cw, rad * cw, 0, 7); mx.stroke(); };
+    drawAftermath(w);
+    drawFx(w);
+    if (aim && hoverCell >= 0) {
+      const AIM_COLORS = {
+        rain: '#6ec5ff', snow: '#dff4ff', storm: '#ffe159', typhoon: '#7bd6f0',
+        heat: '#ff8a3d', cold: '#78d5ff', patron: '#f2cf72', innov: '#6ce6f5',
+        rivalry: '#ff7e6b', impact: '#ff6b2b', volcano: '#ff5521'
+      };
+      const col = AIM_COLORS[aim] || '#f5d273';
+      const rad = (Sim.POWERS[aim].range || 1) * cw;
+      const tx = (hoverCell % W + 0.5) * cw, ty = ((hoverCell / W | 0) + 0.5) * cw;
+      const t = performance.now() / 1000;
+      mx.save();
+      mx.fillStyle = col; mx.globalAlpha = 0.14 + 0.05 * Math.sin(t * 5);
+      mx.beginPath(); mx.arc(tx, ty, rad, 0, Math.PI * 2); mx.fill();
+      mx.globalAlpha = 0.95; mx.strokeStyle = col; mx.lineWidth = Math.max(1.8, 2 * dpr / vz);
+      mx.setLineDash([Math.max(4, cw * 0.45), Math.max(3, cw * 0.3)]);
+      mx.lineDashOffset = -t * 14;
+      mx.beginPath(); mx.arc(tx, ty, rad, 0, Math.PI * 2); mx.stroke();
+      mx.setLineDash([]);
+      // 중앙 조준 십자
+      const cr = Math.max(4, cw * 0.35);
+      mx.beginPath(); mx.moveTo(tx - cr, ty); mx.lineTo(tx + cr, ty); mx.moveTo(tx, ty - cr); mx.lineTo(tx, ty + cr); mx.stroke();
+      mx.restore();
+    }
+    mx.setTransform(1, 0, 0, 1, 0, 0);
+  };
+  for (const ox of passes) drawWorld(ox);
+  vox = trueVox;
   // v5 시대 분위기 색조 (은은한 비파괴 틴트)
   if (sim.civ && sim.civ.list) {
     const alive = sim.civ.list.filter(c => c.alive);
@@ -2249,20 +2259,21 @@ function free(i) { const y = i / W | 0; if (y < 2 || y > H - 3) return false; fo
 const VMAX = 12;
 let vz = 1, vox = 0, voy = 0, dragging = null, suppressClick = false;
 function clampView() {
-  const w = map.width, h = map.height;
+  const w = map.width, h = map.height, worldW = w * vz;
   vz = Math.min(VMAX, Math.max(1, vz));
-  vox = Math.min(0, Math.max(w - w * vz, vox)); voy = Math.min(0, Math.max(h - h * vz, voy));
-  if (vz === 1) { vox = 0; voy = 0; }
+  vox = ((vox % worldW) + worldW) % worldW - worldW;  // 가로: 끝이 이어지므로 제한하지 않는다
+  voy = Math.min(0, Math.max(h - h * vz, voy));  // 세로: 끝에서 멈춘다
+  if (vz === 1) voy = 0;
 }
 function zoomAt(px, py, f) {
   const wx = (px - vox) / vz, wy = (py - voy) / vz;
   vz = Math.min(VMAX, Math.max(1, vz * f)); vox = px - wx * vz; voy = py - wy * vz;
-  clampView(); dirty = true; updateScale(); map.classList.toggle('pan', vz > 1);
+  clampView(); dirty = true; updateScale(); map.classList.add('pan');
 }
 function zoomCenter(f) { zoomAt(map.width / 2, map.height / 2, f); }
 $('zin').onclick = () => zoomCenter(1.5);
 $('zout').onclick = () => zoomCenter(1 / 1.5);
-$('zreset').onclick = () => { vz = 1; vox = 0; voy = 0; dirty = true; updateScale(); map.classList.remove('pan'); };
+$('zreset').onclick = () => { vz = 1; vox = 0; voy = 0; dirty = true; updateScale(); };
 // 축적: 지구 둘레 40,075km를 가로 72칸에 나눈다. 막대 길이는 화면에서 보기 좋은 거리로 고르고 실제 거리를 적는다.
 const KM_CELL = 40075 / W;
 let scaleKey = '';
@@ -2280,7 +2291,7 @@ map.addEventListener('wheel', ev => {
   zoomAt((ev.clientX - r.left) / r.width * map.width, (ev.clientY - r.top) / r.height * map.height, ev.deltaY < 0 ? 1.25 : 1 / 1.25);
 }, { passive: false });
 map.addEventListener('pointerdown', ev => {
-  if (vz <= 1 || ev.button !== 0) return;
+  if (ev.button !== 0) return;
   dragging = { x: ev.clientX, y: ev.clientY, ox: vox, oy: voy, moved: false }; map.setPointerCapture(ev.pointerId);
 });
 map.addEventListener('pointermove', ev => {
@@ -2295,7 +2306,7 @@ map.addEventListener('pointerup', () => { if (dragging && dragging.moved) suppre
 function cellAt(ev) {
   const r = map.getBoundingClientRect();
   const px = (ev.clientX - r.left) / r.width * map.width, py = (ev.clientY - r.top) / r.height * map.height;
-  const wx = (px - vox) / vz, wy = (py - voy) / vz, cw = map.width / W;
+  const wx = ((((px - vox) / vz) % map.width) + map.width) % map.width, wy = (py - voy) / vz, cw = map.width / W;
   const x = Math.floor(wx / cw), y = Math.floor(wy / cw);
   return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
 }
