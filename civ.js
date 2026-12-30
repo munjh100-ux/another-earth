@@ -21,7 +21,6 @@ const MAX_NATIONS = 15;  // 살아 있는 나라는 열다섯 개까지 (식민,
 function heroName(R, cult) { const L = HERO_NAMES[cult] || HERO_NAMES['유럽']; return L[Math.floor(R() * L.length)]; }
 const TRAITS = ['정복', '지략', '포교', '상재', '탐험'];
 const ARCS = [
-  { id: '정복자', rivals: ['기사단장', '노예출신장군', '궁정황제'], role: '정복자', favor: '정복', born: (n, c) => `${n}은(는) 전쟁터의 불꽃 속에서 태어났다는 말이 ${c}에 돌았습니다.`, note: '말 위에서 국경을 긋는 사람이었습니다.', end: (n, c) => `${n}의 칼은 녹슬었지만, ${c}의 국경은 그가 그은 선 안에 남았습니다.` },
   { id: '법전편찬자', rivals: ['은둔학자', '궁정황제', '여왕'], role: '법전 편찬자', favor: '개혁', born: (n, c) => `${n}은(는) 서기관의 아들로 태어나, 아이 때부터 세금 장부를 외웠다고 합니다.`, note: '가장 오래 가는 무기는 법이라고 믿었습니다.', end: (n, c) => `${n}은(는) 법전 한 권을 남겼고, ${c}의 백성은 그 조항을 아직도 외웁니다.` },
   { id: '떠돌이시인', rivals: ['항해가', '망명왕자'], role: '떠돌이 시인', favor: '포교', born: (n, c) => `${n}은(는) 길가에서 태어나, 노래 한 곡으로 마을 사람들을 울렸다고 합니다.`, note: '노래는 칼보다 멀리 갔습니다.', end: (n, c) => `${n}은(는) 노래만 남기고 떠돌다 돌아오지 않았습니다. 사람들은 아직도 그 노래를 따라 길을 걷습니다.` },
   { id: '항해가', rivals: ['해적두목', '떠돌이시인'], role: '항해가', favor: '원정', born: (n, c) => `${n}은(는) 어부의 자식으로 태어나, 별을 보고 길을 찾는다는 소문이 ${c}에 퍼졌습니다.`, note: '바다 건너편을 꿈꾸었습니다.', end: (n, c) => `${n}이(가) 떠난 바다 끝에는 새 땅이 있다고 합니다. ${c}의 배들은 아직도 그 방향을 봅니다.` },
@@ -49,8 +48,9 @@ const say = (c, h, host, what, text) => c.sim.add('civ', `${h.name}의 ${what}`,
 const truceWith = (c, A, B, years) => { c.pairs = c.pairs || {}; const q = c.pairs[pairKey(A, B)] = c.pairs[pairKey(A, B)] || { wars: 0 }; q.truce = Math.max(q.truce || 0, c.year + years); };
 const allyWith = (c, A, B) => { c.allies = c.allies || {}; if (c.allies[pairKey(A, B)] === undefined) c.allies[pairKey(A, B)] = c.year; c.adjustRel(A, B, 15); };
 const HERO_FX = {
-  정복자: { name: '진군', every: 30, text: '30년마다 빈 땅 한 칸을 넓힙니다. 빈 땅이 없으면 그대로 있습니다.', run(c, h, host) {
-    if (growOne(c, host)) say(c, h, host, '진군', `${host.name}의 국경이 한 칸 넓어졌습니다.`); } },
+  천하왕: { name: '천리 진군', every: 20, text: '20년마다 빈 땅 두 칸을 넓힙니다. 빈 땅이 없으면 가까운 이웃과 싸웁니다.', run(c, h, host, L) {
+    if (growOne(c, host) + growOne(c, host) > 0) return say(c, h, host, '천리 진군', `${host.name}의 국경이 멀리까지 뻗어 나갔습니다.`);
+    const B = nearNeighbour(c, host, L); if (B && !c.truced(host, B) && !(c.allies && c.allies[pairKey(host, B)] !== undefined)) c.battle(host, B); } },
   노예출신장군: { name: '해방', every: 40, text: '40년마다 반란의 기운을 씻고 인구가 3% 늘어납니다.', run(c, h, host) {
     host.unrest = 0; host.stab = Math.min(100, host.stab + 5); host.pop *= 1.03; say(c, h, host, '해방', `${host.name}의 백성이 쇠사슬을 풀고 일터로 돌아왔습니다.`); } },
   기사단장: { name: '맹세', every: 50, text: '50년마다 가장 가까운 이웃과의 원한을 가라앉힙니다.', run(c, h, host, L) {
@@ -89,6 +89,8 @@ const HERO_FX = {
   평화사절: { name: '중재', every: 40, text: '40년마다 가까운 이웃과 우호를 맺어 동맹을 세웁니다.', run(c, h, host, L) {
     const B = nearNeighbour(c, host, L); if (!B) return; allyWith(c, host, B); say(c, h, host, '중재', `${host.name}과 ${B.name}이 우호를 맺었습니다.`); } },
 };
+// 히든 영웅: 일반 원형 목록에 없다. 인구 15~60의 작은 나라에서만, 한 판에 한 번 아주 드물게 태어난다.
+const HIDDEN_ARC = { id: '천하왕', hidden: true, rivals: [], role: '천하를 두른 왕', favor: '정복', born: (n, c) => `${n}은(는) 작은 왕국의 좁은 궁정에서 태어났지만, 그 눈은 처음부터 지도 바깥을 보고 있었다고 합니다.`, note: '작은 나라를 큰 제국의 첫 돌로 삼았습니다.', end: (n, c) => `${n}이(가) 세운 길은 끝났지만, ${c}의 사람들은 그가 밟은 땅마다 이름을 붙여 기억합니다.` };
 // 두 번째 스킬: 몇몇 영웅은 기본 스킬 외에 하나를 더 가진다. 주기와 타이머는 스킬마다 따로 센다.
 const HERO_FX2 = {
   망명왕자: [{ name: '피난처', every: 50, text: '50년마다 가까운 이웃의 백성 5%를 받아들여 인구가 늡니다.', run(c, h, host, L) {
@@ -97,6 +99,14 @@ const HERO_FX2 = {
     host.stab = Math.min(100, host.stab + 10); say(c, h, host, '성벽', `${host.name}에 튼튼한 성벽이 올라갔습니다.`); } }],
   항해가: [{ name: '별을 읽는 자', every: 40, text: '40년마다 별을 읽어 새 지식을 얻어 연구가 크게 앞당겨집니다.', run(c, h, host) {
     host.research += 30; say(c, h, host, '별을 읽는 자', `${host.name}의 학자들이 밤하늘에서 새 지식을 읽어 냈습니다.`); } }],
+  천하왕: [
+    { name: '역참', every: 40, text: '40년마다 역참을 세워 교역이 늘고 이웃과 우호가 오릅니다.', run(c, h, host, L) {
+      const B = nearNeighbour(c, host, L); host.stock += 30; if (B) c.adjustRel(host, B, 15); say(c, h, host, '역참', `${host.name}에 역참이 세워져 길손이 끊이지 않습니다.`); } },
+    { name: '건국의 법', every: 60, text: '60년마다 법과 제도를 새로 세워 연구가 크게 앞당겨지고 민심이 오릅니다.', run(c, h, host) {
+      host.research += 50; host.stab = Math.min(100, host.stab + 15); say(c, h, host, '건국의 법', `${host.name}에 새 법과 제도가 세워졌습니다.`); } },
+    { name: '제국의 이름', every: 100, text: '100년마다 그의 이름이 퍼져 인구가 10% 늘어납니다.', run(c, h, host) {
+      host.pop *= 1.1; say(c, h, host, '제국의 이름', `${host.name}의 이름이 먼 나라까지 알려졌습니다.`); } },
+  ],
   수호자: [{ name: '역병 격리', every: 40, text: '40년마다 병자를 격리해 역병을 막고 인구가 줄지 않게 합니다.', run(c, h, host) {
     host.blight = 0; host.pop *= 1.02; say(c, h, host, '역병 격리', `${host.name}이 병자들을 떼어 놓아 역병이 번지지 않았습니다.`); } }],
 };
@@ -527,6 +537,7 @@ class Civs {
   heroTick() {
     const S = this.sim, L = this.list.filter(c => c.alive), R = () => this.R();
     this.heroes = this.heroes || []; this.heroW = this.heroW || { 정복: 1, 원정: 1, 개혁: 1, 포교: 1, 상재: 1 };
+    this.hiddenTick(R);
     // 탄생: 인구가 많은 나라에서 가끔 영웅이 난다
     const livingHeroes = this.heroes.filter(h => h.alive && L.some(c => c.id === h.nation));
     {  // 나라마다 인구에 따라 영웅이 날 확률을 따로 굴린다 (pickHost)
@@ -577,6 +588,17 @@ class Civs {
     }
   }
   heroEffect(h, host, fx, L) { fx.run(this, h, host, L); }
+  // 히든 영웅: 한 판에 한 번만 태어나고, 인구 15~60의 작은 나라에서만 난다 (나라마다 10년에 0.01%)
+  hiddenTick(R) {
+    if (this.heroes.some(h => h.hidden)) return;
+    for (const c of this.list) {
+      if (!c.alive || c.pop < 15 || c.pop > 60 || R() >= .0001) continue;
+      const h = { id: this.heroes.length + 1, name: heroName(R, c.culture), nation: c.id, born: this.year, dies: this.year + 60 + Math.floor(R() * 30) * 10, deeds: 0, conquests: 0, trait: '정복', alive: true, hidden: true, arc: HIDDEN_ARC, arcId: HIDDEN_ARC.id, role: HIDDEN_ARC.role, note: HIDDEN_ARC.note };
+      this.heroes.push(h);
+      this.sim.add('civ', `★ 히든 영웅 ${h.name}이(가) 작은 나라 ${c.name}에서 태어났습니다`, `${HIDDEN_ARC.born(h.name, c.name)} 천하를 두를 재능을 타고났습니다.`, 4, null, c.capital);
+      return;
+    }
+  }
   doDeed(deed, h, host, L) {
     const S = this.sim, R = () => this.R();
     if (deed === '정복') {

@@ -2599,7 +2599,7 @@ function heroPopHtml(h) {
   const items = [`행동 ${h.deeds}회`, `정복 ${h.conquests}회`, h.empire ? '제국 건설' : '', h.patron > 0 ? '후원 중' : '', foe ? `맞수: ${esc(foe.name)}` : '', h.mark != null ? `남긴 자취 ${h.mark}` : ''].filter(Boolean);
   return (pUrl ? `<img src="${pUrl}" alt="${esc(h.name)} 일러스트">` : '') +
     `<h4>${esc(h.name)}</h4>` +
-    `<p class="hp-role">${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')} · ${esc(h.trait || '')}</p>` +
+    `<p class="hp-role">${h.hidden ? '★ 히든 · ' : ''}${h.founder ? '건국 영웅 · ' : ''}${esc(h.role || '')} · ${esc(h.trait || '')}</p>` +
     `<small>${host ? esc(host.name) : '사라진 나라'} · ${span}</small>` +
     (born ? `<p class="hp-born">${esc(born)}</p>` : '') +
     (h.note ? `<p class="hp-note">${esc(h.note)}</p>` : '') +
