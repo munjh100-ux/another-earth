@@ -175,7 +175,7 @@ class Civs {
   tick() {
     if (this.sim.over) return;
     this.year += 10;
-    this.sim.energy = Math.min(100, this.sim.energy + 3);  // 개입력은 10년마다 3씩 찬다 (100년이면 30, 약 330년이면 가득)
+    this.sim.energy = Math.min(100, this.sim.energy + 5);  // 개입력은 10년마다 5씩 찬다 (100년이면 50, 200년이면 가득)
     this.fx = this.fx.filter(f => f.until > this.year);
     this.stanceTick();
     // 나라 사이의 기억(관계)은 서서히 잊힌다 (약 230년에 절반)
@@ -777,6 +777,7 @@ class Civs {
     else if (kind === 'caravan') {
       const t = this.caravanTarget(cell); if (!t) return false;
       const { host, partner } = t;
+      if (this.R() > .6) { S.add('civ', `${host.name}의 상인단이 길을 잃었습니다`, '험한 산과 도적 때문에 상인단이 되돌아왔습니다. 개입력은 이미 쓰였습니다.', 2, null, host.capital); return true; }  // 성공률 60%
       const R2 = this.routes = this.routes || [];
       R2.push({ a: host.id, b: partner.id, year: y }); this.tradeFormed = (this.tradeFormed || 0) + 1;
       this.adjustRel(host, partner, 10); host.stock += 20; partner.stock += 20;

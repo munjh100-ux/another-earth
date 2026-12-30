@@ -107,7 +107,8 @@ test('떠돌이 상인단은 이웃 나라 사이에 교역로를 연다(이웃�
   const ok = s.intervene('caravan', c.capital);
   if (alive >= 2) {
     assert.strictEqual(ok, true);
-    assert.strictEqual((s.civ.routes || []).length, before + 1);
+    const after = (s.civ.routes || []).length;
+    assert(after === before || after === before + 1);  // 성공률 60%: 길을 잃을 수도 있다
   } else {
     assert.strictEqual(ok, false);
   }
