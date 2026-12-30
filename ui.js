@@ -2327,6 +2327,17 @@ function setView(v) {
   dirty = true;
 }
 $('views').onclick = e => { const v = e.target.dataset.v; if (v) setView(v); };
+// 지도 크게 보기: 같은 2:1 비율로 화면 가운데에 키워서 본다 (Esc나 닫기로 돌아온다)
+function toggleBig(force) {
+  const mw = document.querySelector('.mapwrap'), on = force ?? !mw.classList.contains('map-big');
+  mw.classList.toggle('map-big', on); document.body.classList.toggle('map-big-on', on);
+  $('bigmap').textContent = on ? '닫기' : '지도 크게 보기'; dirty = true;
+}
+$('bigmap').onclick = () => toggleBig();
+document.addEventListener('click', e => {  // 큰 지도 바깥(어두운 배경)을 누르면 닫는다
+  const mw = document.querySelector('.mapwrap.map-big');
+  if (mw && !mw.contains(e.target) && e.target.id !== 'bigmap') toggleBig(false);
+});
 function setLayer(l) {
   layer = l; dirty = true;
   $('legend').innerHTML = '';
@@ -2339,6 +2350,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     const hd = $('history-dlg');
     if (hd && hd.open) { hd.close(); return; }
+    if (document.querySelector('.mapwrap.map-big')) { toggleBig(false); return; }
     aim = null; dirty = true; renderControls(); return;
   }
   if (e.code === 'Space') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); setSpeed(speed ? 0 : lastSpeed); return; }

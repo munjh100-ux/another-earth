@@ -423,6 +423,15 @@ main {
   margin-bottom: 1px;
 }
 
+/* 지도 크게 보기: 2:1 비율을 지키며 화면 가운데에 키워 보여 준다 */
+.mapwrap.map-big {
+  position: fixed; inset: 0; margin: auto; height: max-content;
+  width: min(96vw, calc((100vh - 70px) * 2));
+  max-width: none; min-width: 0; z-index: 90;
+  box-shadow: 0 0 0 100vmax rgba(5, 9, 16, 0.82), 0 14px 36px rgba(0, 0, 0, 0.72);
+}
+.mapwrap.map-big #toast { bottom: 14px; }
+
 /* 지도 위에 올라앉는 알림과 안내: 지도 아래 빈 줄을 차지하지 않는다 */
 .mapwrap #toast {
   position: absolute; left: 50%; bottom: 10px; width: max-content; max-width: 92%;
