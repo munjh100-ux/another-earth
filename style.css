@@ -1353,6 +1353,28 @@ dialog.history-card .btns button { padding: 7px 22px; border-radius: 5px; }
   #splash, .splash-prog i { transition: none; }
 }
 
+/* ---------- 휴대폰 (720px 이하): 지도 우선, 패널 간소화 ---------- */
+@media (max-width: 720px) {
+  header { padding: 6px 8px; gap: 6px 10px; }
+  h1 { font-size: 16px; }
+  #stats { gap: 4px; }
+  .run { flex-wrap: wrap; gap: 4px; }
+  .stage { padding: 8px 8px 10px; gap: 8px; }
+  /* 지도 액자가 화면 폭을 넘지 않도록 최소 폭 제한 해제 */
+  .mapwrap, .maprow, .controls, #toast { min-width: 0; max-width: none; }
+  .mapwrap { padding: 3px; }
+  /* 범례 키는 숨기고 축척 · 확대 바만 남김 */
+  .mapkey { display: none; }
+  .maprow { gap: 6px; }
+  /* 개입 버튼을 조작 바 맨 위로 */
+  .controls { padding: 7px 8px; gap: 6px; }
+  .powers { order: -1; width: 100%; }
+  .powers button { font-size: 11px; }
+  /* 조작 안내 카드는 휴대폰에서 지도를 가리므로 숨김 */
+  .guide-chip { display: none !important; }
+  aside { height: 60vh; }
+}
+
 /* ---------- v15 커스텀 남색/골드 스크롤바 & 결산 부제 ---------- */
 * {
   scrollbar-width: thin;
