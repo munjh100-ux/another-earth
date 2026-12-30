@@ -722,12 +722,15 @@ function drawDiplomacy(L, cw, dpr) {
         const axPos = bx0 - cw * 0.44 + lunge;
         const bxPos = bx0 + cw * 0.44 - lunge;
 
-        // 접지 타원 그림자
-        mx.fillStyle = 'rgba(18, 22, 28, 0.28)';
-        mx.beginPath(); mx.ellipse(axPos, by0 + bSz * 0.22, bSz * 0.30, bSz * 0.10, 0, 0, Math.PI * 2); mx.fill();
-        mx.beginPath(); mx.ellipse(bxPos, by0 + bSz * 0.22, bSz * 0.30, bSz * 0.10, 0, 0, Math.PI * 2); mx.fill();
+        // 발 밑 그림자: 그림의 발 높이(by0 + 0.34·bSz)에 고정하고, 뛸수록 작아져 바닥에 붙어 보이게 한다
+        const shA = 1 - hopA / (cw * 0.06) * 0.25, shB = 1 - hopB / (cw * 0.06) * 0.25;
+        mx.fillStyle = 'rgba(14, 18, 24, 0.5)';
+        mx.beginPath(); mx.ellipse(axPos, by0 + bSz * 0.34, bSz * 0.32 * shA, bSz * 0.11 * shA, 0, 0, Math.PI * 2); mx.fill();
+        mx.beginPath(); mx.ellipse(bxPos, by0 + bSz * 0.34, bSz * 0.32 * shB, bSz * 0.11 * shB, 0, 0, Math.PI * 2); mx.fill();
 
         mx.imageSmoothingEnabled = !!(wA || wB);
+        // 어두운 번짐 테두리로 배경 색과 구분한다
+        mx.shadowColor = 'rgba(12, 18, 26, 0.6)'; mx.shadowBlur = Math.max(2, cw * 0.14);
         // 왼쪽 유닛 (오른쪽을 향함)
         mx.drawImage(sA, Math.round(axPos - bSz / 2), Math.round(by0 - bSz * 0.66 - hopA), Math.round(bSz), Math.round(bSz));
         // 오른쪽 유닛 (수평 반전으로 왼쪽을 향함)
@@ -736,6 +739,7 @@ function drawDiplomacy(L, cw, dpr) {
         mx.scale(-1, 1);
         mx.drawImage(sB, Math.round(-bSz / 2), Math.round(-bSz * 0.5), Math.round(bSz), Math.round(bSz));
         mx.restore();
+        mx.shadowBlur = 0; mx.shadowColor = 'transparent';
 
         // 충돌 정점 이펙트: 긴장은 소박한 먼지, 전면전은 시대별 5단계 전투 VFX
         if (!reduceMotion && clashWave > (isHeavyWar ? 0.64 : 0.78)) {
@@ -960,7 +964,7 @@ function drawCaravans(trade, L, cw) {
       const onSea = sim.elev[cy0 * W + cx0] < 0;
       const trPng = window.Sprites && Sprites.trade(tier, onSea);
       const sp = trPng || getTradeSprite(tier, onSea);
-      const bob = reduceMotion ? 0 : (onSea ? Math.sin(t * 2.8 + k + j * 2) * cw * 0.045 : Math.abs(Math.sin(t * 5.8 + k + j * 2)) * -cw * 0.065);
+      const bob = reduceMotion ? 0 : (onSea ? Math.sin(t * 2.8 + k + j * 2) * cw * 0.045 : Math.abs(Math.sin(t * 5.8 + k + j * 2)) * -cw * 0.03);  // 걸음은 살짝만 튀어서 바닥에 붙어 보이게 한다
       const tilt = reduceMotion ? 0 : (onSea ? Math.sin(t * 2.2 + k + j * 2) * 0.075 : Math.sin(t * 5.8 + k + j * 2) * 0.035);
       const sz = Math.max(15, cw * (trPng ? (vz < 1.25 ? 0.88 : 1.06) : 0.78));
 
@@ -978,9 +982,10 @@ function drawCaravans(trade, L, cw) {
       }
 
       // 접지 그림자
-      mx.fillStyle = 'rgba(10, 16, 24, 0.24)';
+      // 그림의 발 높이에 그림자를 둔다 (그림 아래쪽 끝 = gy*cw + sz*0.26)
+      mx.fillStyle = 'rgba(10, 16, 24, 0.38)';
       mx.beginPath();
-      mx.ellipse(gx * cw, gy * cw + sz * 0.12, sz * 0.32, sz * 0.11, 0, 0, Math.PI * 2);
+      mx.ellipse(gx * cw, gy * cw + sz * 0.26, sz * 0.30, sz * 0.10, 0, 0, Math.PI * 2);
       mx.fill();
 
       // 이동 방향 반전 + 자연스러운 걸음/파도 흔들림
@@ -989,6 +994,8 @@ function drawCaravans(trade, L, cw) {
       mx.rotate(tilt);
       mx.scale(dir, 1);
       mx.imageSmoothingEnabled = !!trPng;
+      // 어두운 은은한 테두리(그림자 번짐)로 초록·파랑 배경과 구분되게 한다
+      mx.shadowColor = 'rgba(16, 24, 36, 0.6)'; mx.shadowBlur = Math.max(2, cw * 0.14);
       mx.drawImage(sp, Math.round(-sz / 2), Math.round(-sz * 0.50), Math.round(sz), Math.round(sz));
       mx.restore();
 
