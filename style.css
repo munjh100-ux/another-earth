@@ -402,7 +402,7 @@ main {
   max-width: none;
   min-height: 54px;
   margin: 0 auto;
-  background: linear-gradient(90deg, rgba(28, 39, 58, 0.96) 0%, rgba(15, 22, 34, 0.96) 100%);
+  background: linear-gradient(90deg, #1c2739 0%, #0f1622 100%);  /* 불투명: 지도가 비치지 않게 */
   border: 1px solid rgba(212, 175, 95, 0.55);
   border-left: 4px solid var(--gold);
   border-radius: 4px;
@@ -434,13 +434,13 @@ main.panel-off aside { display: none; }
   max-width: none; min-width: 0; z-index: 90;
   box-shadow: 0 0 0 100vmax rgba(5, 9, 16, 0.82), 0 14px 36px rgba(0, 0, 0, 0.72);
 }
-.mapwrap.map-big #toast { bottom: 14px; }
+.mapwrap.map-big #toast { top: 14px; bottom: auto; }
 
 /* 지도 위에 올라앉는 알림과 안내: 지도 아래 빈 줄을 차지하지 않는다 */
 .mapwrap #toast, .mapwrap #toast.milestone {
-  position: absolute; left: 50%; bottom: 10px; width: max-content; max-width: 92%;
+  position: absolute; left: 50%; top: 10px; bottom: auto; width: max-content; max-width: 92%;
   min-height: 0; margin: 0; z-index: 5;
-  transform: translate(-50%, 4px);
+  transform: translate(-50%, -4px);
 }
 .mapwrap #toast.show { transform: translate(-50%, 0); }
 .mapwrap .guide-chip { position: absolute; top: 10px; left: 10px; right: 10px; margin: 0; z-index: 5; }
@@ -913,7 +913,7 @@ dialog .go {
 }
 #toast.milestone {
   border-color: #f2cf72;
-  background: linear-gradient(90deg, rgba(42, 48, 68, 0.98) 0%, rgba(18, 26, 40, 0.98) 100%);
+  background: linear-gradient(90deg, #2a3044 0%, #121a28 100%);  /* 불투명 */
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(242, 207, 114, 0.22), inset 0 1px 0 rgba(255, 245, 210, 0.22);
 }
 .toast-ic {
