@@ -40,6 +40,15 @@ const ARCS = [
   { id: '수호자', rivals: ['예언자', '기사단장'], role: '전설의 수호자', favor: '포교', born: (n, c) => `${n}은(는) 마을의 오래된 나무 아래에서 태어났습니다. 그날 밤 새들이 한꺼번에 울었다고 합니다.`, note: '사람들을 지키는 노래를 불렀습니다.', end: (n, c) => `${n}의 이름은 전설이 되었고, 사람들은 그가 있었던 자리에 돌을 쌓습니다.` },
   { id: '기사단장', rivals: ['정복자', '노예출신장군', '수호자'], role: '기사 단장', favor: '정복', born: (n, c) => `${n}은(는) 성벽 아래 기사 가문에서 태어났습니다. 칼보다 맹세를 먼저 배웠습니다.`, note: '맹세를 어기느니 죽는 쪽을 택했습니다.', end: (n, c) => `${n}의 맹세는 ${c}의 성벽에 새겨졌고, 기사들은 지금도 그 문장을 외웁니다.` },
 ];
+// 영웅 특수효과: 원형의 특기(favor)마다 정해진 주기(10년 틱의 배수)로 영웅이 살아 있는 동안 나라에 작용한다.
+// 정복 계열(진군)은 빈 땅이 있으면 한 칸씩 넓히고, 빈 땅이 없고 가까운 이웃이 있으면 전쟁을 연다.
+const HERO_FX = {
+  정복: { name: '진군', every: 30, text: '30년마다 빈 땅 한 칸을 넓힙니다. 빈 땅이 없고 가까운 이웃이 있으면 싸움을 엽니다.' },
+  원정: { name: '항해', every: 50, text: '50년마다 바다 건너 새 나라를 세울 길을 엽니다.' },
+  개혁: { name: '선정', every: 40, text: '40년마다 민심을 높이고 연구를 앞당깁니다.' },
+  포교: { name: '성세', every: 50, text: '50년마다 나라에 황금기를 불러옵니다.' },
+  상재: { name: '장터', every: 30, text: '30년마다 식량 창고를 채우고 연구를 조금 올립니다.' },
+};
 // 시대별 누적 연구량 (THRESH 설명)
 
 const END_YEAR = 2000;
@@ -495,6 +504,9 @@ class Civs {
       const host = L.find(c => c.id === h.nation);
       if (!host) { this.heroDie(h, null); continue; }
       if (this.year >= h.dies) { this.heroDie(h, host); continue; }
+      // 특수효과: 특기마다 정해진 주기로 나라에 작용한다 (주기가 지나면 그때부터 다시 센다)
+      const fx = HERO_FX[h.arc && h.arc.favor];
+      if (fx && this.year - (h.fxAt ?? h.born) >= fx.every) { h.fxAt = this.year; this.heroEffect(h, host, fx, L); }
       if (R() > .08) continue;
       // 행동 고르기: 배운 가중치 × 영웅의 재능에 맞는 보너스
       const bonus = { 정복: h.trait === '정복' ? 1.5 : 1, 원정: h.trait === '탐험' ? 1.5 : 1, 개혁: h.trait === '지략' ? 1.5 : 1, 포교: h.trait === '포교' ? 1.5 : 1, 상재: h.trait === '상재' ? 1.5 : 1 };
@@ -511,6 +523,27 @@ class Civs {
       for (const k of Object.keys(w)) w[k] = 1 + (w[k] - 1) * .995;
       w[deed] = Math.min(2.5, Math.max(.5, w[deed] + (ok ? .1 : -.05)));
     }
+  }
+  heroEffect(h, host, fx, L) {
+    const S = this.sim, R = () => this.R();
+    if (fx.name === '진군') {
+      // 빈 땅이 있으면 한 칸 넓힌다 (expand와 같은 조건: 바다가 아니고 얼지 않은 곳)
+      const opts = [];
+      for (const i of host.cells) for (const j of nbs(i)) if (!this.owner[j] && S.elev[j] > 0 && S.temp[j] > -4) opts.push(j);
+      if (opts.length) {
+        this.claim(host, opts[Math.floor(R() * opts.length)]);
+        S.add('civ', `${h.name}의 진군`, `${host.name}의 국경이 한 칸 넓어졌습니다.`, 2, null, host.capital);
+        return;
+      }
+      // 빈 땅이 없으면 가까운 이웃과 싸운다 (동맹·휴전 상대는 제외)
+      const B = L.find(x => x.id !== host.id && x.alive && this.gap(host.capital, x.capital) <= WAR_RANGE && !this.truced(host, x) && !(this.allies && this.allies[[host.id, x.id].sort().join('-')] !== undefined));
+      if (B) this.battle(host, B);
+      return;
+    }
+    if (fx.name === '항해') { if (L.length < MAX_NATIONS) this.colonize(host); return; }
+    if (fx.name === '선정') { host.stab = Math.min(100, host.stab + 5); host.research += 10; S.add('civ', `${h.name}의 선정`, `${host.name}의 백성이 살림이 조금 나아졌다고 말합니다.`, 2, null, host.capital); return; }
+    if (fx.name === '성세') { host.golden = 8; S.add('civ', `${h.name}의 성세`, `${host.name}에 황금기가 찾아왔습니다.`, 2, null, host.capital); return; }
+    if (fx.name === '장터') { host.stock += 20; host.research += 5; S.add('civ', `${h.name}의 장터`, `${host.name}의 시장에 곡식이 가득 찼습니다.`, 2, null, host.capital); }
   }
   doDeed(deed, h, host, L) {
     const S = this.sim, R = () => this.R();
@@ -947,6 +980,6 @@ Civs.ERAS = ERAS; Civs.END_YEAR = END_YEAR; Civs.WONDERS = WONDERS;
 Civs.TYPE_LABEL = k => (NATION_TYPES[k] || { label: '' }).label;
 Civs.STANCE_LABEL = k => (STANCE[k] || { label: '건설' }).label;
 Civs.DIPLO = { trade: { name: '교역의 신탁', cost: 20 }, truce: { name: '화해의 신탁', cost: 25 } };
-if (typeof window !== 'undefined') { window.Civs = Civs; window.CivTHRESH = THRESH; }
+if (typeof window !== 'undefined') { window.Civs = Civs; window.CivTHRESH = THRESH; window.HeroFx = HERO_FX; }
 if (typeof module !== 'undefined') module.exports = { Civs, ERAS, END_YEAR, THRESH };
 })();
