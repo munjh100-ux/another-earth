@@ -454,6 +454,9 @@ class Civs {
   speak(c, sit) {
     const all = (typeof window !== 'undefined' && window.BUBBLE_LINES) || {}, arr = all[sit];
     if (!c || !arr || !arr.length) return;
+    // 세상 전체: 마지막으로 말한 해에서 10년이 지나야 다음 말을 한다. 사건이 겹쳐도 한 번에 한 마디만 뜬다.
+    if (this.speechYear != null && this.year - this.speechYear < 10) return;
+    this.speechYear = this.year;
     if (c.spokeAt != null && this.year - c.spokeAt < 30 && sit !== '15' && sit !== '9b') return;
     c.lastSit = c.lastSit || {};
     const GAP = { 4: 150, 3: 120, 14: 100, 2: 70, 1: 70 };
