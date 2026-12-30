@@ -522,6 +522,10 @@ main.panel-off aside { display: none; }
   cursor: pointer;
 }
 .auto input { accent-color: var(--gold); cursor: pointer; }
+/* 헤더로 옮긴 속도·개입: 속도는 개입력 표시 옆에, 개입 버튼 줄은 헤더 한 줄 전체를 쓴다 */
+header .speed { flex: none; }
+header .auto { flex: none; color: #c5b389; }
+header .powers.header-powers { flex: 0 0 100%; width: 100%; order: 10; }
 
 .powers {
   display: flex;
