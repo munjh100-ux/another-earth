@@ -88,4 +88,38 @@ test('400번 진행해도 오류가 나지 않는다', () => {
   for (const seed of [31, 32]) fresh(seed, 400);
 });
 
+test('역병 퇴치는 가뭄을 걷고 100년 동안 역병을 덜 걸리게 한다', () => {
+  const s = fresh(9, 40);
+  s.energy = 100;
+  const c = s.civ.list.find(x => x.alive);
+  c.blight = 4;
+  assert.strictEqual(s.intervene('cure', c.capital), true);
+  assert.strictEqual(c.blight, 0);
+  assert(c.cureUntil > s.civ.year);
+});
+
+test('떠돌이 상인단은 이웃 나라 사이에 교역로를 연다(이웃이 있을 때)', () => {
+  const s = fresh(10, 40);
+  s.energy = 100;
+  const c = s.civ.list.find(x => x.alive);
+  const alive = s.civ.list.filter(x => x.alive).length;
+  const before = (s.civ.routes || []).length;
+  const ok = s.intervene('caravan', c.capital);
+  if (alive >= 2) {
+    assert.strictEqual(ok, true);
+    assert.strictEqual((s.civ.routes || []).length, before + 1);
+  } else {
+    assert.strictEqual(ok, false);
+  }
+});
+
+test('예언은 그 나라의 다음 노선에 가산점을 준다', () => {
+  const s = fresh(11, 40);
+  s.energy = 100;
+  const c = s.civ.list.find(x => x.alive);
+  assert.strictEqual(s.intervene('prophecy', c.capital), true);
+  assert(c.omen && ['war', 'peace'].includes(c.omen.stance));
+  assert(c.omen.until > s.civ.year);
+});
+
 console.log(`\n${passed} passed`);

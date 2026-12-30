@@ -240,6 +240,7 @@ class Civs {
         expand: (c.pop > cap * .7 ? 1.5 : 0) + (c.type === 'empire' ? 2 : 0) + (c.type === 'agrarian' ? 1 : 0),
         build: (c.type === 'scholar' ? 2 : 0) + (c.type === 'agrarian' ? 1 : 0) + (c.stab > 60 ? 1 : 0),
       };
+      if (c.omen && c.omen.until >= this.year) sc[c.omen.stance] += 2.5;  // 예언을 받은 나라는 그 노선으로 기운다
       let best = c.stance || 'build', bv = -Infinity;
       for (const k of Object.keys(sc)) { const v = sc[k] + R() * .4; if (v > bv) { bv = v; best = k; } }
       if (best !== c.stance) {
@@ -368,6 +369,21 @@ class Civs {
       this.adjustRel(A, B, 10);
       S.add('civ', `${A.name}과 ${B.name} 사이에 교역로가 열렸습니다`, '사신과 상인이 오가며 두 나라의 지식이 함께 자랍니다.', 2, null, A.capital);
     }
+  }
+  // 떠돌이 상인단이 길을 낼 상대: 주민이 있는 나라 가운데 가장 가까운 이웃 (국경이 맞닿거나 교역로가 셋 이상이면 제외)
+  caravanTarget(cell) {
+    const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return null;
+    const R = this.routes || [], cnt = c => R.filter(r => r.a === c.id || r.b === c.id).length;
+    if (cnt(host) >= 3) return null;
+    let best = null, bd = Infinity;
+    for (const o of this.list) {
+      if (!o.alive || o === host || cnt(o) >= 3) continue;
+      if (R.some(r => (r.a === host.id && r.b === o.id) || (r.a === o.id && r.b === host.id))) continue;
+      if (this.border(host, o.id).length) continue;
+      const d = this.gap(host.capital, o.capital);
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best ? { host, partner: best } : null;
   }
   // 두 나라가 화해 중이면 싸우지 않는다
   truced(A, B) { const pr = this.pairs && this.pairs[[A.id, B.id].sort().join('-')]; return !!pr && pr.truce > this.year; }
@@ -670,7 +686,7 @@ class Civs {
     // 같은 사건도 문장을 바꿔 가며 쓴다 (연대기가 반복되어 보이지 않도록)
     const pick = a => a[Math.floor(this.R() * a.length)];
     this.tryWonder(c);
-    if (c.pop > 20 && r < .01) {
+    if (c.pop > 20 && r < (c.cureUntil > this.year ? .005 : .01)) {  // 역병 퇴치 뒤에는 역병이 절반으로 준다
       c.pop *= .85;
       S.add('civ', pick([`${c.name}에 전염병`, `${c.name}에 열병이 번졌습니다`, `${c.name}의 역병`]),
         pick(['마을을 덮친 병으로 주민의 15%가 죽었습니다.', '병이 골목마다 번져 주민의 15%가 목숨을 잃었습니다.', '오래 가는 열병에 주민 15%가 쓰러졌습니다.']), 2, null, c.capital);
@@ -754,8 +770,26 @@ class Civs {
       S.add('civ', `${h.name}에게 백성의 후원이 쏟아졌습니다`, `${host ? host.name : '그의 나라'} 사람들이 그의 뜻을 따르기로 했습니다. 다음 행동이 더 잘 이뤄질 것입니다.`, 3, null, host ? host.capital : cell);
       return true;
     }
+    else if (kind === 'cure') {
+      for (const c of near(R)) { c.blight = 0; c.stab = Math.min(100, c.stab + 8); c.cureUntil = y + 100; }
+      S.add('civ', '병마를 물리쳤습니다', '향과 약초로 마을을 정화했습니다. 이 땅은 100년 동안 병에 덜 걸립니다.', 3, null, cell);
+    }
+    else if (kind === 'caravan') {
+      const t = this.caravanTarget(cell); if (!t) return false;
+      const { host, partner } = t;
+      const R2 = this.routes = this.routes || [];
+      R2.push({ a: host.id, b: partner.id, year: y }); this.tradeFormed = (this.tradeFormed || 0) + 1;
+      this.adjustRel(host, partner, 10); host.stock += 20; partner.stock += 20;
+      S.add('civ', `${host.name}의 상인단이 ${partner.name}까지 길을 냈습니다`, '떠돌이 상인단이 물건과 소문을 나르며 두 나라의 교역로가 열렸습니다.', 3, null, host.capital);
+    }
+    else if (kind === 'prophecy') {
+      const host = this.list.find(c => c.id === this.owner[cell] && c.alive); if (!host) return false;
+      const hostile = this.list.some(o => o !== host && o.alive && this.relOf(host, o) < -20 && this.border(host, o.id).length);
+      host.omen = { stance: hostile ? 'war' : 'peace', until: y + 50 };  // 다음 노선 결정(50년마다)에 가산점을 준다
+      S.add('civ', `${host.name}의 앞날에 신탁이 내렸습니다`, hostile ? '"이웃과 칼을 맞대는 날이 오리라." 백성은 그 말을 듣고 칼을 갈았습니다.' : '"이웃과 손을 잡을 날이 오리라." 백성은 그 말을 믿고 장터로 나섰습니다.', 3, null, host.capital);
+    }
     else return false;
-    S.log[S.log.length - 1].fx = { rain: 'rain', snow: 'snow', storm: 'storm', typhoon: 'typhoon' }[kind];
+    S.log[S.log.length - 1].fx = { rain: 'rain', snow: 'snow', storm: 'storm', typhoon: 'typhoon', cure: 'rain', caravan: 'innov', prophecy: 'patron' }[kind];
     return true;
   }
 }

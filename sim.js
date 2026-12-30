@@ -152,7 +152,10 @@ class Sim {
       typhoon: { name: '태풍', cost: 40, range: 5.25, desc: '고른 해안에 태풍을 보내 주변 마을을 덮칩니다', target: true, civ: true },
       patron: { name: '영웅 후원', cost: 25, desc: '그 나라의 영웅에게 힘을 실어 줍니다. 그의 다음 세 번의 행동이 더 잘 성공합니다', target: true, civ: true },
       innovate: { name: '혁신의 신탁', cost: 30, desc: '그 나라의 학자와 장인이 새 기술을 앞당겨 찾아냅니다', target: true, civ: true },
-      rivalry: { name: '맞수의 신탁', cost: 30, desc: '그 나라의 영웅을 다른 나라 영웅과 맞서게 합니다', target: true, civ: true }
+      rivalry: { name: '맞수의 신탁', cost: 30, desc: '그 나라의 영웅을 다른 나라 영웅과 맞서게 합니다', target: true, civ: true },
+      cure: { name: '역병 퇴치', cost: 20, range: 4.5, desc: '고른 곳의 역병과 가뭄을 걷어내고, 100년 동안 병에 덜 걸리게 합니다', target: true, civ: true },
+      caravan: { name: '떠돌이 상인단', cost: 25, desc: '그 나라와 가장 가까운 이웃 나라 사이에 교역로를 엽니다', target: true, civ: true },
+      prophecy: { name: '예언', cost: 30, desc: '그 나라의 앞날을 점칩니다. 이웃과 맞선 나라는 전쟁을, 아니면 평화를 예언받아 다음 노선이 그쪽으로 기웁니다', target: true, civ: true }
     };
   }
   intervene(kind, cell) {
@@ -160,6 +163,8 @@ class Sim {
     if (kind === 'patron' && (!this.civ || !this.civ.patronTarget(cell))) return false;  // 후원할 영웅이 없으면 개입력을 쓰지 않는다
     if (kind === 'rivalry' && (!this.civ || !this.civ.rivalryTarget(cell))) return false;  // 맞설 상대가 없으면 쓰지 않는다
     if (kind === 'innovate' && (!this.civ || this.civ.owner[cell] === 0)) return false;
+    if (kind === 'prophecy' && (!this.civ || this.civ.owner[cell] === 0)) return false;
+    if (kind === 'caravan' && (!this.civ || !this.civ.caravanTarget(cell))) return false;  // 길을 낼 이웃이 없으면 쓰지 않는다
     this.energy -= p.cost; this.interventions++;
     return this.civ.power(kind, cell);
   }
