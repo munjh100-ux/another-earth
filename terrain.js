@@ -38,6 +38,29 @@ function noise2(x, y, s) {
   const c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s);
   return lerp(lerp(a, b, u), lerp(c, d, u), v);
 }
+// 가로로 한 바퀴(W칸)를 돌면 같은 값으로 이어지는 노이즈 (지도 끝과 처음이 맞물리도록)
+function noisePW(x, y, s, P) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const x0 = ((xi % P) + P) % P, x1 = (((xi + 1) % P) + P) % P;
+  const a = h2(x0, yi, s), b = h2(x1, yi, s), c = h2(x0, yi + 1, s), d = h2(x1, yi + 1, s);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+// gx: 칸 단위 가로 좌표 (0 ~ W). 한 바퀴가 정확히 주기가 되도록 격자 길이를 정한다.
+function nPW(gx, gy, s, f, ox = 0, oy = 0) {
+  const P = Math.max(1, Math.round(W * f));
+  return noisePW(gx * P / W + ox, gy * f + oy, s, P);
+}
+function fbmPW(gx, gy, s, f, ox = 0, oy = 0) {
+  const oct = [[1, 0.58, 0, 0, 0], [2.13, 0.28, 19, 7.1, -3.7], [4.27, 0.14, 41, -2.3, 5.9]];
+  let out = 0;
+  for (const [m, a, ds, cx, cy] of oct) {
+    const P = Math.max(1, Math.round(W * f * m));
+    out += a * noisePW(gx * P / W + ox * m + cx, gy * f * m + oy * m + cy, s + ds, P);
+  }
+  return out;
+}
 function fbm2(x, y, s) {
   return noise2(x, y, s) * 0.58 + noise2(x * 2.13 + 7.1, y * 2.13 - 3.7, s + 19) * 0.28 + noise2(x * 4.27 - 2.3, y * 4.27 + 5.9, s + 41) * 0.14;
 }
@@ -202,8 +225,8 @@ function paint(sim, fast) {
       const gx = (px + 0.5) / SUB;
       const baseE = sampleBilinear(E, gx, gy);
       // 해안선 근처에 부드러운 유기적 굴곡을 더해 격자 계단을 제거
-      const warp = (fbm2(gx * 0.72, gy * 0.72, 17) - 0.5) * 0.055;
-      const fine = (noise2(gx * 2.1 + 3.1, gy * 2.1 - 1.7, 53) - 0.5) * 0.018;
+      const warp = (fbmPW(gx, gy, 17, 0.72) - 0.5) * 0.055;
+      const fine = (nPW(gx, gy, 53, 2.1, 3.1, -1.7) - 0.5) * 0.018;
       eField[py * RW + px] = baseE + (Math.abs(baseE) < 0.28 ? warp + fine : fine * 0.8);
     }
   }
@@ -218,12 +241,12 @@ function paint(sim, fast) {
       const e = eField[idx];
       const tc = sampleBilinear(T, gx, gy);
       const m = sampleBilinear(M, gx, gy);
-      const nMacro = fbm2(gx * 0.28 + 11.3, gy * 0.28 + 4.7, 91);
-      const nDetail = noise2(gx * 1.85, gy * 1.85, 137);
+      const nMacro = fbmPW(gx, gy, 91, 0.28, 11.3, 4.7);
+      const nDetail = nPW(gx, gy, 137, 1.85);
 
       let rgb;
       if (e < 0) {
-        const nRip = Math.sin(gy * 3.4 + fbm2(gx * 0.55, gy * 0.55, 77) * 5.2) * 0.5 + 0.5;
+        const nRip = Math.sin(gy * 3.4 + fbmPW(gx, gy, 77, 0.55) * 5.2) * 0.5 + 0.5;
         rgb = oceanColor(-e, nMacro, nRip);
         // 육지 근처 은은한 얕은 해안 하이라이트
         if (e > -0.022 && (py % 2 === 0 || px % 2 === 0)) {
