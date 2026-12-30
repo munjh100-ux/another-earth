@@ -2358,7 +2358,8 @@ map.addEventListener('click', ev => {
   const c = cellAt(ev); if (c < 0) return;
   if (aim) { sim.intervene(aim, c); aim = null; dirty = true; renderControls(); pumpLog(); return; }
   const cap = sim.civ && sim.civ.list.find(x => x.alive && cellDist(x.capital, c) < 1.2);  // 수도를 누르면 그 나라를 연다
-  if (cap) { nationSel = cap.id; tab = 'civ'; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === 'civ'); $('pane').scrollTop = 0; renderPane(); return; }
+  // 선택한 나라를 한 번 더 누르면 선택을 푼다
+  if (cap) { nationSel = nationSel === cap.id ? 0 : cap.id; tab = 'civ'; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === 'civ'); $('pane').scrollTop = 0; renderPane(); return; }
 });
 
 /* ---------- 조작 ---------- */
@@ -2655,7 +2656,7 @@ $('pane').onclick = e => {
   const lf = e.target.closest('[data-lf]'); if (lf) { logFilter = lf.dataset.lf; $('pane').scrollTop = 0; renderPane(); return; }
   const dp = e.target.closest('[data-dip]'); if (dp) { sim.civ.oracle(dp.dataset.dip, +dp.dataset.a, +dp.dataset.b); pumpLog(); renderPane(); return; }
   if (e.target.closest('[data-cmpoff]')) { compareId = null; renderPane(); return; }
-  const nb = e.target.closest('[data-nid]'); if (nb) { const id = +nb.dataset.nid; if (e.shiftKey && nationSel !== id) compareId = id; else { nationSel = id; if (compareId === id) compareId = null; } renderPane(); return; }
+  const nb = e.target.closest('[data-nid]'); if (nb) { const id = +nb.dataset.nid; if (e.shiftKey && nationSel !== id) compareId = id; else { nationSel = nationSel === id ? 0 : id; if (compareId === id) compareId = null; } renderPane(); return; }  // 같은 나라를 한 번 더 누르면 선택을 푼다
 };
 // 영웅 초상 위에 마우스를 올리면 큰 일러스트와 영웅 정보 창이 뜬다
 const hpop = document.createElement('div'); hpop.id = 'hpop'; hpop.hidden = true; document.body.appendChild(hpop);
