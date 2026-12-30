@@ -618,7 +618,8 @@ class Civs {
       const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
       const stanceW = (A.stance === 'peace' && B.stance === 'peace') ? .5 : 1;  // 둘 다 평화 노선이면 싸움이 줄고, 전쟁 노선은 싸움의 빈도가 아니라 배신·동맹 쪽에 영향을 준다
       const grudge = this.relOf(A, B) < -60 ? 1.3 : 1;  // 원한이 깊은 이웃과는 싸움이 잦다
-      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge) this.battle(A, B);
+      const rate = this.sim.scenario && this.sim.scenario.warRate ? this.sim.scenario.warRate : 1;  // 시나리오마다 싸움 빈도를 조절한다
+      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge * rate) this.battle(A, B);
     }
   }
   battle(A, B, bonus = 1) {  // bonus: 공격자 A의 힘에 곱하는 값 (뒷통수 같은 기습에 쓴다)
