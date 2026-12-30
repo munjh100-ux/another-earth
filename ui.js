@@ -2226,14 +2226,14 @@ map.addEventListener('pointermove', ev => {
     const stabPct = Math.min(100, Math.max(0, Math.round(own.stab || 0)));
     const badges = (own.golden > 0 ? '<span class="tip-tag gold">황금기</span>' : '') + (own.blight > 0 ? '<span class="tip-tag warn">가뭄</span>' : '') + (own.wonders ? `<span class="tip-tag gold">불가사의 ${own.wonders}</span>` : '');
     tip.innerHTML = `<div class="tip-card">
-      <div class="tip-hd"><i class="tip-crest" style="background:hsl(${own.hue | 0},74%,54%)"></i><b>${esc(own.name)}</b><span class="tip-era">${Civs.ERAS[own.tech]} 시대 · ${Civs.TYPE_LABEL(own.type)}</span></div>
+      <div class="tip-hd">${window.Sprites && Sprites.crestUrl ? `<img class="tip-crest-img" src="${Sprites.crestUrl(own.id)}" alt="" aria-hidden="true">` : `<i class="tip-crest" style="background:hsl(${own.hue | 0},74%,54%)"></i>`}<b>${esc(own.name)}</b><span class="tip-era">${Civs.ERAS[own.tech]} 시대 · ${iconImg('type_' + own.type, 'tb-ic')}${Civs.TYPE_LABEL(own.type)}</span></div>
       ${badges ? `<div class="tip-tags">${badges}</div>` : ''}
       <div class="tip-bars">
         <span>인구 ${Math.round(own.pop).toLocaleString()}</span><div><i style="width:${popPct}%;background:#5bc4b8"></i></div>
         <span>민심 ${stabPct}점</span><div><i style="width:${stabPct}%;background:#ecc974"></i></div>
       </div>
       <div class="tip-foot">${esc(land)}${road ? ` · 교역: ${esc(road.a.name)} ↔ ${esc(road.b.name)}` : ''}</div>
-      <div class="tip-foot">노선: ${Civs.STANCE_LABEL(own.stance)}${(() => { const foe = sim.civ.list.filter(q => q.alive && q.id !== own.id && sim.civ.border(own, q.id).length).map(q => [q, sim.civ.relOf(own, q)]).sort((a, b) => a[1] - b[1])[0]; return foe && foe[1] < -20 ? ` · 가장 원한이 깊은 이웃: ${esc(foe[0].name)} (${Math.round(foe[1])})` : ''; })()}</div>
+      <div class="tip-foot">노선: ${iconImg(({ expand: 'stance_expand', build: 'stance_build', war: 'mil', peace: 'peace', trade: 'coin' })[own.stance] || 'stance_build', 'tb-ic')}${Civs.STANCE_LABEL(own.stance)}${(() => { const foe = sim.civ.list.filter(q => q.alive && q.id !== own.id && sim.civ.border(own, q.id).length).map(q => [q, sim.civ.relOf(own, q)]).sort((a, b) => a[1] - b[1])[0]; return foe && foe[1] < -20 ? ` · 가장 원한이 깊은 이웃: ${esc(foe[0].name)} (${Math.round(foe[1])})` : ''; })()}</div>
     </div>`;
   } else if (road) {
     tip.innerHTML = `<div class="tip-card"><div class="tip-hd"><span class="tip-era">교역로</span><b>${esc(road.a.name)} ↔ ${esc(road.b.name)}</b></div><div class="tip-foot">${esc(land)}</div></div>`;
@@ -2386,6 +2386,9 @@ function renderPane() {
       if (/영웅|후원|가르침/.test(s)) return iconImg('patron', 'ev-ic');
       if (/혁신|발견|발명|연구|과학/.test(s)) return iconImg('sci', 'ev-ic');
       if (/교역|시장|상인/.test(s)) return iconImg('coin', 'ev-ic');
+      if (/배신|종전 조약을 깼/.test(s)) return iconImg('betrayal', 'ev-ic');
+      if (/종전 조약/.test(s)) return iconImg('treaty', 'ev-ic');
+      if (/동맹을 맺/.test(s)) return iconImg('alliance', 'ev-ic');
       if (/동맹|평화|화해/.test(s)) return iconImg('peace', 'ev-ic');
       if (/시대|신탁/.test(s)) return iconImg('culture', 'ev-ic');
       return iconImg('food', 'ev-ic');
@@ -2406,7 +2409,9 @@ function renderPane() {
       const span = h.alive ? `${yearLabel(h.born)} 탄생 · 살아 있음` : `${yearLabel(h.born)} ~ ${yearLabel(h.died ?? h.born)}`;
       const foe = h.rival != null ? HS.find(f => f.id === h.rival) : null;
       const rStr = (h.role || '') + (h.trait || '');
-      const hIc = /장군|전사|정복|무장|장수/.test(rStr) ? iconImg('mil', 'hero-ic')
+      const pUrl = window.Sprites && Sprites.portraitUrl ? Sprites.portraitUrl(h.arcId) : null;
+      const hIc = pUrl ? `<img class="hport-img" src="${pUrl}" alt="" aria-hidden="true" draggable="false">`
+        : /장군|전사|정복|무장|장수/.test(rStr) ? iconImg('mil', 'hero-ic')
         : /학자|발명|현자|철학|과학|개혁/.test(rStr) ? iconImg('sci', 'hero-ic')
         : /상인|부호|경제|교역/.test(rStr) ? iconImg('coin', 'hero-ic')
         : /건축|장인|예술/.test(rStr) ? iconImg('prod', 'hero-ic')

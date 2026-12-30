@@ -55,11 +55,27 @@ const ICONS = [
   'rain', 'snow', 'storm', 'typhoon', 'heat', 'cold',
   'volcano', 'impact', 'patron', 'innov', 'rivalry', 'coin',
   'food', 'prod', 'sci', 'culture', 'mil', 'peace',
-  'plague', 'famine', 'golden', 'wonders'
+  'plague', 'famine', 'golden', 'wonders',
+  // 외교 아이콘 3종 · 나라 유형 6종 · 노선 2종
+  'alliance', 'treaty', 'betrayal',
+  'type_trade', 'type_war', 'type_empire', 'type_conquest', 'type_scholar', 'type_agrarian',
+  'stance_expand', 'stance_build'
 ];
 for (const n of ICONS) {
   load('icon_' + n, `icons/${n}.png`);
 }
+// 나라 문장 8종 (매·곰은 아직 없음). 나라 번호를 8로 나눈 나머지로 고른다
+const CREST_IDS = [0, 1, 2, 3, 4, 7, 8, 9];
+for (const i of CREST_IDS) load('crest_' + i, `crests/crest_${i}.png`);
+// 영웅 초상 18종 (영웅 인물 이름 → 파일명)
+const PORTRAITS = {
+  '정복자': '01_conqueror', '법전편찬자': '02_lawgiver', '떠돌이시인': '03_poet', '항해가': '04_navigator',
+  '상인왕자': '05_merchant_prince', '예언자': '06_prophet', '봉기지도자': '07_rebel_leader', '노예출신장군': '08_slave_general',
+  '망명왕자': '09_exiled_prince', '은둔학자': '10_hermit_scholar', '유목칸': '11_nomad_khan', '여왕': '12_queen',
+  '발명가': '13_inventor', '해적두목': '14_pirate_captain', '궁정황제': '15_emperor', '평화사절': '16_envoy',
+  '수호자': '17_guardian', '기사단장': '18_knight_captain'
+};
+for (const [id, f] of Object.entries(PORTRAITS)) load('portrait_' + id, `heroes/hero_${f}.png`);
 
 window.Sprites = {
   get: k => cache[k] || null,
@@ -72,6 +88,8 @@ window.Sprites = {
   wonder: n => cache['wonder_' + n] || null,
   icon: n => cache['icon_' + n] || null,
   iconUrl: n => resolveUrl(`icons/${n}.png`),
+  crestUrl: id => resolveUrl(`crests/crest_${CREST_IDS[Math.abs(id | 0) % CREST_IDS.length]}.png`),
+  portraitUrl: arcId => PORTRAITS[arcId] ? resolveUrl(`heroes/hero_${PORTRAITS[arcId]}.png`) : null,
   ready: () => loaded >= total,
   progress: () => total ? loaded / total : 1,
   setOnReady: fn => { onReady = fn; }
