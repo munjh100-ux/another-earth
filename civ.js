@@ -103,6 +103,7 @@ const STANCE = {
 };
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
+const WAR_RANGE = 14;  // 수도 사이 거리가 이 안이면 국경이 맞닿지 않아도 전쟁을 할 수 있다
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
 
 class Civs {
@@ -342,6 +343,13 @@ class Civs {
     this.sim.add('civ', `${c.name} 멸망`, `${why}.`, 4, null, c.capital);
   }
   border(c, otherId) { const out = []; for (const i of c.cells) for (const j of nbs(i)) if (this.owner[j] === otherId) { out.push(i); break; } return out; }
+  // 전쟁에서 이긴 나라가 빼앗는 땅: 진 나라의 땅 가운데 이긴 나라의 땅에서 가장 가까운 곳부터 k곳.
+  // 국경이 맞닿아 있지 않아도 빼앗을 수 있고, 빼앗은 땅은 이긴 나라의 영역이 된다.
+  frontier(l, w, k) {
+    if (!w.cells.length) return [];
+    const W0 = w.cells;
+    return l.cells.map(i => [i, Math.min(...W0.map(j => cellDist(i, j)))]).sort((a, b) => a[1] - b[1]).slice(0, k).map(p => p[0]);
+  }
   // 교역로: 가깝고 서로 떨어져 사는 두 나라가 길을 열면 양쪽 연구가 빨라진다. 국경이 맞닿거나 나라가 무너지면 끊긴다.
   gap(i, j) {
     const dx = Math.abs((i % W) - (j % W)), dy = Math.abs(((i / W) | 0) - ((j / W) | 0));
@@ -414,7 +422,7 @@ class Civs {
     const L = this.list.filter(c => c.alive);
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];
-      if (!A.alive || !B.alive || !this.border(A, B.id).length || this.truced(A, B)) continue;
+      if (!A.alive || !B.alive || this.gap(A.capital, B.capital) > WAR_RANGE || this.truced(A, B)) continue;  // 국경이 맞닿지 않아도 수도끼리 가까우면 싸운다
       if (this.allies && this.allies[[A.id, B.id].sort().join('-')] !== undefined) continue;  // 동맹끼리는 싸우지 않는다
       // 민심이 흔들리거나 식량이 떨어지면 전쟁이 잦아진다
       const p = (A.stab < 35 || B.stab < 35 ? 2 : 1) * (A.stock < 1 || B.stock < 1 ? 1.5 : 1);
@@ -428,7 +436,7 @@ class Civs {
     this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year; this.adjustRel(A, B, -15);
     const sa = A.pop * (1 + A.tech * .3) * milMul(A) * (.7 + this.R() * .6), sb = B.pop * (1 + B.tech * .3) * milMul(B) * (.7 + this.R() * .6);
     const w = sa >= sb ? A : B, l = w === A ? B : A;
-    const taken = this.border(l, w.id).slice(0, w.type === 'war' || w.type === 'conquest' ? 6 : 4);
+    const taken = this.frontier(l, w, w.type === 'war' || w.type === 'conquest' ? 6 : 4);
     l.pop *= .8; w.pop *= .95; w.wars++; l.wars++;
     for (const i of taken) { this.owner[i] = w.id; w.cells.push(i); }
     l.cells = l.cells.filter(i => this.owner[i] === l.id);
@@ -449,7 +457,7 @@ class Civs {
     this.heroes = this.heroes || []; this.heroW = this.heroW || { 정복: 1, 원정: 1, 개혁: 1, 포교: 1, 상재: 1 };
     // 탄생: 인구가 많은 나라에서 가끔 영웅이 난다
     const livingHeroes = this.heroes.filter(h => h.alive && L.some(c => c.id === h.nation));
-    if (L.length && R() < .004 * (livingHeroes.length ? 3 : 1)) {  // 영웅이 살아 있으면 다른 나라에서도 영웅이 날 확률이 조금 높아진다
+    {  // 나라마다 인구에 따라 영웅이 날 확률을 따로 굴린다 (pickHost)
       const host = this.pickHost(L, R);
       if (host) {
         const h = { id: this.heroes.length + 1, name: heroName(R, host.culture), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
@@ -495,11 +503,11 @@ class Civs {
   doDeed(deed, h, host, L) {
     const S = this.sim, R = () => this.R();
     if (deed === '정복') {
-      const B = L.find(x => x.id !== host.id && x.alive && this.border(host, x.id).length && !(this.allies && this.allies[[host.id, x.id].sort().join('-')] !== undefined));
+      const B = L.find(x => x.id !== host.id && x.alive && this.gap(host.capital, x.capital) <= WAR_RANGE && !(this.allies && this.allies[[host.id, x.id].sort().join('-')] !== undefined));
       if (!B) return false;
       const power = 1 + h.conquests * .15 + (host.tech * .1), win = R() < .45 + Math.min(.3, power / 10) * (host.pop > B.pop ? 1 : .4) + (h.patron > 0 ? .2 : 0);
       if (!win) { S.add('civ', `${h.name}의 군대가 ${B.name}에 패했습니다`, '이번 원정은 실패했지만 그의 이름은 더 널리 퍼집니다.', 3, null, host.capital); return false; }
-      const taken = this.border(B, host.id).slice(0, 4);
+      const taken = this.frontier(B, host, 4);
       for (const i of taken) { this.owner[i] = host.id; host.cells.push(i); }
       B.cells = B.cells.filter(i => this.owner[i] === B.id); h.conquests++; host.pop *= 1.02;
       S.add('civ', `${h.name}이(가) ${B.name}을(를) 정복했습니다`, `국경 ${taken.length}곳을 빼앗았습니다. ${host.name}의 깃발이 넓어집니다.`, 4, null, taken[0] ?? host.capital);
@@ -514,11 +522,15 @@ class Civs {
     return false;
   }
   pickHost(L, R) {
-    // 살아 있는 영웅이 없는 나라를 우선한다 (영웅이 여러 나라에 고르게 난다)
+    // 나라마다 인구에 따라 영웅이 날 확률을 굴린다 (인구 100명이면 10년에 2%, 150명 이상은 3%).
+    // 살아 있는 영웅이 있는 나라는 절반으로 줄어, 영웅이 여러 나라에 고르게 난다.
     const busy = new Set(this.heroes.filter(h => h.alive).map(h => h.nation));
-    const big = L.filter(c => c.pop > 100), free = big.filter(c => !busy.has(c.id));
-    const pool = free.length && R() < .7 ? free : big;
-    return pool.sort(() => R() - .5)[0];
+    for (const c of L.slice().sort(() => R() - .5)) {
+      if (c.pop < 30) continue;
+      const p = .02 * Math.min(1.5, c.pop / 100) * (busy.has(c.id) ? .5 : 1);
+      if (R() < p) return c;
+    }
+    return null;
   }
   pickArc(R) {
     // 원형마다 배운 가중치, 최근 네 명 안에 나온 원형은 덜 고른다 (같은 이야기가 반복되지 않게)
