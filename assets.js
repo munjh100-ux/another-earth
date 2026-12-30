@@ -11,7 +11,7 @@ function resolveUrl(rel) {
   if (window.__SPRITE_DATA_URIS__ && window.__SPRITE_DATA_URIS__[rel]) {
     return window.__SPRITE_DATA_URIS__[rel];
   }
-  return BASE + rel + '?v=png9';
+  return BASE + rel + '?v=png10';
 }
 
 function load(key, rel) {
