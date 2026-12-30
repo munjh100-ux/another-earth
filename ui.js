@@ -1237,9 +1237,60 @@ function drawCivs(w) {
   const shown = vz < 1.5 ? order.slice(0, 8) : order;
   for (const c of shown) { const dc = Terrain.nationAnchor(c, sim); drawCapital((dc % W + .5) * cw, ((dc / W | 0) + .5) * cw, cw, c, placed); }  // 영토 무게중심에 가장 가까운 자기 영토 칸 중앙
   for (const b of collectBattles()) drawBattle(b, cw, dpr);
+  drawSpeech(cw, dpr);
   for (const b of sim._heroBirths || []) drawHeroBirth(b, cw, dpr);
 }
 // 전투: 새로 생긴 전투 로그를 모아 7초 동안 보여 준다 (칸 표시, 확대하면 현장을 크게 잘라 보여 준다)
+// 말풍선: 상황에 맞는 대사를 나라의 수도 위에 띄운다. 새 대사는 6.5초 동안 보이고, 동시에 최대 3개까지 보인다.
+let speechSeen = 0, speechSim = null, speechShow = [];
+function wrapBubble(ctx, text, maxW, maxLines) {
+  const out = []; let line = '';
+  for (const ch of text) {
+    const t2 = line + ch;
+    if (ctx.measureText(t2).width > maxW && line) { out.push(line); line = ch; if (out.length === maxLines) break; }
+    else line = t2;
+  }
+  if (out.length < maxLines && line) out.push(line);
+  if (out.join('').length < text.length && out.length) out[out.length - 1] = out[out.length - 1].slice(0, -1) + '…';
+  return out;
+}
+function drawSpeech(cw, dpr) {
+  const C = sim.civ; if (!C || !C.speech || !C.speech.length) return;
+  const now = performance.now();
+  if (speechSim !== sim) { speechSim = sim; speechSeen = 0; speechShow = []; }
+  for (const s of C.speech) if (s.id > speechSeen) { speechShow.push({ ...s, until: now + 6500 }); speechSeen = s.id; }
+  speechShow = speechShow.filter(s => s.until > now).slice(-3);
+  if (!speechShow.length) return;
+  const cwid = mx.canvas.width, chei = mx.canvas.height, fam = '"Noto Sans KR", sans-serif';
+  speechShow.forEach((s, idx) => {
+    const x = (s.cell % W + 0.5) * cw, y = ((s.cell / W | 0) + 0.5) * cw;
+    if (x < -120 || y < -120 || x > cwid + 120 || y > chei + 120) return;
+    const alpha = Math.min(1, (s.until - now) / 1200), fs = Math.round(12 * dpr), pad = Math.round(6 * dpr), maxW = 190 * dpr;
+    mx.save(); mx.globalAlpha = alpha;
+    mx.font = `${fs}px ${fam}`;
+    const lines = wrapBubble(mx, s.text, maxW - pad * 2, 2);
+    mx.font = `bold ${fs}px ${fam}`;
+    const headW = mx.measureText(s.nation).width;
+    mx.font = `${fs}px ${fam}`;
+    const bodyW = Math.max(headW, ...lines.map(l => mx.measureText(l).width));
+    const bw = Math.min(maxW, bodyW + pad * 2), lh = Math.round(fs * 1.35), bh = pad * 2 + lh * (lines.length + 1);
+    const tip = y - cw * 0.3, bottom = tip - Math.max(5 * dpr, cw * 0.25) - idx * 0;
+    const bx = Math.min(cwid - bw - 4, Math.max(4, x - bw / 2)), by = bottom - bh;
+    const r = 7 * dpr;
+    mx.beginPath();
+    mx.moveTo(bx + r, by); mx.arcTo(bx + bw, by, bx + bw, by + bh, r); mx.arcTo(bx + bw, by + bh, bx, by + bh, r);
+    mx.arcTo(bx, by + bh, bx, by, r); mx.arcTo(bx, by, bx + bw, by, r); mx.closePath();
+    mx.fillStyle = 'rgba(255, 250, 236, 0.96)'; mx.fill();
+    mx.strokeStyle = 'rgba(120, 86, 30, 0.9)'; mx.lineWidth = Math.max(1, dpr); mx.stroke();
+    mx.beginPath(); mx.moveTo(x - 5 * dpr, bottom); mx.lineTo(x + 5 * dpr, bottom); mx.lineTo(x, tip); mx.closePath();
+    mx.fillStyle = 'rgba(255, 250, 236, 0.96)'; mx.fill(); mx.stroke();
+    mx.textBaseline = 'top'; mx.textAlign = 'left';
+    mx.font = `bold ${fs}px ${fam}`; mx.fillStyle = '#8a5a16'; mx.fillText(s.nation, bx + pad, by + pad);
+    mx.font = `${fs}px ${fam}`; mx.fillStyle = '#2a2118';
+    lines.forEach((l, i) => mx.fillText(l, bx + pad, by + pad + lh * (i + 1)));
+    mx.restore();
+  });
+}
 function collectBattles() {
   if (sim._bs === undefined) sim._bs = 0;
   if (!sim._battles) sim._battles = [];

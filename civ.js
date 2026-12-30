@@ -210,7 +210,7 @@ class Civs {
     this.heroes = this.heroes || [];
     const arc = this.pickArc(R);
     const h = { id: this.heroes.length + 1, name: heroName(R, n.culture), nation: n.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true, founder: true, arc, arcId: arc.id, role: arc.role, note: arc.note };
-    this.heroes.push(h);
+    this.heroes.push(h); this.speak(n, '13a');
     this.sim.add('civ', `${h.name}이(가) ${n.name}을(를) 세웠습니다`, `${arc.born(h.name, n.name)} ${h.trait}의 재능을 타고났습니다.`, 3, null, n.capital);
   }
   create(cell, pop, founder = true) {
@@ -273,6 +273,7 @@ class Civs {
       (this.series = this.series || []).push({ y: this.year, pop: Math.round(A.reduce((a, x) => a + x.pop, 0)), nations: A.length, tech: A.length ? A.reduce((a, x) => a + x.tech, 0) / A.length : 0, stab: big ? big.stab : 0 });
     }
     if (this.year % 100 === 0) this.centuryNote();
+    this.speechTick();
     this.future();
     this.checkEnd();
   }
@@ -306,7 +307,7 @@ class Civs {
       if (this.relOf(A, B) < -20 || R() > .03) continue;
       pr.truce = this.year + 300;
       this.adjustRel(A, B, 20);
-      S.add('civ', `${A.name}과 ${B.name}이 종전 조약을 맺었습니다`, '오래 끌던 싸움이 멈췄습니다. 삼백 년 동안 국경에서 칼을 거둡니다.', 3, null, A.capital);
+      this.speak(A, '12a'); this.speak(B, '12a'); S.add('civ', `${A.name}과 ${B.name}이 종전 조약을 맺었습니다`, '오래 끌던 싸움이 멈췄습니다. 삼백 년 동안 국경에서 칼을 거둡니다.', 3, null, A.capital);
     }
   }
   // 관계 기억: 두 나라 사이의 신뢰(+)와 원한(-). -100~100.
@@ -371,7 +372,7 @@ class Civs {
     c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1) * (c.type === 'scholar' ? 1.25 : 1) * (c.stance === 'build' ? 1.15 : 1);
     if (c.tech < 6 && c.research >= THRESH[c.tech]) {
       c.research -= THRESH[c.tech]; c.tech++;
-      S.add('civ', `${c.name}이(가) ${ERAS[c.tech]} 시대에 들어섰습니다`, `${ERAS[c.tech]} 기술이 퍼지며 마을이 커집니다.`, c.tech === 6 ? 4 : 2, null, c.capital);
+      this.speak(c, '10'); S.add('civ', `${c.name}이(가) ${ERAS[c.tech]} 시대에 들어섰습니다`, `${ERAS[c.tech]} 기술이 퍼지며 마을이 커집니다.`, c.tech === 6 ? 4 : 2, null, c.capital);
     }
     c.blight = Math.max(0, c.blight - 1); c.golden = Math.max(0, c.golden - 1);
     // 민심: 먹을 것이 있고 평화로우면 안정되고, 굶주리면 불안해진다
@@ -388,7 +389,7 @@ class Civs {
     if (opts.length) this.claim(c, opts[Math.floor(this.R() * opts.length)]);
   }
   civilWar(c) {
-    c.unrest = 0;
+    c.unrest = 0; this.speak(c, '8b');
     if (!this.room()) return;
     const half = c.cells.filter((_, k) => k % 2 === 1);
     if (half.length < 2) return;
@@ -419,7 +420,7 @@ class Civs {
     const n = this.create(seed, c.pop * .2);
     n.cells = []; for (const i of piece) { this.owner[i] = n.id; n.cells.push(i); } n.capital = seed;
     c.cells = c.cells.filter(i => this.owner[i] === c.id); c.pop *= .85;
-    S.add('civ', `${c.name}의 변방이 독립했습니다`, `${n.name}이(가) ${c.name}에서 떨어져 나와 자기 나라를 세웠습니다.`, 3, null, seed);
+    this.speak(n, '8a'); S.add('civ', `${c.name}의 변방이 독립했습니다`, `${n.name}이(가) ${c.name}에서 떨어져 나와 자기 나라를 세웠습니다.`, 3, null, seed);
   }
   colonize(c) {
     const S = this.sim, cands = [];
@@ -433,10 +434,11 @@ class Civs {
     for (const i of B.cells) { this.owner[i] = c.id; c.cells.push(i); }
     c.pop += B.pop * .7; B.cells = [];
     this.collapse(B, `${c.name}에 병합되었습니다`);
-    this.sim.add('civ', `${c.name}이(가) ${B.name}을(를) 병합했습니다`, '약한 이웃의 땅과 백성을 받아들였습니다.', 3, null, c.capital);
+    this.speak(B, '9a'); this.sim.add('civ', `${c.name}이(가) ${B.name}을(를) 병합했습니다`, '약한 이웃의 땅과 백성을 받아들였습니다.', 3, null, c.capital);
   }
   // 항전: 병합을 거부한 작은 나라는 싸운다. 땅이 한 칸까지 줄어도 버티다 무너지면 '끝까지 항전'으로 남는다.
   resist(c, B) {
+    if (B.cells.length <= 2) this.speak(B, '9b');
     this.sim.add('civ', `${B.name}이(가) 병합을 거부하고 항전합니다`, `${c.name}의 요구를 거절하고 싸움을 택했습니다.`, 3, null, B.capital);
     // 항전은 땅이 한 칸이 남을 때까지 최대 세 번 맞붙는다. 한 번 질 때마다 땅을 잃지만, 버티는 동안은 살아 있다.
     for (let i = 0; i < 3 && B.alive && c.alive; i++) {
@@ -447,8 +449,43 @@ class Civs {
     if (B.cells.length <= 1) return this.collapse(B, `마지막 한 칸의 땅에서도 ${c.name}에 맞서 싸우다 무너졌습니다`);
     if (B.pop < 8) this.collapse(B, `백성이 줄어 ${c.name}의 군대를 더는 막지 못하고 무너졌습니다`);
   }
+  // 말풍선: 상황에 맞는 대사를 고른다. 난수를 쓰지 않고 연도와 나라로 고르므로 판의 흐름은 그대로다.
+  // 같은 나라는 30년에 한 번만 말하고, 같은 상황의 대사는 한 바퀴 돌 때까지 되풀이하지 않는다.
+  speak(c, sit) {
+    const all = (typeof window !== 'undefined' && window.BUBBLE_LINES) || {}, arr = all[sit];
+    if (!c || !arr || !arr.length) return;
+    if (c.spokeAt != null && this.year - c.spokeAt < 30 && sit !== '15' && sit !== '9b') return;
+    c.said = c.said || {};
+    let used = c.said[sit] || [];
+    if (used.length >= arr.length) used = [];
+    const n = arr.length, start = Math.abs((this.year * 31 + c.id * 17 + sit.charCodeAt(0) * 7 + sit.length) | 0) % n;
+    let k = start; while (used.includes(k)) k = (k + 1) % n;
+    c.said[sit] = [...used, k]; c.spokeAt = this.year;
+    const hero = (this.heroes || []).find(h => h.alive && h.nation === c.id);
+    const text = arr[k].replace(/\{나라\}/g, c.name).replace(/\{영웅\}/g, hero ? hero.name : c.name);
+    this.speech = this.speech || []; this.speechSeq = (this.speechSeq || 0) + 1;
+    this.speech.push({ id: this.speechSeq, sit, text, cell: c.capital, nation: c.name, year: this.year });
+    if (this.speech.length > 20) this.speech.shift();
+  }
+  // 지금 상황을 보고 말할 나라를 고른다 (10년마다)
+  speechTick() {
+    const L = this.list.filter(c => c.alive);
+    if (this.year % 50 === 0) for (const c of L) c.prevCells = c.cells.length;  // 50년마다 땅 크기를 기억해 늘었는지 줄었는지 본다
+    for (const c of L) {
+      const prev = c.prevCells ?? c.cells.length;
+      if (c.blight > 0) this.speak(c, '4');
+      else if (c.stock < c.pop * .1) this.speak(c, '3');
+      else if (c.cells.length < prev * .9) this.speak(c, '1');
+      else if (c.cells.length > prev * 1.1) this.speak(c, '2');
+      else if (c.stab < 35) this.speak(c, '11');
+      else if (c.omen && c.omen.until >= this.year) this.speak(c, '6');
+      else if (c.golden > 0) this.speak(c, '14');
+      else if ((this.routes || []).some(r => r.a === c.id || r.b === c.id)) this.speak(c, '5');
+    }
+  }
   collapse(c, why) {
     if (!c.alive) return;
+    this.speak(c, '15');
     c.alive = false; c.died = this.year;
     for (const i of c.cells) if (this.owner[i] === c.id) this.owner[i] = 0;
     c.cells = [];
@@ -680,7 +717,7 @@ class Civs {
     const mark = h.conquests + (h.empire ? 3 : 0) + h.deeds / 4, w = this.arcW = this.arcW || {};
     w[h.arcId] = Math.min(2.5, Math.max(.4, (w[h.arcId] ?? 1) + (mark >= 2 ? .15 : -.08)));
     h.mark = Math.round(mark * 10) / 10;
-    S.add('civ', `${h.name}이(가) 세상을 떠났습니다`, epitaph, 4, null, host ? host.capital : 0);
+    if (host) this.speak(host, '13b'); S.add('civ', `${h.name}이(가) 세상을 떠났습니다`, epitaph, 4, null, host ? host.capital : 0);
     // 맞수가 살아 있으면 그 나라 연대기에 맞수를 잃은 일을 남기고, 그 영웅이 새 맞수를 찾을 수 있게 링크를 푼다
     const foe = h.rival != null ? (this.heroes || []).find(f => f.id === h.rival && f.alive && f.rival === h.id) : null;
     if (foe) {
@@ -722,7 +759,7 @@ class Civs {
       if (!E) continue;
       delete this.allies[pairKey(A, B)];
       this.adjustRel(A, B, -70);
-      S.add('civ', `${A.name}이(가) 싸움 중인 동맹 ${B.name}의 뒤를 쳤습니다`, '믿었던 동맹이 다른 적과 맞서는 사이, 등 뒤에서 칼을 뽑았습니다.', 4, null, B.capital);
+      this.speak(A, '7b'); this.speak(B, '7c'); S.add('civ', `${A.name}이(가) 싸움 중인 동맹 ${B.name}의 뒤를 쳤습니다`, '믿었던 동맹이 다른 적과 맞서는 사이, 등 뒤에서 칼을 뽑았습니다.', 4, null, B.capital);
       this.battle(A, B, 1.4);
       if (B.alive && E.alive && isAlly(A, E) === false && (this.allies || {})[pairKey(A, E)] !== undefined && !isAlly(B, E)) {
         this.battle(E, B);
@@ -782,7 +819,7 @@ class Civs {
       if (A.stab < 50 || B.stab < 50 || R() > .03) continue;
       const enemy = L.some(C => C !== A && C !== B && hot(A, C) && hot(B, C));
       if (!enemy && !linked(A, B)) continue;
-      if (this.relOf(A, B) > -20 && R() < (A.type === 'war' || B.type === 'war' ? .25 : .5) * ((A.stance === 'peace' && B.stance === 'peace') ? 1.5 : 1)) { this.allies[k] = this.year; this.adjustRel(A, B, 15); S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
+      if (this.relOf(A, B) > -20 && R() < (A.type === 'war' || B.type === 'war' ? .25 : .5) * ((A.stance === 'peace' && B.stance === 'peace') ? 1.5 : 1)) { this.allies[k] = this.year; this.adjustRel(A, B, 15); this.speak(A, '7a'); this.speak(B, '7a'); S.add('civ', `${A.name}과 ${B.name}이 동맹을 맺었습니다`, enemy ? '같은 적과 맞서기 위해 손을 잡았습니다.' : '교역로를 따라 이어진 두 나라가 서로를 지키기로 했습니다.', 3, null, A.capital); }
     }
     // 2) 연합(블록): 서로 모두 동맹인 세 나라가 모이면 연합이 된다. 한 쌍이라도 깨지면 연합도 해체된다.
     const tri = [];
@@ -811,12 +848,12 @@ class Civs {
       if (c.parent == null) continue;
       const P = L.find(x => x.id === c.parent);
       if (!P) { c.parent = null; continue; }
-      if (c.stab < 55 && R() < .02) { c.parent = null; S.add('civ', `${c.name}이(가) ${P.name}에서 독립했습니다`, '식민지가 본국의 명령을 거부하고 자기 나라를 선언했습니다.', 4, null, c.capital); }
+      if (c.stab < 55 && R() < .02) { c.parent = null; this.speak(c, '8a'); S.add('civ', `${c.name}이(가) ${P.name}에서 독립했습니다`, '식민지가 본국의 명령을 거부하고 자기 나라를 선언했습니다.', 4, null, c.capital); }
     }
     // 4) 국제 제재: 최근 싸움이 잦은 나라(전쟁을 두 번 이상 치른 나라)에 이웃들이 교역과 무기 수출을 막는다
     for (const A of L) if (A.wars >= 2 && R() < .03 && L.some(C => C !== A && hot(A, C))) {
       A.research *= .9; A.stab = Math.max(0, A.stab - 6);
-      S.add('civ', `${A.name}에 국제 제재가 내려졌습니다`, '이웃 나라들이 교역을 끊고 무기 수출을 막았습니다.', 3, null, A.capital);
+      this.speak(A, '12b'); S.add('civ', `${A.name}에 국제 제재가 내려졌습니다`, '이웃 나라들이 교역을 끊고 무기 수출을 막았습니다.', 3, null, A.capital);
     }
     // 5) 세계 평화회의: 산업 시대 나라가 나오고 세 나라 이상이 남으면 한 번 열린다
     if (!this.conferenceSeen && L.length >= 3 && L.some(c => c.tech >= 5) && R() < .02) {
@@ -957,7 +994,7 @@ class Civs {
       const pair = this.rivalryTarget(cell); if (!pair) return false;
       const [h, foe] = pair; h.rival = foe.id; foe.rival = h.id; h.rivalAt = foe.rivalAt = this.year;
       const A = this.list.find(c => c.id === h.nation), B = this.list.find(c => c.id === foe.nation);
-      S.add('civ', `${h.name}과 ${foe.name}이 맞서게 되었습니다`, `${A ? A.name : '한 나라'}, ${B ? B.name : '다른 나라'}의 두 영웅이 서로를 맞수로 여기기 시작했습니다.`, 4, null, A ? A.capital : cell);
+      if (A) this.speak(A, '13c'); if (B) this.speak(B, '13c'); S.add('civ', `${h.name}과 ${foe.name}이 맞서게 되었습니다`, `${A ? A.name : '한 나라'}, ${B ? B.name : '다른 나라'}의 두 영웅이 서로를 맞수로 여기기 시작했습니다.`, 4, null, A ? A.capital : cell);
       return true;
     }
     else if (kind === 'patron') {
