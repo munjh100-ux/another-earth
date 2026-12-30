@@ -244,7 +244,7 @@ main {
 .mapwrap {
   position: relative;
   width: 100%;
-  max-width: calc((100vh - 285px) * 2);
+  max-width: none;
   min-width: min(100%, 540px);
   margin: 0 auto;
   border-radius: 6px;
@@ -303,7 +303,7 @@ main {
   justify-content: space-between;
   gap: 8px 16px;
   width: 100%;
-  max-width: calc((100vh - 285px) * 2);
+  max-width: none;
   margin: 0 auto;
   padding: 5px 12px;
   background: linear-gradient(180deg, rgba(20, 30, 46, 0.9), rgba(11, 17, 27, 0.9));
@@ -399,7 +399,7 @@ main {
 #toast {
   position: relative;
   width: 100%;
-  max-width: calc((100vh - 285px) * 2);
+  max-width: none;
   min-height: 54px;
   margin: 0 auto;
   background: linear-gradient(90deg, rgba(28, 39, 58, 0.96) 0%, rgba(15, 22, 34, 0.96) 100%);
@@ -464,7 +464,7 @@ main {
   gap: 8px 14px;
   align-items: center;
   width: 100%;
-  max-width: calc((100vh - 285px) * 2);
+  max-width: none;
   margin: 0 auto;
   padding: 9px 12px;
   background: linear-gradient(180deg, #172336 0%, #0f1725 100%);
@@ -570,7 +570,7 @@ main {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  max-width: calc((100vh - 285px) * 2);
+  max-width: none;
   margin: 0 auto;
 }
 .charts figure {
