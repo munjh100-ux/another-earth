@@ -285,21 +285,30 @@ class Civs {
     this.sub = 0; this.year -= 9; this.tick();
     if (this.year % 100 === 0) this.sim.climateStep();
   }
+  // 시나리오: 사건과 개입력 충전을 매달 나눠 계산한다. 달마다 확률 1/120로 굴리면 10년의 기대 횟수는 예전과 같다
+  monthTick() {
+    if (this.sim.over) return;
+    this.sim.energy = Math.min(100, this.sim.energy + 5 / 120);
+    for (const c of this.list) if (c.alive && this.R() < 1 / 120) this.events(c);
+    const k = 1 / 120;  // 인구·연구·민심·싸움: 10년 계산을 120번 나눈다
+    for (const c of this.list) if (c.alive) this.grow(c, k);
+    this.diplomacy(k);
+  }
   tick() {
     if (this.sim.over) return;
     this.year += 10;
-    this.sim.energy = Math.min(100, this.sim.energy + 5);  // 개입력은 10년마다 5씩 찬다 (100년이면 50, 200년이면 가득)
+    if (!this.sim.scenario) this.sim.energy = Math.min(100, this.sim.energy + 5);  // 개입력은 10년마다 5씩 찬다 (시나리오는 monthTick에서 매달 찬다)
     this.fx = this.fx.filter(f => f.until > this.year);
     this.stanceTick();
     // 나라 사이의 기억(관계)은 서서히 잊힌다 (약 230년에 절반)
     if (this.rel) for (const k of Object.keys(this.rel)) { this.rel[k] *= .97; if (Math.abs(this.rel[k]) < .5) delete this.rel[k]; }
-    for (const c of this.list) if (c.alive) this.grow(c);
-    this.diplomacy();
+    // 시나리오는 인구·연구·싸움을 monthTick에서 매달 계산한다
+    if (!this.sim.scenario) { for (const c of this.list) if (c.alive) this.grow(c); this.diplomacy(); }
     this.truceTick();
     if (this.sim.scenario && this.sim.scenario.coalition) this.coalitionTick();
     if (this.sim.scenario && this.sim.scenario.rebellion) this.rebellionTick();
     this.tradeTick();
-    for (const c of this.list) if (c.alive) this.events(c);
+    if (!this.sim.scenario) for (const c of this.list) if (c.alive) this.events(c);   // 시나리오의 사건은 monthTick에서 매달 굴린다
     for (const c of this.list) if (c.alive) this.history(c);
     this.intl();
     this.plotTick();
@@ -391,7 +400,7 @@ class Civs {
     h.patronDeeds = [];
     this.sim.add('civ', `${h.name}의 후원이 끝났습니다`, `후원을 받은 3번의 행동 가운데 '${fav || '재능'}' 행동을 ${n}번 골랐습니다 (${d.join(', ')}).`, 2, null, host ? host.capital : null);
   }
-  grow(c) {
+  grow(c, k = 1) {  // k: 이번 계산이 10년의 몇 분의 몇인지 (시나리오는 매달 1/120)
     const S = this.sim;
     c.cells = c.cells.filter(i => this.owner[i] === c.id && S.elev[i] > 0);
     if (!c.cells.length) return this.collapse(c, '영토를 모두 잃었습니다');
@@ -404,24 +413,24 @@ class Civs {
       yld += (.15 + .85 * climate) * (.25 + .75 * water) * (.4 + .6 * plant) * (1 + c.tech * .35) * (c.blight > 0 ? .5 : 1);
     }
     const cap = c.cells.length * 14 * (1 + c.tech * .4);
-    c.stock = Math.min(c.pop * 3, c.stock + yld * 1.2 * (c.type === 'agrarian' ? 1.15 : 1) - c.pop * .115);
-    if (c.stock < 0) { c.pop *= .93; c.stock = 0; } else c.pop *= c.pop > cap ? .95 : 1.012;
+    c.stock = Math.min(c.pop * 3, c.stock + (yld * 1.2 * (c.type === 'agrarian' ? 1.15 : 1) - c.pop * .115) * k);
+    if (c.stock < 0) { c.pop *= Math.pow(.93, k); c.stock = 0; } else c.pop *= Math.pow(c.pop > cap ? .95 : 1.012, k);
     if (c.pop > c.peak) c.peak = c.pop;
     if (c.pop < 3) return this.collapse(c, '인구가 줄어 사라졌습니다');
     // 기술 연구
-    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1) * (c.type === 'scholar' ? 1.25 : 1) * (c.stance === 'build' ? 1.15 : 1);
+    c.research += c.pop * .012 * (1 + c.tech * .3) * (c.golden > 0 ? 1.5 : 1) * (c.type === 'scholar' ? 1.25 : 1) * (c.stance === 'build' ? 1.15 : 1) * k;
     if (c.tech < 6 && c.research >= THRESH[c.tech]) {
       c.research -= THRESH[c.tech]; c.tech++;
       this.speak(c, '10'); S.add('civ', `${c.name}이(가) ${ERAS[c.tech]} 시대에 들어섰습니다`, `${ERAS[c.tech]} 기술이 퍼지며 마을이 커집니다.`, c.tech === 6 ? 4 : 2, null, c.capital);
     }
-    c.blight = Math.max(0, c.blight - 1); c.golden = Math.max(0, c.golden - 1);
+    c.blight = Math.max(0, c.blight - k); c.golden = Math.max(0, c.golden - k);
     // 민심: 먹을 것이 있고 평화로우면 안정되고, 굶주리면 불안해진다
     const target = 55 + (c.stock > 0 ? 15 : -25) - (c.blight > 0 ? 10 : 0) - (c.pop > cap ? 10 : 0) + (c.golden > 0 ? 8 : 0);
-    c.stab = cl(c.stab + (target - c.stab) * .12, 0, 100);
-    c.unrest = c.stab < 25 ? c.unrest + 1 : Math.max(0, c.unrest - 2);
-    if (c.unrest > 10 && c.cells.length > 5 && this.R() < .08) this.civilWar(c);
-    if (c.stab < 15 && c.unrest > 15 && this.R() < .08) return this.collapse(c, '내분으로 무너졌습니다');
-    if (c.pop > cap * .7 && this.R() < (c.type === 'empire' ? .6 : .3) * (c.stance === 'expand' ? 1.5 : 1)) this.expand(c);
+    c.stab = cl(c.stab + (target - c.stab) * (1 - Math.pow(.88, k)), 0, 100);
+    c.unrest = c.stab < 25 ? c.unrest + k : Math.max(0, c.unrest - 2 * k);
+    if (c.unrest > 10 && c.cells.length > 5 && this.R() < .08 * k) this.civilWar(c);
+    if (c.stab < 15 && c.unrest > 15 && this.R() < .08 * k) return this.collapse(c, '내분으로 무너졌습니다');
+    if (c.pop > cap * .7 && this.R() < (c.type === 'empire' ? .6 : .3) * (c.stance === 'expand' ? 1.5 : 1) * k) this.expand(c);
   }
   expand(c) {
     const S = this.sim, opts = [];
@@ -637,7 +646,7 @@ class Civs {
     }
     return true;
   }
-  diplomacy() {
+  diplomacy(k = 1) {  // k: 10년 중 이번 계산의 몫 (시나리오 매달 1/120)
     const L = this.list.filter(c => c.alive);
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b];
@@ -650,7 +659,7 @@ class Civs {
       const rate = this.sim.scenario && this.sim.scenario.warRate ? this.sim.scenario.warRate : 1;  // 시나리오마다 싸움 빈도를 조절한다
       // 기회: 두 나라 중 하나가 다른 싸움에 묶여 있으면, 과감한 나라는 그 틈을 노린다 (과감성이 없는 판에서는 1배)
       const opp = (A.bold || B.bold) && (this.busy(A, B) || this.busy(B, A)) ? 1 + Math.max(A.bold || 0, B.bold || 0) * 3 : 1;
-      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge * rate * opp) this.battle(A, B);
+      if (this.R() < .004 * p * Math.max(warMul(A), warMul(B)) * stanceW * grudge * rate * opp * k) this.battle(A, B);
     }
   }
   // 동맹을 맺은 살아 있는 나라들의 인구 합

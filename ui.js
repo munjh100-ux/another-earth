@@ -2902,6 +2902,7 @@ function advance() {
 function stepMonth() {
   const C = sim.civ; if (!C || sim.over) return;
   C.mon = (C.mon || 0) + 1;
+  C.monthTick();   // 사건과 개입력은 매달 계산한다
   if (C.mon >= 12) { C.mon = 0; C.stepYear(); }
   checkScenarioEnd();
 }
