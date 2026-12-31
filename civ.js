@@ -178,6 +178,9 @@ const pickOf = (arr, n) => arr[Math.abs(n | 0) % arr.length];
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 function cellDist(a, b) { let dx = Math.abs(a % W - b % W); if (dx > W / 2) dx = W - dx; const dy = ((a / W) | 0) - ((b / W) | 0); return Math.sqrt(dx * dx + dy * dy); }
 const UPSET = .25;  // 과감성 1인 나라가 싸움 한 번에 전세를 뒤집을 확률
+// 인구 힘: 시나리오에서는 인구를 POP_P 제곱으로 반영해 인구가 적은 나라도 버틸 수 있게 한다 (1 = 그대로, 일반 게임은 1)
+const POP_P = 0.75;
+const powF = (x, sc) => sc ? Math.pow(x, POP_P) : x;
 const WAR_RANGE = 14;  // 수도 사이 거리가 이 안이면 국경이 맞닿지 않아도 전쟁을 할 수 있다
 function nbs(i) { const x = i % W, y = (i / W) | 0, o = [y * W + (x + 1) % W, y * W + (x + W - 1) % W]; if (y > 0) o.push(i - W); if (y < H - 1) o.push(i + W); return o; }
 
@@ -726,7 +729,7 @@ class Civs {
     this.pairs = this.pairs || {}; const pk = [A.id, B.id].sort().join('-'), pr = this.pairs[pk] = this.pairs[pk] || { wars: 0 }; pr.wars++; pr.year = this.year; this.adjustRel(A, B, -15);
     // 동맹국의 인구는 힘에 더해진다 (합종). 시나리오 옵션이 없으면 0이라 값이 그대로다.
     const co = this.sim.scenario && this.sim.scenario.coalition ? .35 : 0;
-    const sa = (A.pop + co * this.allyPop(A)) * (1 + A.tech * .3) * milMul(A) * (A.mil || 1) * bonus * (.7 + this.R() * .6), sb = (B.pop + co * this.allyPop(B)) * (1 + B.tech * .3) * milMul(B) * (B.mil || 1) * (.7 + this.R() * .6);  // mil: 시나리오 나라의 군사 계수
+    const sa = powF(A.pop + co * this.allyPop(A), this.sim.scenario) * (1 + A.tech * .3) * milMul(A) * (A.mil || 1) * bonus * (.7 + this.R() * .6), sb = powF(B.pop + co * this.allyPop(B), this.sim.scenario) * (1 + B.tech * .3) * milMul(B) * (B.mil || 1) * (.7 + this.R() * .6);  // mil: 시나리오 나라의 군사 계수
     let w = sa >= sb ? A : B;
     const bold = Math.max(A.bold || 0, B.bold || 0);
     if (bold > 0 && this.R() < bold * UPSET) w = (A.bold || 0) >= (B.bold || 0) ? A : B;  // 전기: 과감한 쪽이 전력을 뒤집는다
