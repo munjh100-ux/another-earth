@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v36">
+<link rel="stylesheet" href="style.css?v=v37">
 </head>
 <body>
 <div id="splash" role="dialog" aria-label="세기 시작 화면">
@@ -27,8 +27,13 @@
     <div class="splash-prog"><i id="splash-bar"></i></div>
     <small id="splash-msg">스프라이트 불러오는 중…</small>
     <button id="splash-go" class="btn-gold">시작하기</button>
-    <button id="splash-scn">시나리오 모드</button>
-    <button id="splash-scn2">전국 시나리오</button>
+    <button id="splash-scn" aria-expanded="false" aria-controls="scn-pick">시나리오 모드</button>
+    <div class="scn-pick" id="scn-pick" hidden>
+      <p class="scn-pick-title">시나리오를 고르세요</p>
+      <button id="splash-sg" class="scn-opt"><b>삼국지 모드</b><small>218년 말 · 촉한·동오·위가 맞섭니다</small></button>
+      <button id="splash-cq" class="scn-opt"><b>춘추전국시대 모드</b><small>기원전 300년 · 진·초·조·위·제·연이 맞섭니다</small></button>
+      <button id="splash-scn-back" class="scn-back">뒤로</button>
+    </div>
   </div>
 </div>
 <header>
@@ -86,9 +91,9 @@
 <script src="assets.js?v=v27"></script>
 <script src="terrain.js?v=v19"></script>
 <script src="bubbles_data.js?v=b1"></script>
-<script src="scenario.js?v=s11"></script>
+<script src="scenario.js?v=s12"></script>
 <script src="share.js?v=s3"></script>
-<script src="civ.js?v=war30"></script>
-<script src="ui.js?v=v66"></script>
+<script src="civ.js?v=war31"></script>
+<script src="ui.js?v=v67"></script>
 </body>
 </html>

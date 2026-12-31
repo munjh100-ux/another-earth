@@ -215,7 +215,8 @@ class Civs {
     this.sim.add('civ', `${h.name}이(가) ${n.name}을(를) 세웠습니다`, `${arc.born(h.name, n.name)} ${h.trait}의 재능을 타고났습니다.`, 3, null, n.capital);
   }
   create(cell, pop, founder = true) {
-    const cult = cultureAt(cell);
+    // 시나리오(삼국·춘추전국)는 동아시아 나라이므로 지도 위치와 무관하게 동양 문화권의 이름을 쓴다
+    const cult = this.sim.scenario ? '동양' : cultureAt(cell);
     // 세워질 때의 시대는 그때 살아 있는 나라들의 평균 시대를 따른다 (동시대 기술). 연구 점수는 0에서 시작한다.
     const live = this.list.filter(x => x.alive), era = live.length ? Math.floor(live.reduce((a, x) => a + x.tech, 0) / live.length) : 0;
     const c = { id: this.nextId++, name: this.name(cult), culture: cult, type: pickType(this.R()), stance: 'build', hue: this.R() * 360, pop, stock: 0, tech: era, research: 0, stab: 60, unrest: 0, blight: 0, golden: 0, cells: [], capital: cell, peak: pop, alive: true, born: this.year, wars: 0 };
@@ -232,6 +233,7 @@ class Civs {
   foundScenario() {
     const S = this.sim, sc = S.scenario, g = S.geo, SC = window.Scenarios;
     this.year = sc.startYear;
+    sc.nations.forEach(nd => this.names.add(nd.name));   // 역사 이름은 새 나라 이름으로 다시 쓰이지 않게 막는다
     const made = sc.nations.map((nd, k) => {
       const home = SC.cellOf(nd.capital[0], nd.capital[1]);
       const c = this.create(home, nd.pop, true);
