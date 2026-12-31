@@ -7,6 +7,14 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [0.25, '느리게 (4초에 1년)'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
+// 시나리오 속도: 값은 초당 흐르는 달 수 (12달 = 1년). 1개월씩은 누를 때마다 한 달을 넘기는 수동 버튼
+const SCN_SPEEDS = [[0, '멈춤'], [0.25, '느리게 (4초에 1개월)'], [1, '1초에 1개월']];
+const scnActive = () => !!(sim && sim.scenario && sim.civ);
+function buildSpeedButtons() {
+  const list = scnActive() ? SCN_SPEEDS : SPEEDS;
+  $('speed').innerHTML = list.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('') +
+    (scnActive() ? '<button data-step="1" title="누를 때마다 한 달씩 넘깁니다">1개월씩</button>' : '');
+}
 const YEAR_SPEEDS = [0.25, 1, 5, 10];  // 연도 속도: 문명 단계에서 초당 0.25·1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
 let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'art', tab = 'log', aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
 
@@ -1349,7 +1357,7 @@ function sceneOf(c) {
 function start(seed, scId) {
   sim = new Sim(seed, scId && window.Scenarios ? window.Scenarios.byId(scId) : null); $('seed').value = sim.seed; seenLog = 0; ended = ''; slowUntil = 0; acc = 0; aim = null; dirty = true;
   replay = null; setReplayTag('');  // 새로 시작하면 다시 보기는 끝난다
-  if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); renderControls();
+  if (!speed) speed = lastSpeed; $('end').close && $('end').open && $('end').close(); buildSpeedButtons(); renderControls();
 }
 const newSeed = () => 1 + Math.floor(Math.random() * 999999);
 
@@ -2262,7 +2270,8 @@ let vz = 1, vox = 0, voy = 0, dragging = null, suppressClick = false;
 function scenarioFitZoom() {
   if (!sim || !sim.scenario || !sim.scenario.landBox) return 1;
   const lb = sim.scenario.landBox;
-  return Math.min(VMAX, Math.max(1, 0.92 * 360 / (lb[3] - lb[2])));
+  // 가로(360°)와 세로(180°)에 둘 다 들어가는 배율: 중국의 위아래 끝이 잘리지 않도록 세로도 본다
+  return Math.min(VMAX, Math.max(1, 0.98 * Math.min(360 / (lb[3] - lb[2]), 180 / (lb[1] - lb[0]))));
 }
 // 시나리오 중심 보기: 땅 상자의 가운데를 화면 가운데로 맞춘다
 function resetViewToScenario() {
@@ -2389,10 +2398,14 @@ map.addEventListener('click', ev => {
 });
 
 /* ---------- 조작 ---------- */
-function setSpeed(v) { speed = v; if (v) lastSpeed = v; slowUntil = 0; yearMode = YEAR_SPEEDS.includes(v); renderControls(); }
+function setSpeed(v) { speed = v; if (v) lastSpeed = v; slowUntil = 0; yearMode = !scnActive() && YEAR_SPEEDS.includes(v); renderControls(); }
 let yearMode = false;
-$('speed').innerHTML = SPEEDS.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
-$('speed').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) setSpeed(+v); };
+buildSpeedButtons();
+$('speed').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.step) { if (scnActive()) { stepMonth(); dirty = true; } return; }
+  if (b.dataset.v !== undefined) setSpeed(+b.dataset.v);
+};
 function iconImg(name, cls = 'ic-badge') {
   const src = window.Sprites && Sprites.iconUrl ? Sprites.iconUrl(name) : `assets/sprites/icons/${name}.png`;
   return `<img class="${cls}" src="${src}" alt="" aria-hidden="true" draggable="false">`;
@@ -2851,7 +2864,7 @@ function renderStats() {
       iconImg('prod', 'era-ic'),
       iconImg('sci', 'era-ic')
     ];
-    $('age').textContent = yearLabel(sim.civ.year); $('era').innerHTML = `${ERA_ICONS[Math.min(6, top)]}문명 ${L.length}개 · ${Civs.ERAS[top]} 시대`;
+    $('age').textContent = yearLabel(sim.civ.year) + (scnActive() ? ` ${(sim.civ.mon || 0) + 1}월` : ''); $('era').innerHTML = `${ERA_ICONS[Math.min(6, top)]}문명 ${L.length}개 · ${Civs.ERAS[top]} 시대`;
     const v = [['인구', pop.toLocaleString(), 'food'], ['나라', L.length, 'culture'], ['최고 시대', Civs.ERAS[top], 'wonders'], ['개입력', Math.floor(sim.energy), 'innov']];
     const prev = window.__prevStats || [];
     $('stats').innerHTML = v.map(([a, b, ic], idx) => {
@@ -2895,7 +2908,15 @@ function replayStep() {
 }
 function advance() {
   if (replay) { replayStep(); return checkScenarioEnd(); }
+  if (scnActive()) return stepMonth();
   if (yearMode && sim.civ) sim.civ.stepYear(); else sim.step();
+  checkScenarioEnd();
+}
+// 시나리오 한 달 진행: 열두 달이 지나면 한 해가 흐른다 (사건 계산은 해 단위로 그대로)
+function stepMonth() {
+  const C = sim.civ; if (!C || sim.over) return;
+  C.mon = (C.mon || 0) + 1;
+  if (C.mon >= 12) { C.mon = 0; C.stepYear(); }
   checkScenarioEnd();
 }
 // 시나리오는 판정 연도에 끝난다
@@ -2905,6 +2926,7 @@ function checkScenarioEnd() {
 function startScenario(id) {
   const sc = window.Scenarios.byId(id); if (!sc) return;
   start(sc.seed, id);
+  setSpeed(0.25);   // 시나리오는 느리게(4초에 1개월)부터 시작한다
   resetViewToScenario();   // 시작 화면: 당시 중국 대륙이 화면 가운데 크게 보인다
   flash(`${sc.title} · ${yearLabel(sc.startYear)}에서 시작합니다. ${yearLabel(sc.judgeYear)}에 판정합니다`);
 }
@@ -3071,7 +3093,7 @@ function frame(now) {
     const slow = now < slowUntil;
     // 선사 시대(나라가 없을 때)는 느린 속도도 최소 초당 1단계로 흐른다 (0.25는 연도 단위 속도)
     let v = slow ? Math.min(speed, 4) : speed;
-    if (!(yearMode && sim.civ)) v = Math.max(v, 1);
+    if (!(yearMode && sim.civ) && !scnActive()) v = Math.max(v, 1);
     acc = Math.min(acc + v * dt, slow ? 2 : 400); const t0 = performance.now();
     while (acc >= 1 && performance.now() - t0 < 26) {
       advance();
