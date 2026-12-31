@@ -253,6 +253,9 @@ class Civs {
       for (let i = 0; i < N; i++) if (g.nat[i] === k && i !== home) this.claim(c, i);
       return c;
     });
+    // 시작부터 동맹인 나라들 (시나리오 allies: [[키, 키], ...])
+    const byKey = k => made.find(n => n.scenarioKey === k);
+    (sc.allies || []).forEach(([a, b]) => { const A = byKey(a), B = byKey(b); if (A && B) allyWith(this, A, B); });
     const cap = SC.cellOf(sc.nations[0].capital[0], sc.nations[0].capital[1], sc.grid);
     S.add('civ', sc.introTitle, `${made.map(n => n.name).join(', ')}. ${sc.intro}`, 4, S.sapient, cap);
     return made;
