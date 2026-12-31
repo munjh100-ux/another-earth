@@ -127,10 +127,10 @@
     nations: [
       { key: 'qin', name: '진', capital: [34.3, 108.7], pop: 110, tech: 3, mil: 1.5, bold: 1, boxes: [[28, 41, 100, 111]] },   // 진의 군사 계수 1.5 (2.0이면 100판 중 진 86, 초 13. 1.5면 진 50, 초 42로 두 나라가 겨룬다)
       { key: 'chu', name: '초', capital: [30.0, 112.2], pop: 170, tech: 3, bold: 0.2, boxes: [[24, 32.5, 109, 122], [32.5, 34, 109, 112]] },
-      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, bold: 0.2, boxes: [[37, 41, 110, 116]] },   // 산서 북부·하북 서부
-      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, bold: 0.3, boxes: [[32, 37, 112, 118]] },   // 대량(개봉)·하남 중부
+      { key: 'zhao', name: '조', capital: [36.6, 114.5], pop: 120, tech: 3, mil: 1.5, bold: 0.2, boxes: [[37, 41, 110, 116]] },   // 산서 북부·하북 서부
+      { key: 'wei', name: '위', capital: [34.8, 114.3], pop: 110, tech: 3, mil: 1.5, bold: 0.3, boxes: [[32, 37, 112, 118]] },   // 대량(개봉)·하남 중부
       { key: 'qi', name: '제', capital: [36.8, 118.0], pop: 130, tech: 3, bold: 0.1, boxes: [[35, 40.5, 116.5, 123]] },   // 산동
-      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, bold: 0.1, boxes: [[38, 46, 110, 125]] }   // 하북 북부·요동
+      { key: 'yan', name: '연', capital: [41.5, 116.4], pop: 90, tech: 2, mil: 1.5, bold: 0.1, boxes: [[38, 46, 110, 125]] }   // 하북 북부·요동
     ]
   };
 
