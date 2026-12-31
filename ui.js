@@ -2265,22 +2265,10 @@ function free(i) { const y = i / W | 0; if (y < 2 || y > H - 3) return false; fo
 /* ---------- 지도 확대·이동 ---------- */
 const VMAX = 12;
 let vz = 1, vox = 0, voy = 0, dragging = null, suppressClick = false;
-// 시나리오: 당시 대륙(땅 상자)이 화면 너비를 채우는 배율이 가장 작은 배율이다. 그 아래로는 줄이지 않는다
-function scenarioFitZoom() {
-  if (!sim || !sim.scenario || !sim.scenario.landBox) return 1;
-  const lb = sim.scenario.landBox;
-  // 가로(360°)와 세로(180°)에 둘 다 들어가는 배율: 중국의 위아래 끝이 잘리지 않도록 세로도 본다
-  return Math.min(VMAX, Math.max(1, 0.98 * Math.min(360 / (lb[3] - lb[2]), 180 / (lb[1] - lb[0]))));
-}
-// 시나리오 중심 보기: 땅 상자의 가운데를 화면 가운데로 맞춘다
-function resetViewToScenario() {
-  const z = scenarioFitZoom();
-  if (!sim || !sim.scenario || !sim.scenario.landBox) { vz = 1; vox = 0; voy = 0; dirty = true; return; }
-  const lb = sim.scenario.landBox, fx = ((lb[2] + lb[3]) / 2 + 180) / 360, fy = (90 - (lb[0] + lb[1]) / 2) / 180;
-  // 캔버스 크기는 그릴 때 정해지므로, 처음 시작할 때도 화면 크기로 계산한다 (drawMap과 같은 식)
-  const r = map.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(r.width * dpr), ch = Math.round(r.width / 2 * dpr);
-  vz = z; vox = cw / 2 - fx * cw * vz; voy = ch / 2 - fy * ch * vz; clampView(); dirty = true;
-}
+// 시나리오: 격자가 중국 전체를 판 전체에 펼치므로, 일반 판과 같은 1× 배율에서 중국이 화면을 채운다
+function scenarioFitZoom() { return 1; }
+// 시나리오 보기: 판 전체(중국)를 1×로 가운데에 놓는다
+function resetViewToScenario() { vz = 1; vox = 0; voy = 0; dirty = true; }
 function clampView() {
   const w = map.width, h = map.height, worldW = w * vz;
   vz = Math.min(VMAX, Math.max(scenarioFitZoom(), vz));
