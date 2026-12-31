@@ -7,13 +7,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 속도 단계 (숫자는 초당 진행하는 햇수). 기본은 1년씩.
 const SPEEDS = [[0, '멈춤'], [0.25, '느리게 (4초에 1년)'], [1, '1년씩'], [5, '5년씩'], [10, '10년씩']];  // 값은 초당 흐르는 햇수
-// 시나리오 속도: 값은 초당 흐르는 달 수 (12달 = 1년). 1개월씩은 누를 때마다 한 달을 넘기는 수동 버튼
-const SCN_SPEEDS = [[0, '멈춤'], [0.25, '느리게 (4초에 1개월)'], [1, '1초에 1개월']];
+// 시나리오 속도: 값은 초당 흐르는 달 수 (12달 = 1년). 멈춤 포함 다섯 칸, 연도 속도와 같은 구성
+const SCN_SPEEDS = [[0, '멈춤'], [0.25, '4초에 1개월씩'], [1, '1개월씩'], [6, '6개월씩'], [12, '1년씩']];
 const scnActive = () => !!(sim && sim.scenario && sim.civ);
 function buildSpeedButtons() {
   const list = scnActive() ? SCN_SPEEDS : SPEEDS;
-  $('speed').innerHTML = list.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('') +
-    (scnActive() ? '<button data-step="1" title="누를 때마다 한 달씩 넘깁니다">1개월씩</button>' : '');
+  $('speed').innerHTML = list.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
 }
 const YEAR_SPEEDS = [0.25, 1, 5, 10];  // 연도 속도: 문명 단계에서 초당 0.25·1·5·10년씩 흐른다 (사건은 10년마다 계산된다)
 let sim, speed = 1, lastSpeed = 1, layer = 'land', view = 'art', tab = 'log', aim = null, slowUntil = 0, acc = 0, last = 0, seenLog = 0, dirty = true, paneAt = 0, ended = '', hoverCell = -1, treeHits = [];
@@ -2403,7 +2402,6 @@ let yearMode = false;
 buildSpeedButtons();
 $('speed').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.step) { if (scnActive()) { stepMonth(); dirty = true; } return; }
   if (b.dataset.v !== undefined) setSpeed(+b.dataset.v);
 };
 function iconImg(name, cls = 'ic-badge') {
