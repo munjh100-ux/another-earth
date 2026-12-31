@@ -282,10 +282,16 @@ class Civs {
     this.sub = 0; this.year -= 9; this.tick();
     if (this.year % 100 === 0) this.sim.climateStep();
   }
+  // 시나리오: 사건과 개입력 충전을 매달 나눠 계산한다. 달마다 확률 1/120로 굴리면 10년의 기대 횟수는 예전과 같다
+  monthTick() {
+    if (this.sim.over) return;
+    this.sim.energy = Math.min(100, this.sim.energy + 5 / 120);
+    for (const c of this.list) if (c.alive && this.R() < 1 / 120) this.events(c);
+  }
   tick() {
     if (this.sim.over) return;
     this.year += 10;
-    this.sim.energy = Math.min(100, this.sim.energy + 5);  // 개입력은 10년마다 5씩 찬다 (100년이면 50, 200년이면 가득)
+    if (!this.sim.scenario) this.sim.energy = Math.min(100, this.sim.energy + 5);  // 개입력은 10년마다 5씩 찬다 (시나리오는 monthTick에서 매달 찬다)
     this.fx = this.fx.filter(f => f.until > this.year);
     this.stanceTick();
     // 나라 사이의 기억(관계)은 서서히 잊힌다 (약 230년에 절반)
@@ -296,7 +302,7 @@ class Civs {
     if (this.sim.scenario && this.sim.scenario.coalition) this.coalitionTick();
     if (this.sim.scenario && this.sim.scenario.rebellion) this.rebellionTick();
     this.tradeTick();
-    for (const c of this.list) if (c.alive) this.events(c);
+    if (!this.sim.scenario) for (const c of this.list) if (c.alive) this.events(c);   // 시나리오의 사건은 monthTick에서 매달 굴린다
     for (const c of this.list) if (c.alive) this.history(c);
     this.intl();
     this.plotTick();
