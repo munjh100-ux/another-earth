@@ -1264,6 +1264,8 @@ function wrapBubble(ctx, text, maxW, maxLines) {
 let bubbleOn = true;
 $('bubbleToggle').onclick = () => { bubbleOn = !bubbleOn; $('bubbleToggle').textContent = bubbleOn ? '말풍선 끄기' : '말풍선 켜기'; if (!bubbleOn) speechShow = []; };
 function drawSpeech(cw, dpr) {
+  // 말풍선 크기는 화면 기준으로 고정한다 (지도 배율이 커도 글자와 상자가 커지지 않게). 위치만 칸 좌표를 따른다
+  const k = dpr / vz;
   const C = sim.civ; if (!C || !C.speech || !C.speech.length) return;
   const now = performance.now();
   if (speechSim !== sim) { speechSim = sim; speechSeen = 0; speechShow = []; }
@@ -1276,7 +1278,7 @@ function drawSpeech(cw, dpr) {
   speechShow.forEach((s, idx) => {
     const x = (s.cell % W + 0.5) * cw, y = ((s.cell / W | 0) + 0.5) * cw;
     if (x < -120 || y < -120 || x > cwid + 120 || y > chei + 120) return;
-    const alpha = Math.min(1, (s.until - now) / 1200), fs = Math.round(12 * dpr), pad = Math.round(6 * dpr), maxW = 190 * dpr;
+    const alpha = Math.min(1, (s.until - now) / 1200), fs = Math.round(12 * k), pad = Math.round(6 * k), maxW = 190 * k;
     mx.save(); mx.globalAlpha = alpha;
     mx.font = `${fs}px ${fam}`;
     const lines = wrapBubble(mx, s.text, maxW - pad * 2, 2);
@@ -1285,15 +1287,15 @@ function drawSpeech(cw, dpr) {
     mx.font = `${fs}px ${fam}`;
     const bodyW = Math.max(headW, ...lines.map(l => mx.measureText(l).width));
     const bw = Math.min(maxW, bodyW + pad * 2), lh = Math.round(fs * 1.35), bh = pad * 2 + lh * (lines.length + 1);
-    const tip = y - cw * 0.3, bottom = tip - Math.max(5 * dpr, cw * 0.25) - idx * 0;
+    const tip = y - cw * 0.3, bottom = tip - Math.max(5 * k, cw * 0.25) - idx * 0;
     const bx = Math.min(cwid - bw - 4, Math.max(4, x - bw / 2)), by = bottom - bh;
-    const r = 7 * dpr;
+    const r = 7 * k;
     mx.beginPath();
     mx.moveTo(bx + r, by); mx.arcTo(bx + bw, by, bx + bw, by + bh, r); mx.arcTo(bx + bw, by + bh, bx, by + bh, r);
     mx.arcTo(bx, by + bh, bx, by, r); mx.arcTo(bx, by, bx + bw, by, r); mx.closePath();
     mx.fillStyle = 'rgba(255, 250, 236, 0.96)'; mx.fill();
-    mx.strokeStyle = 'rgba(120, 86, 30, 0.9)'; mx.lineWidth = Math.max(1, dpr); mx.stroke();
-    mx.beginPath(); mx.moveTo(x - 5 * dpr, bottom); mx.lineTo(x + 5 * dpr, bottom); mx.lineTo(x, tip); mx.closePath();
+    mx.strokeStyle = 'rgba(120, 86, 30, 0.9)'; mx.lineWidth = Math.max(1, k); mx.stroke();
+    mx.beginPath(); mx.moveTo(x - 5 * k, bottom); mx.lineTo(x + 5 * k, bottom); mx.lineTo(x, tip); mx.closePath();
     mx.fillStyle = 'rgba(255, 250, 236, 0.96)'; mx.fill(); mx.stroke();
     mx.textBaseline = 'top'; mx.textAlign = 'left';
     mx.font = `bold ${fs}px ${fam}`; mx.fillStyle = '#8a5a16'; mx.fillText(s.nation, bx + pad, by + pad);
