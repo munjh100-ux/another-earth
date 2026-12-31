@@ -247,13 +247,13 @@ class Civs {
     this.year = sc.startYear;
     sc.nations.forEach(nd => this.names.add(nd.name));   // 역사 이름은 새 나라 이름으로 다시 쓰이지 않게 막는다
     const made = sc.nations.map((nd, k) => {
-      const home = SC.cellOf(nd.capital[0], nd.capital[1]);
+      const home = SC.cellOf(nd.capital[0], nd.capital[1], sc.grid);
       const c = this.create(home, nd.pop, true);
       c.name = nd.name; c.tech = nd.tech; c.scenarioKey = nd.key; c.mil = nd.mil || 1; c.bold = nd.bold || 0;
       for (let i = 0; i < N; i++) if (g.nat[i] === k && i !== home) this.claim(c, i);
       return c;
     });
-    const cap = SC.cellOf(sc.nations[0].capital[0], sc.nations[0].capital[1]);
+    const cap = SC.cellOf(sc.nations[0].capital[0], sc.nations[0].capital[1], sc.grid);
     S.add('civ', sc.introTitle, `${made.map(n => n.name).join(', ')}. ${sc.intro}`, 4, S.sapient, cap);
     return made;
   }
@@ -559,6 +559,12 @@ class Civs {
   }
   // 교역로: 가깝고 서로 떨어져 사는 두 나라가 길을 열면 양쪽 연구가 빨라진다. 국경이 맞닿거나 나라가 무너지면 끊긴다.
   gap(i, j) {
+    // 거리는 일반 판의 칸(약 2.5도) 단위로 잰다. 시나리오 격자는 칸이 더 작으므로 실제 거리에 맞춰 환산한다
+    const sc = this.sim.scenario;
+    if (sc && sc.grid) {
+      const g = sc.grid, dx = Math.abs((i % W) - (j % W)), dy = Math.abs(((i / W) | 0) - ((j / W) | 0));
+      return dx * (g.lon1 - g.lon0) / W / 2.5 + dy * (g.lat1 - g.lat0) / H / 2.5;
+    }
     const dx = Math.abs((i % W) - (j % W)), dy = Math.abs(((i / W) | 0) - ((j / W) | 0));
     return Math.min(dx, W - dx) + Math.min(dy, H - dy);
   }

@@ -86,6 +86,12 @@ class Sim {
   }
 
   /* ---------- 환경 ---------- */
+  // 위도(0 = 적도, 1 = 극). 일반 판은 격자 줄로 정하고, 시나리오는 격자가 덮는 실제 위도를 쓴다
+  latNorm(y) {
+    const g = this.geo && this.geo.grid;
+    if (!g) return Math.abs((y + .5) / H * 2 - 1);
+    return Math.abs(g.lat1 - (y + .5) * (g.lat1 - g.lat0) / H) / 90;
+  }
   updateGeography() {
     // 지각은 움직이지 않는다: 시작할 때 정한 땅 모양을 그대로 쓴다
     const f = this.fields, e = this.elev;
@@ -101,10 +107,12 @@ class Sim {
     for (let i = 0; i < N; i++) if (e[i] < 0) { dist[i] = 0; q.push(i); }
     for (let h = 0; h < q.length; h++) { const i = q[h]; for (let k = 0; k < 4; k++) { const n = nb(i, k); if (n >= 0 && dist[n] < 0) { dist[n] = dist[i] + 1; q.push(n); } } }
     for (let i = 0; i < N; i++) {
-      const y = (i / W) | 0, lat = Math.abs((y + .5) / H * 2 - 1);
+      const y = (i / W) | 0, lat = this.latNorm(y);
       const belt = .55 + .4 * Math.cos(lat * Math.PI * 3);
       this.moist[i] = clamp(belt + .25 - dist[i] * .07 + f[3][i] * .25, 0, 1);
     }
+    // 시나리오의 숲·사막은 습도를 따로 정한다
+    if (this.geo && this.geo.moist) for (let i = 0; i < N; i++) if (!Number.isNaN(this.geo.moist[i])) this.moist[i] = this.geo.moist[i];
   }
   updateClimate() {
     const sun = P.SUN_BASE + P.SUN_GAIN * (this.t / 4540);                          // 태양은 서서히 밝아진다
@@ -112,7 +120,7 @@ class Sim {
     this.T += (target - this.T) * .35;
     let frozen = 0; const T = this.T;
     for (let y = 0; y < H; y++) {
-      const lat = Math.abs((y + .5) / H * 2 - 1), base = T + 11 - 38 * lat * lat;
+      const lat = this.latNorm(y), base = T + 11 - 38 * lat * lat;
       for (let x = 0; x < W; x++) { const i = y * W + x, e = this.elev[i]; const c = this.temp[i] = base - (e > 0 ? e * 16 : 0); if (c < -6) frozen++; }
     }
     this.ice = frozen / N;
