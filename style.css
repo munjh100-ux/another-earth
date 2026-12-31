@@ -1352,6 +1352,20 @@ aside, .charts figure {
 }
 .splash-card small { display: block; color: #9eb0c8; font-size: 12px; margin-bottom: 20px; }
 #splash-go { padding: 10px 30px; border-radius: 6px; font-size: 14px; letter-spacing: 0.06em; }
+/* 시나리오 고르기 (시작 화면 하위 메뉴): 삼국지 · 춘추전국 */
+.scn-pick { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.scn-pick[hidden] { display: none; }
+.scn-pick-title { margin: 0 0 4px; font-size: 12.5px; color: #c4cfde; }
+.scn-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 14px; border-radius: 6px; cursor: pointer;
+  background: #1a2840; border: 1px solid rgba(217,182,100,0.38); color: #e8eef7;
+}
+.scn-opt b { font-size: 14px; font-weight: 600; color: #f2e2b0; }
+.scn-opt small { margin: 0; font-size: 11.5px; color: #9eb0c8; }
+.scn-opt:hover { border-color: #f2cf72; color: #fff5d6; }
+.scn-back { background: none; border: none; color: #9eb0c8; font-size: 12px; cursor: pointer; margin-top: 4px; }
+.scn-back:hover { color: #f2e2b0; }
 
 .guide-chip {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
