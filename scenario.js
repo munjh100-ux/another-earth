@@ -73,7 +73,23 @@
     ]
   };
 
-  const LIST = { sanguo218: SANGUO218, warring300: WARRING300 };
+  // 영웅 목록: 그 시대 인물만 등장한다. k는 나라 key (그 나라에서 나는 영웅은 그 나라 목록에서 먼저 고른다)
+SANGUO218.heroes = [
+  { n: '유비', k: 'shu' }, { n: '관우', k: 'shu' }, { n: '장비', k: 'shu' }, { n: '제갈량', k: 'shu' }, { n: '조운', k: 'shu' }, { n: '황충', k: 'shu' }, { n: '마초', k: 'shu' }, { n: '강유', k: 'shu' },
+  { n: '손권', k: 'wu' }, { n: '육손', k: 'wu' }, { n: '여몽', k: 'wu' }, { n: '한당', k: 'wu' }, { n: '주태', k: 'wu' }, { n: '서성', k: 'wu' }, { n: '여범', k: 'wu' },
+  { n: '조조', k: 'wei' }, { n: '조비', k: 'wei' }, { n: '하후돈', k: 'wei' }, { n: '하후연', k: 'wei' }, { n: '허저', k: 'wei' }, { n: '장료', k: 'wei' }, { n: '서황', k: 'wei' }, { n: '우금', k: 'wei' }, { n: '사마의', k: 'wei' },
+];
+// 춘추전국: 만화 킹덤의 인물. 한글 표기는 한자음으로 옮긴 것이다
+WARRING300.heroes = [
+  { n: '영정', k: 'qin' }, { n: '이신', k: 'qin' }, { n: '왕기', k: 'qin' }, { n: '몽무', k: 'qin' }, { n: '몽오', k: 'qin' }, { n: '몽염', k: 'qin' }, { n: '왕전', k: 'qin' }, { n: '왕분', k: 'qin' }, { n: '환기', k: 'qin' }, { n: '여불위', k: 'qin' }, { n: '이사', k: 'qin' }, { n: '채택', k: 'qin' }, { n: '마론', k: 'qin' }, { n: '몽의', k: 'qin' }, { n: '창문군', k: 'qin' }, { n: '벽', k: 'qin' }, { n: '등', k: 'qin' },
+  { n: '창평군', k: 'chu' }, { n: '항익', k: 'chu' }, { n: '한명', k: 'chu' }, { n: '임무군', k: 'chu' },
+  { n: '이목', k: 'zhao' }, { n: '염파', k: 'zhao' }, { n: '방훤', k: 'zhao' }, { n: '만극', k: 'zhao' },
+  { n: '오경', k: 'wei' }, { n: '오봉명', k: 'wei' },
+  { n: '장인', k: 'han' }, { n: '성회', k: 'han' }, { n: '나곤', k: 'han' }, { n: '마관', k: 'han' },
+  { n: '악의', k: 'yan' }, { n: '극신', k: 'yan' },
+];
+
+const LIST = { sanguo218: SANGUO218, warring300: WARRING300 };
 
   // 시나리오의 땅 모양을 판 격자로 만든다. 구역 밖의 칸은 무작위 지형을 그대로 쓴다(elev NaN).
   function geometry(sc) {

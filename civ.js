@@ -206,11 +206,23 @@ class Civs {
   claim(c, i) { if (this.owner[i] || this.sim.elev[i] <= 0) return false; this.owner[i] = c.id; c.cells.push(i); return true; }
   room() { return this.list.filter(x => x.alive).length < MAX_NATIONS; }  // 나라 수가 상한에 닿았는지 (살아 있는 나라 기준)
   // 건국 영웅: 나라가 세워지는 순간 그 나라에서 영웅이 한 명 태어난다 (처음 부족은 제외)
+  // 시나리오는 그 시대 인물 목록에서만 영웅 이름을 고른다. 같은 나라 인물을 먼저 고르고, 한 번 쓴 이름은 목록을 다 쓸 때까지 다시 쓰지 않는다
+  pickHeroName(R, nation) {
+    const sc = this.sim.scenario;
+    if (!sc || !sc.heroes) return heroName(R, nation.culture);
+    this.heroUsed = this.heroUsed || new Set();
+    const own = sc.heroes.filter(x => x.k === nation.scenarioKey), all = sc.heroes;
+    const pickFrom = list => { const f = list.filter(x => !this.heroUsed.has(x.n)); return f.length ? f[Math.floor(R() * f.length)] : null; };
+    let h = pickFrom(own) || pickFrom(all);
+    if (!h) { this.heroUsed.clear(); const L = own.length ? own : all; h = L[Math.floor(R() * L.length)]; }
+    this.heroUsed.add(h.n);
+    return h.n;
+  }
   founderHero(n) {
     const R = () => this.R();
     this.heroes = this.heroes || [];
     const arc = this.pickArc(R);
-    const h = { id: this.heroes.length + 1, name: heroName(R, n.culture), nation: n.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true, founder: true, arc, arcId: arc.id, role: arc.role, note: arc.note };
+    const h = { id: this.heroes.length + 1, name: this.pickHeroName(R, n), nation: n.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true, founder: true, arc, arcId: arc.id, role: arc.role, note: arc.note };
     this.heroes.push(h); this.speak(n, '13a');
     this.sim.add('civ', `${h.name}이(가) ${n.name}을(를) 세웠습니다`, `${arc.born(h.name, n.name)} ${h.trait}의 재능을 타고났습니다.`, 3, null, n.capital);
   }
@@ -739,7 +751,7 @@ class Civs {
     {  // 나라마다 인구에 따라 영웅이 날 확률을 따로 굴린다 (pickHost)
       const host = this.pickHost(L, R);
       if (host) {
-        const h = { id: this.heroes.length + 1, name: heroName(R, host.culture), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
+        const h = { id: this.heroes.length + 1, name: this.pickHeroName(R, host), nation: host.id, born: this.year, dies: this.year + 40 + Math.floor(R() * 50) * 10, deeds: 0, conquests: 0, trait: TRAITS[Math.floor(R() * TRAITS.length)], alive: true };
         // 계보: 같은 나라에서 맞수를 가진 채 죽은 영웅의 자리를, 그의 맞수가 아직 비어 있다면 다음 세대가 이어받을 수 있다
         const dad = R() < .35 ? this.heroes.filter(x => !x.alive && x.nation === host.id && x.rival != null).pop() : null;
         const heir = dad ? this.heroes.find(x => x.id === dad.rival && x.alive && x.rival == null) : null;
@@ -790,7 +802,7 @@ class Civs {
     if (hid.length >= 2 || hid.some(h => h.alive)) return;
     for (const c of this.list) {
       if (!c.alive || c.pop < 15 || c.pop > 60 || R() >= .0001) continue;
-      const h = { id: this.heroes.length + 1, name: heroName(R, c.culture), nation: c.id, born: this.year, dies: this.year + 60 + Math.floor(R() * 30) * 10, deeds: 0, conquests: 0, trait: '정복', alive: true, hidden: true, arc: HIDDEN_ARC, arcId: HIDDEN_ARC.id, role: HIDDEN_ARC.role, note: HIDDEN_ARC.note };
+      const h = { id: this.heroes.length + 1, name: this.pickHeroName(R, c), nation: c.id, born: this.year, dies: this.year + 60 + Math.floor(R() * 30) * 10, deeds: 0, conquests: 0, trait: '정복', alive: true, hidden: true, arc: HIDDEN_ARC, arcId: HIDDEN_ARC.id, role: HIDDEN_ARC.role, note: HIDDEN_ARC.note };
       this.heroes.push(h);
       this.sim.add('civ', `★ 히든 영웅 ${h.name}이(가) 작은 나라 ${c.name}에서 태어났습니다`, `${HIDDEN_ARC.born(h.name, c.name)} 천하를 두를 재능을 타고났습니다.`, 4, null, c.capital);
       this.sim.log[this.sim.log.length - 1].fx = 'hidden';  // 지도에서 도시 둘레에 금빛 고리로 표시한다
